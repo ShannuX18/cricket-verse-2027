@@ -4007,13 +4007,14 @@ function clean(d){
   return d;}
 async function joinRoom(code,asHost,createIfMissing=true){
   NR=await R.join('ipl-'+code,asHost,createIfMissing);
+  G.me=R.me;
   if(window.CVChat)CVChat.bind({ch:NR,me:G.me,host:asHost,code:code,kind:'Auction',myName:()=>G.name||'Player',nameOf:chatName,hostId:()=>G.isHost?G.me:G.hostPeer});
   NR.on('chat',m=>{if(netCtl(m))return;addChat(m.data);});
   G.hostPeer=asHost?G.me:(NR.hostPlayerId||G.hostPeer);
   NR.on('state',m=>{const peer=typeof m.data?.hpk==='string'?m.data.hpk:m.peer;if(!G.hostPeer&&peer)G.hostPeer=peer;if(G.hostPeer&&peer!==G.hostPeer)return;const d=clean(m.data);if(d)onState(d);});
   if(asHost){NR.onPeers(()=>renderOnline());}
   else{NR.on('kick',()=>{toast('The host removed you from the room');leave();});
-    NR.onPeers(ch=>{renderOnline();if(G.hostPeer&&ch.left.some(p=>p.peer===G.hostPeer)){toast('Host disconnected. The latest saved room state is retained while waiting for the host.');}});}
+    NR.onPeers(ch=>{renderOnline();if(G.hostPeer&&ch.disconnected&&ch.disconnected.some(p=>p.peer===G.hostPeer)){toast('Host disconnected. The latest saved room state is retained while waiting for the host.');}});}
   NR.presence({n:G.name}).catch(()=>{});announceMe(asHost);}
 function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR)return;
   NR.emit('act',a).catch(e=>toast(e&&e.code==='not_permitted'?'You are spectating. Ask the page owner for Contributor access to play.':e&&e.code==='invalid_action'?'That action is no longer available.':'That didn’t reach the host. Try again.'));}
@@ -4021,7 +4022,9 @@ function setNet(rejoinError){const on=!!R,c=on&&R.connected();$('#net').classLis
   $('#netTxt').textContent=rejoinError?'Could not rejoin the room. Leave and join again, or resume as host.':!R?'Multiplayer couldn’t connect. Check your internet and reload; solo practice still works.':c?'Multiplayer online':'Reconnecting to multiplayer…';
   $('#hostBtn').disabled=!on;$('#joinBtn').disabled=!on;$('#homeJoinBtn').disabled=!on;$('#tHostBtn').disabled=!on;$('#tJoinBtn').disabled=!on;$('#resumeHostBtn').disabled=!on;}
 function renderRooms(peers){
-  const list=peers.filter(p=>!p.sameTab&&p.presence&&p.presence.host&&/^[a-z0-9]{4}$/.test(p.presence.host.c));
+  const unique=new Map();
+  peers.forEach(p=>{const h=p&&p.presence&&p.presence.host;if(p&&!p.sameTab&&h&&/^[a-z0-9]{4}$/.test(h.c)&&h.ph!=='done'&&!unique.has(h.c))unique.set(h.c,p);});
+  const list=[...unique.values()];
   const row=p=>{const h=p.presence.host,tr=h.m==='trn';return `<div class="room"><span><b>${esc(String(h.n||'Host').slice(0,16))}</b><small>${tr?'Hand cricket':(h.b?'Blind ':'')+(h.m==='mega'?'Mega':h.m==='real'?'Mini 2027':'Mini')+' auction'}, room ${esc(h.c.toUpperCase())}, ${(+h.k||0)}${h.mx?' of '+(+h.mx||0):''} joined, ${tr?(h.ph==='lobby'?'seats open':h.ph==='team'?'picking teams':h.ph==='draw'?'chit draw':h.ph==='done'?'finished':'in play'):(h.ph==='wait'?'picking teams':h.ph==='retain'?'retentions':h.ph==='done'?'finished':'bidding')}</small></span>${p.own?'<span class="tag ok">Your room</span>':`<button class="sky" ${tr?'data-tcode':'data-code'}="${esc(h.c)}">Join</button>`}</div>`;};
   const none='<p class="mute" style="margin:0">No live rooms right now.</p>';
   const a=list.filter(p=>p.presence.host.m!=='trn'),t=list.filter(p=>p.presence.host.m==='trn');
@@ -4032,11 +4035,31 @@ function renderRooms(peers){
 (() => {
   if (!window.io) throw new Error('Socket.IO client did not load');
   const SERVER_URL = window.CV_SOCKET_URL || 'http://localhost:3001';
-  let playerId = localStorage.getItem('cvSocketPlayerId');
+  const PLAYER_ID_KEY = 'cvSocketPlayerId';
+  const PLAYER_ID_MIGRATED_KEY = 'cvSocketPlayerIdMigrated';
+  const createPlayerId = () => 'cv_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  let playerId = sessionStorage.getItem(PLAYER_ID_KEY);
+  const hasTabPlayerId = !!playerId;
   if (!playerId) {
-    playerId = 'cv_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
-    localStorage.setItem('cvSocketPlayerId', playerId);
+    playerId = createPlayerId();
+    sessionStorage.setItem(PLAYER_ID_KEY, playerId);
   }
+  const identityReady = (async () => {
+    if (hasTabPlayerId) return;
+    const legacyPlayerId = localStorage.getItem(PLAYER_ID_KEY);
+    if (!legacyPlayerId) return;
+    const claimLegacyId = () => {
+      if (localStorage.getItem(PLAYER_ID_MIGRATED_KEY) === '1') return;
+      playerId = legacyPlayerId;
+      sessionStorage.setItem(PLAYER_ID_KEY, playerId);
+      localStorage.setItem(PLAYER_ID_MIGRATED_KEY, '1');
+    };
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      await navigator.locks.request('cv-player-id-migration', claimLegacyId);
+    } else {
+      claimLegacyId();
+    }
+  })();
   let hostToken = localStorage.getItem('cvSocketHostToken');
   if (!/^[a-f0-9]{64}$/.test(hostToken || '')) {
     const bytes = new Uint8Array(32);
@@ -4046,6 +4069,7 @@ function renderRooms(peers){
   }
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
+  const roomDirectoryHandlers = new Set();
   let activeChannel = null;
   const notifyConnection = error => connectionHandlers.forEach(fn => { try { fn(error || null); } catch (_) {} });
   socket.on('connect', async () => {
@@ -4072,12 +4096,17 @@ function renderRooms(peers){
     notifyConnection();
   });
   socket.on('connect_error', () => notifyConnection());
+  socket.on('rooms:update', update => {
+    const rooms = Array.isArray(update?.rooms) ? update.rooms : [];
+    roomDirectoryHandlers.forEach(fn => { try { fn(rooms); } catch (error) { console.error(error); } });
+  });
 
   class CVSocketChannel {
     constructor(code, kind, role, hostPlayerId, joinInput, recovered) {
       this.code = code;
       this.kind = kind;
       this.role = role;
+      this.playerId = joinInput.playerId;
       this.hostPlayerId = hostPlayerId;
       this.joinInput = joinInput;
       this.recovered = recovered ? { peer: recovered.hpk || hostPlayerId || null, data: recovered, restored: true } : null;
@@ -4099,12 +4128,22 @@ function renderRooms(peers){
         const after = new Map(next.map(p => [p.peer, p]));
         const joined = next.filter(p => !before.has(p.peer));
         const left = this.roster.filter(p => !after.has(p.peer));
+        const changed = next.filter(p => before.has(p.peer)
+          && before.get(p.peer).presence?.online !== p.presence?.online);
         const now = Date.now();
         joined.forEach(p => this.historyLog.push({ type: 'join', id: p.peer, t: now }));
         left.forEach(p => this.historyLog.push({ type: this.kicked.delete(p.peer) ? 'kick' : 'leave', id: p.peer, t: now }));
         this.historyLog = this.historyLog.slice(-100);
         this.roster = next;
-        if (joined.length || left.length) this.peerHandlers.forEach(fn => { try { fn({ joined, left }); } catch (_) {} });
+        if (joined.length || left.length || changed.length) this.peerHandlers.forEach(fn => {
+          try {
+            fn({
+              joined, left, changed,
+              connected: changed.filter(p => p.presence?.online === true),
+              disconnected: changed.filter(p => p.presence?.online === false)
+            });
+          } catch (_) {}
+        });
       };
       socket.on('room:state', this._state);
       socket.on('room:act', this._act);
@@ -4125,7 +4164,13 @@ function renderRooms(peers){
     rejoin() {
       return new Promise((resolve, reject) => {
         socket.emit('room:join', this.joinInput, result => {
-          if (result?.ok) resolve(result);
+          if (result?.ok) {
+            if (result.playerId) {
+              this.playerId = result.playerId;
+              this.joinInput.playerId = result.playerId;
+            }
+            resolve(result);
+          }
           else reject(Object.assign(new Error(result?.error?.message || 'Could not rejoin room'), { code: result?.error?.code || 'failed' }));
         });
       });
@@ -4167,11 +4212,13 @@ function renderRooms(peers){
   }
 
   window.CVNet = {
-    me: playerId,
+    get me() { return activeChannel?.playerId || playerId; },
     connected: () => socket.connected && (!activeChannel || activeChannel.joined),
     onConnection: fn => { connectionHandlers.add(fn); return () => connectionHandlers.delete(fn); },
+    onRooms: fn => { roomDirectoryHandlers.add(fn); return () => roomDirectoryHandlers.delete(fn); },
     hostCh: () => activeChannel,
     join: async (roomName, asHost, createIfMissing = true) => {
+      await identityReady;
       const match = /^(ipl|trn)-([a-z0-9]{4})$/i.exec(String(roomName || ''));
       if (!match) throw Object.assign(new Error('Invalid room name'), { code: 'bad_request' });
       const kind = match[1].toLowerCase(), code = match[2].toLowerCase();
@@ -4186,6 +4233,7 @@ function renderRooms(peers){
       };
       const result = await new Promise((resolve, reject) => socket.emit('room:join', joinInput,
         r => r?.ok ? resolve(r) : reject(Object.assign(new Error(r?.error?.message || 'Could not join room'), { code: r?.error?.code || 'failed' }))));
+      if (result.playerId) joinInput.playerId = result.playerId;
       const channel = new CVSocketChannel(code, kind, result.role, result.hostPlayerId, joinInput, result.state);
       channel._peers(result.peers || []);
       activeChannel = channel;
@@ -4282,7 +4330,7 @@ function renderRooms(peers){
 })();
 
 /* Socket.IO public-room directory: retain the existing room-list cards. */
-(()=>{if(!R)return;const pull=async()=>{try{const base=window.CV_SOCKET_URL||'http://localhost:3001';const res=await fetch(base+'/api/rooms');if(!res.ok)return;const data=await res.json();const peers=(data.rooms||[]).map(x=>{const h=x.presence&&x.presence.host||{};return{peer:x.room_code,own:false,presence:{host:{c:x.room_code,n:x.host_name||h.n||'Host',k:+h.k||0,mx:+h.mx||10,ph:h.ph||'waiting',m:x.room_kind==='trn'?'trn':h.m||'mini',b:h.b?1:0}}};});renderRooms(peers);}catch(e){}};pull();setInterval(pull,12000);})();
+(()=>{if(!R)return;const apply=rooms=>{const peers=(rooms||[]).map(x=>{const h=x.presence&&x.presence.host||{};return{peer:x.room_code,own:false,presence:{host:{c:x.room_code,n:x.host_name||h.n||'Host',k:+h.k||0,mx:+h.mx||10,ph:h.ph||'waiting',m:x.room_kind==='trn'?'trn':h.m||'mini',b:h.b?1:0}}};});renderRooms(peers);};if(R.onRooms)R.onRooms(apply);const pull=async()=>{try{const base=window.CV_SOCKET_URL||'http://localhost:3001';const res=await fetch(base+'/api/rooms');if(!res.ok)return;const data=await res.json();apply(data.rooms||[]);}catch(e){}};pull();setInterval(pull,12000);})();
 
 
 /* ---------- lobby ---------- */
@@ -4385,7 +4433,7 @@ function cvMaybeCountdown(prev,S){
 }
 function onState(S){const prevPhase=G.S&&G.S.phase;G.S=S;try{if(S.phase!=='done'&&S.sold&&G.kitN!==S.sold.length){G.kitN=S.sold.length;S.sold.forEach(x=>{const q=PL[x[0]];if(q&&x[1]>=0)cvKitFor(q);});}}catch(e){}try{if(S.phase==='trade'&&Array.isArray(S.offers))S.offers.forEach(o=>{if(o.st!=='a')return;const g=PL[o.g],w=PL[o.w],A=TEAMS[o.f],B=TEAMS[o.t];if(g&&w&&A&&B){cvKitSrc(g,A[0]);cvKitSrc(g,B[0]);cvKitSrc(w,A[0]);cvKitSrc(w,B[0]);}});}catch(e){}try{cvMaybeCountdown(prevPhase,S);}catch(e){}if(S.phase==='trade'&&S.tfx){if(!G.tfxShown){G.tfxShown=1;try{tradeRecap(S);}catch(e){}}}else G.tfxShown=0;G.deadline=Date.now()+(S.left||0);G.swFrom=Date.now()+(S.openIn||0);render();if(prevPhase&&prevPhase!==S.phase)window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});}
 function once(k,v,fn){if(G.rk[k]===v)return;G.rk[k]=v;fn();}
-function renderOnline(){const n=NR?NR.peers().length:1;$('#online').innerHTML=G.solo?'Solo against AI':`<span class="dot"></span>${n} in the room`;try{refreshPop();}catch(e){}}
+function renderOnline(){const peers=NR?NR.peers():[],total=peers.length||1,n=peers.filter(p=>p.presence?.online!==false).length;$('#online').innerHTML=G.solo?'Solo against AI':`<span class="dot"></span>${n} online${total>n?` · ${total} players`:''}`;try{refreshPop();}catch(e){}}
 const myTeam=S=>S.teams.findIndex(x=>iOwn(x));
 function tween(el,to){const from=G.shown||to;G.shown=to;if(reduce||from===to){el.textContent=money(to);return;}const t0=performance.now(),d=320;
   const step=t=>{if(G.shown!==to)return;const k=Math.min(1,Math.max(0,(t-t0)/d)),v=from+(to-from)*(1-(1-k)**3);el.textContent=money(Math.round(v/5)*5);if(k<1&&G.shown===to)requestAnimationFrame(step);else if(G.shown===to)el.textContent=money(to);};requestAnimationFrame(step);}
@@ -5680,7 +5728,7 @@ async function create(isSolo){const name=getName();if(!name)return;const o=TO;
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
   let c='',opened=false,lastErr='';
   for(let i=0;i<5&&!opened;i++){c=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
-    try{NRT=await R.join('trn-'+c,true);opened=true;}catch(e){lastErr=(e&&e.code)||'error';if(lastErr!=='id-taken')break;}}
+    try{NRT=await R.join('trn-'+c,true);G.me=R.me;opened=true;}catch(e){lastErr=(e&&e.code)||'error';if(lastErr!=='id-taken')break;}}
   if(!opened){toast(lastErr==='timeout'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t open a room');return;}
   solo=false;host=true;code=c;
   if(window.CVChat)CVChat.bind({ch:NRT,me:G.me,host:true,code:c,kind:'Hand cricket',myName:()=>G.name||'Player',nameOf:chatNameT,hostId:()=>G.me});
@@ -5689,7 +5737,7 @@ async function create(isSolo){const name=getName();if(!name)return;const o=TO;
 async function join(c){const name=getName();if(!name)return;c=String(c||'').toLowerCase().trim();
   if(!/^[a-z0-9]{4}$/.test(c)){toast('Room codes are four letters or numbers');return;}
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
-  try{NRT=await R.join('trn-'+c,false);}catch(e){toast('Couldn’t join that room. Check your internet and try again.');NRT=null;return;}
+  try{NRT=await R.join('trn-'+c,false);G.me=R.me;}catch(e){toast('Couldn’t join that room. Check your internet and try again.');NRT=null;return;}
   solo=false;host=false;code=c;hostPeer=null;S=null;lastHtml='';seatAt=0;
   if(window.CVChat)CVChat.bind({ch:NRT,me:G.me,host:false,code:c,kind:'Hand cricket',myName:()=>G.name||'Player',nameOf:chatNameT,hostId:()=>hostPeer});
   NRT.on('kick',()=>{toast('The host removed you from the room');leave();});
@@ -7692,6 +7740,7 @@ html.touch #cvChatBtn{top:38%}
 #cvChatP .cvc-who{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px;border-bottom:1px solid var(--line,#4d4550)}
 #cvChatP .cvc-who button{min-height:0!important;height:auto!important;padding:4px 10px!important;border-radius:99px!important;font-size:18.75px!important;font-weight:700;background:var(--bg2,#211c23)!important;color:var(--ink2,#d7d5d2)!important;border:1px solid var(--line,#4d4550)!important}
 #cvChatP .cvc-who button i{font-style:normal;color:var(--sky,#b1a99e);margin-left:4px;font-size:16.25px}
+#cvChatP .cvc-who button.offline{opacity:.6}
 #cvChatP .cvc-list{flex:1;min-height:0;overflow:auto;padding:12px 18px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
 #cvChatP .cvc-empty{margin:auto;text-align:center;color:var(--ink3,#a5a39f);font-size:20px;max-width:240px;line-height:1.5}
 #cvChatP .cvc-m{max-width:88%;align-self:flex-start;background:var(--surface,#28232b);border:1px solid var(--line,#4d4550);border-radius:4px 12px 12px 12px;padding:7px 11px;font-size:21.25px;line-height:1.4;animation:cvcIn .25s var(--ease,ease) both}
@@ -7783,22 +7832,24 @@ function build(){
 
 /* ---------- players ---------- */
 function players(){
-  var o=st.o,ids=[];if(!st.ch)return [];
-  try{ids=st.ch.peers().map(function(x){return x.peer;});}catch(e){}
-  if(ids.indexOf(st.me)<0)ids.unshift(st.me);
+  var o=st.o,peers=[];if(!st.ch)return [];
+  try{peers=st.ch.peers().slice();}catch(e){}
+  if(!peers.some(function(x){return x.peer===st.me;}))peers.unshift({peer:st.me,presence:{online:true}});
   var host=null;try{host=o.hostId&&o.hostId();}catch(e){}
-  return ids.map(function(id){
+  return peers.map(function(peer){
+    var id=peer.peer;
     var nm='';try{nm=(o.nameOf&&o.nameOf(id))||'';}catch(e){}
     if(!nm&&id===st.me)nm=(o.myName&&o.myName())||'';
     nm=String(nm||st.ids[id]||'Player').trim().slice(0,16)||'Player';
-    return {id:id,name:nm,me:id===st.me,host:id===host};
+    return {id:id,name:nm,me:id===st.me,host:id===host,online:peer.presence?.online!==false};
   });
 }
 function renderWho(){
   if(!UI)return;var ps=players();UI.who.textContent='';
-  ps.forEach(function(p){var b=el('button',null,p.name);b.type='button';b.dataset.n=p.name;b.title='Mention '+p.name;
-    if(p.me||p.host){var i=document.createElement('i');i.textContent=p.me?'you':'host';b.appendChild(i);}UI.who.appendChild(b);});
-  UI.sub.textContent=(st.o&&st.o.kind||'Room')+' · code '+String(st.o&&st.o.code||'').toUpperCase()+' · '+ps.length+' online';
+  ps.forEach(function(p){var b=el('button',null,p.name);b.type='button';b.dataset.n=p.name;b.title=p.name+(p.online?'':' (disconnected)');b.classList.toggle('offline',!p.online);
+    var i=document.createElement('i');i.textContent=p.me?'you':p.host?'host':p.online?'online':'offline';b.appendChild(i);UI.who.appendChild(b);});
+  var online=ps.filter(function(p){return p.online;}).length;
+  UI.sub.textContent=(st.o&&st.o.kind||'Room')+' · code '+String(st.o&&st.o.code||'').toUpperCase()+' · '+online+' online'+(ps.length>online?' / '+ps.length+' players':'');
 }
 
 /* ---------- open / close ---------- */

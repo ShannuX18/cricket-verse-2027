@@ -2,11 +2,31 @@
 (() => {
   if (!window.io) throw new Error('Socket.IO client did not load');
   const SERVER_URL = window.CV_SOCKET_URL || 'http://localhost:3001';
-  let playerId = localStorage.getItem('cvSocketPlayerId');
+  const PLAYER_ID_KEY = 'cvSocketPlayerId';
+  const PLAYER_ID_MIGRATED_KEY = 'cvSocketPlayerIdMigrated';
+  const createPlayerId = () => 'cv_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  let playerId = sessionStorage.getItem(PLAYER_ID_KEY);
+  const hasTabPlayerId = !!playerId;
   if (!playerId) {
-    playerId = 'cv_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
-    localStorage.setItem('cvSocketPlayerId', playerId);
+    playerId = createPlayerId();
+    sessionStorage.setItem(PLAYER_ID_KEY, playerId);
   }
+  const identityReady = (async () => {
+    if (hasTabPlayerId) return;
+    const legacyPlayerId = localStorage.getItem(PLAYER_ID_KEY);
+    if (!legacyPlayerId) return;
+    const claimLegacyId = () => {
+      if (localStorage.getItem(PLAYER_ID_MIGRATED_KEY) === '1') return;
+      playerId = legacyPlayerId;
+      sessionStorage.setItem(PLAYER_ID_KEY, playerId);
+      localStorage.setItem(PLAYER_ID_MIGRATED_KEY, '1');
+    };
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      await navigator.locks.request('cv-player-id-migration', claimLegacyId);
+    } else {
+      claimLegacyId();
+    }
+  })();
   let hostToken = localStorage.getItem('cvSocketHostToken');
   if (!/^[a-f0-9]{64}$/.test(hostToken || '')) {
     const bytes = new Uint8Array(32);
@@ -16,6 +36,7 @@
   }
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
+  const roomDirectoryHandlers = new Set();
   let activeChannel = null;
   const notifyConnection = error => connectionHandlers.forEach(fn => { try { fn(error || null); } catch (_) {} });
   socket.on('connect', async () => {
@@ -42,12 +63,17 @@
     notifyConnection();
   });
   socket.on('connect_error', () => notifyConnection());
+  socket.on('rooms:update', update => {
+    const rooms = Array.isArray(update?.rooms) ? update.rooms : [];
+    roomDirectoryHandlers.forEach(fn => { try { fn(rooms); } catch (error) { console.error(error); } });
+  });
 
   class CVSocketChannel {
     constructor(code, kind, role, hostPlayerId, joinInput, recovered) {
       this.code = code;
       this.kind = kind;
       this.role = role;
+      this.playerId = joinInput.playerId;
       this.hostPlayerId = hostPlayerId;
       this.joinInput = joinInput;
       this.recovered = recovered ? { peer: recovered.hpk || hostPlayerId || null, data: recovered, restored: true } : null;
@@ -69,12 +95,22 @@
         const after = new Map(next.map(p => [p.peer, p]));
         const joined = next.filter(p => !before.has(p.peer));
         const left = this.roster.filter(p => !after.has(p.peer));
+        const changed = next.filter(p => before.has(p.peer)
+          && before.get(p.peer).presence?.online !== p.presence?.online);
         const now = Date.now();
         joined.forEach(p => this.historyLog.push({ type: 'join', id: p.peer, t: now }));
         left.forEach(p => this.historyLog.push({ type: this.kicked.delete(p.peer) ? 'kick' : 'leave', id: p.peer, t: now }));
         this.historyLog = this.historyLog.slice(-100);
         this.roster = next;
-        if (joined.length || left.length) this.peerHandlers.forEach(fn => { try { fn({ joined, left }); } catch (_) {} });
+        if (joined.length || left.length || changed.length) this.peerHandlers.forEach(fn => {
+          try {
+            fn({
+              joined, left, changed,
+              connected: changed.filter(p => p.presence?.online === true),
+              disconnected: changed.filter(p => p.presence?.online === false)
+            });
+          } catch (_) {}
+        });
       };
       socket.on('room:state', this._state);
       socket.on('room:act', this._act);
@@ -95,7 +131,13 @@
     rejoin() {
       return new Promise((resolve, reject) => {
         socket.emit('room:join', this.joinInput, result => {
-          if (result?.ok) resolve(result);
+          if (result?.ok) {
+            if (result.playerId) {
+              this.playerId = result.playerId;
+              this.joinInput.playerId = result.playerId;
+            }
+            resolve(result);
+          }
           else reject(Object.assign(new Error(result?.error?.message || 'Could not rejoin room'), { code: result?.error?.code || 'failed' }));
         });
       });
@@ -137,11 +179,13 @@
   }
 
   window.CVNet = {
-    me: playerId,
+    get me() { return activeChannel?.playerId || playerId; },
     connected: () => socket.connected && (!activeChannel || activeChannel.joined),
     onConnection: fn => { connectionHandlers.add(fn); return () => connectionHandlers.delete(fn); },
+    onRooms: fn => { roomDirectoryHandlers.add(fn); return () => roomDirectoryHandlers.delete(fn); },
     hostCh: () => activeChannel,
     join: async (roomName, asHost, createIfMissing = true) => {
+      await identityReady;
       const match = /^(ipl|trn)-([a-z0-9]{4})$/i.exec(String(roomName || ''));
       if (!match) throw Object.assign(new Error('Invalid room name'), { code: 'bad_request' });
       const kind = match[1].toLowerCase(), code = match[2].toLowerCase();
@@ -156,6 +200,7 @@
       };
       const result = await new Promise((resolve, reject) => socket.emit('room:join', joinInput,
         r => r?.ok ? resolve(r) : reject(Object.assign(new Error(r?.error?.message || 'Could not join room'), { code: r?.error?.code || 'failed' }))));
+      if (result.playerId) joinInput.playerId = result.playerId;
       const channel = new CVSocketChannel(code, kind, result.role, result.hostPlayerId, joinInput, result.state);
       channel._peers(result.peers || []);
       activeChannel = channel;
