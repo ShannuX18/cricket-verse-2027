@@ -595,6 +595,9 @@ export function actAuction(context, action, playerId, now = Date.now()) {
     let selected = action.t;
     if (!Number.isInteger(selected) || selected < 0 || selected >= state.teams.length || state.phase === 'done') return false;
     if (ownsId(state.teams[selected], playerId)) return false;
+    const selectedBase = baseOf(state, selected);
+    if (state.teams.some((entry, index) => baseOf(state, index) === selectedBase
+      && owners(entry).some(owner => owner.pk !== playerId))) return false;
     const humanCount = state.teams.reduce((total, entry) => total + owners(entry).length, 0);
     if (team < 0 && humanCount >= state.cfg.maxH) return false;
     if (state.phase !== 'wait' && !(state.gone || []).includes(selected)) return false;
@@ -698,6 +701,7 @@ export function actAuction(context, action, playerId, now = Date.now()) {
     }
     return false;
   }
+
   if (action.a === 'lu' && ['done', 'pick'].includes(state.phase) && team >= 0) {
     const lineup = validateLineup(state, team, action);
     if (!lineup) return false;
@@ -802,6 +806,38 @@ export function actAuction(context, action, playerId, now = Date.now()) {
     }
   }
   return false;
+}
+
+export function renameAuctionPlayer(context, playerId, name) {
+  if (!context || !playerId) return false;
+  const { state } = context;
+  const safePlayerName = String(name || 'Player').slice(0, 16);
+  let changed = false;
+  const ownedTeams = new Set();
+  for (const [index, team] of state.teams.entries()) {
+    const currentOwners = owners(team);
+    const next = currentOwners.map(owner => {
+      if (owner.pk !== playerId || owner.n === safePlayerName) return owner;
+      changed = true;
+      ownedTeams.add(index);
+      return { ...owner, n: safePlayerName };
+    });
+    if (next.some((owner, position) => owner !== currentOwners[position])) setOwners(team, next);
+  }
+  if (state.hpk === playerId && state.hn !== safePlayerName) {
+    state.hn = safePlayerName;
+    changed = true;
+  }
+  if (state.rtm) {
+    if (ownedTeams.has(state.rtm.ft) && state.rtm.un) state.rtm.un = safePlayerName;
+    if (ownedTeams.has(state.rtm.lp) && state.rtm.ln) state.rtm.ln = safePlayerName;
+    if (Array.isArray(state.rtm.d)) {
+      state.rtm.d = state.rtm.d.map(entry => ownedTeams.has(entry.t)
+        ? { ...entry, n: safePlayerName }
+        : entry);
+    }
+  }
+  return changed;
 }
 
 function actBid(context, team, amount, now) {

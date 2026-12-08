@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import http from 'node:http';
@@ -10,6 +10,7 @@ import {
   clientAuctionState,
   createAuction,
   persistableAuction,
+  renameAuctionPlayer,
   releaseAuctionPlayer,
   restoreAuction,
   tickAuction
@@ -60,20 +61,48 @@ const disconnectTimers = new Map();
 const auctions = new Map(); // roomCode -> authoritative auction context
 const roomRosters = new Map(); // roomCode -> Map(playerId -> persisted presence)
 const roomQueues = new Map();
+const legacyRecoveryRequests = new Map(); // requestId -> one-time host approval request
 const queuedTicks = new Set();
 const DIRECTORY_EPOCH = Date.now();
 let directorySequence = 0;
 let directoryQueue = Promise.resolve();
 const RECONNECT_GRACE_MS = 45000;
 const HOST_RECONNECT_GRACE_MS = 5000;
+const LEGACY_RECOVERY_TIMEOUT_MS = 2 * 60 * 1000;
 const OFFLINE_ROSTER_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const cleanCode = v => String(v || '').toLowerCase().trim();
 const validCode = v => /^[a-z0-9]{4}$/.test(v);
 const safeName = v => String(v || 'Player').trim().slice(0, 16) || 'Player';
 const roomKey = (kind, code) => `${kind}-${code}`;
 const hostKeyHash = token => createHash('sha256').update(String(token || '')).digest('hex');
+const rejoinTokenHash = token => createHash('sha256').update(String(token || '')).digest('hex');
+const validRejoinToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
+const hashesMatch = (left, right) => {
+  if (typeof left !== 'string' || typeof right !== 'string' || !/^[a-f0-9]{64}$/.test(left)
+    || !/^[a-f0-9]{64}$/.test(right)) return false;
+  return timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
+};
 const sendError = (ack, code, message) => ack?.({ ok: false, error: { code, message } });
 const validRoomKinds = new Set(['ipl', 'trn']);
+
+function finishLegacyRecoveryRequest(requestId, result) {
+  const request = legacyRecoveryRequests.get(requestId);
+  if (!request) return false;
+  clearTimeout(request.timer);
+  legacyRecoveryRequests.delete(requestId);
+  io.to(request.guestSocketId).emit('room:legacy:result', { requestId, ...result });
+  return true;
+}
+
+function cancelLegacyRecoveryRequestsForSocket(socketId) {
+  for (const [requestId, request] of legacyRecoveryRequests) {
+    if (request.guestSocketId === socketId || request.hostSocketId === socketId) {
+      finishLegacyRecoveryRequest(requestId, {
+        ok: false, error: { code: 'request_cancelled', message: 'The host or requester disconnected. Try again.' }
+      });
+    }
+  }
+}
 
 async function getRoom(code) {
   const { data, error } = await db.from('cv_rooms').select('*').eq('room_code', code).maybeSingle();
@@ -89,8 +118,13 @@ function rosterFor(room) {
       name: safeName(player.name),
       role: player.role === 'host' ? 'host' : 'guest',
       online: player.online === true,
+      left: player.left === true,
       lastSeenAt: typeof player.lastSeenAt === 'string' ? player.lastSeenAt : null,
-      disconnectedAt: typeof player.disconnectedAt === 'string' ? player.disconnectedAt : null
+      disconnectedAt: typeof player.disconnectedAt === 'string' ? player.disconnectedAt : null,
+      ...(typeof player.credentialHash === 'string' && /^[a-f0-9]{64}$/.test(player.credentialHash)
+        ? { credentialHash: player.credentialHash } : {}),
+      ...(Number.isInteger(player.franchise) && player.franchise >= 0
+        ? { franchise: player.franchise } : {})
     });
   }
   const hostId = room.presence?.hostPlayerId;
@@ -108,10 +142,10 @@ function peerList(code) {
   for (const member of members.get(code)?.values() || []) {
     roster.set(member.id, {
       id: member.id, name: member.name, role: member.role,
-      online: member.connected !== false
+      online: member.connected !== false, left: false
     });
   }
-  return [...roster.values()].map(player => ({
+  return [...roster.values()].filter(player => !player.left).map(player => ({
     peer: player.id,
     name: player.name,
     sameTab: false,
@@ -148,13 +182,22 @@ async function persistAuction(code, context) {
   const humanCount = state.teams.reduce((total, team) => total + (team.ns?.length || (team.pk ? 1 : 0)), 0);
   const room = await getRoom(code);
   if (!room) throw new Error('Auction room disappeared before its state was saved');
+  const roster = rosterFor(room);
+  const stateOwner = (team, id) => (Array.isArray(team.ns) && team.ns.length
+    ? team.ns : team.pk ? [{ pk: team.pk }] : []).some(owner => owner.pk === id);
+  for (const [id, player] of roster) {
+    if (player.role !== 'guest') continue;
+    const franchise = state.teams.findIndex(team => stateOwner(team, id));
+    roster.set(id, { ...player, franchise: franchise >= 0 ? franchise : null });
+  }
   const presence = {
     ...(room.presence || {}),
     hostPlayerId: state.hpk,
     host: {
       c: code, n: state.hn, k: humanCount, mx: state.cfg.maxH,
       ph: state.phase, m: state.cfg.mode, b: state.cfg.blind ? 1 : 0
-    }
+    },
+    players: [...roster.values()]
   };
   const { data, error } = await db.from('cv_rooms')
     .update({
@@ -193,7 +236,26 @@ async function publicRooms(now = Date.now()) {
       || phase === 'done' || phase === 'completed') continue;
     if (!unique.has(room.room_code)) unique.set(room.room_code, room);
   }
-  return [...unique.values()].slice(0, 50);
+  return [...unique.values()].slice(0, 50).map(room => {
+    const host = room.presence.host;
+    return {
+      room_code: room.room_code,
+      room_kind: room.room_kind,
+      host_name: safeName(room.host_name),
+      updated_at: room.updated_at,
+      presence: {
+        host: {
+          c: room.room_code,
+          n: safeName(host.n),
+          k: Math.max(0, Number(host.k) || 0),
+          mx: Math.max(0, Number(host.mx) || 0),
+          ph: String(host.ph || 'waiting').slice(0, 10),
+          m: String(host.m || 'mini').slice(0, 6),
+          b: host.b ? 1 : 0
+        }
+      }
+    };
+  });
 }
 
 function queuePublicRoomSnapshot(target = null) {
@@ -222,8 +284,13 @@ async function saveParticipantPresence(room, member, online, now = Date.now()) {
     name: safeName(member.name),
     role: member.role === 'host' ? 'host' : 'guest',
     online,
+    left: member.left === true,
     lastSeenAt: timestamp,
-    disconnectedAt: online ? null : previous?.disconnectedAt || timestamp
+    disconnectedAt: online ? null : previous?.disconnectedAt || timestamp,
+    ...(member.role !== 'host' && (member.credentialHash || previous?.credentialHash)
+      ? { credentialHash: member.credentialHash || previous.credentialHash } : {}),
+    ...(Number.isInteger(member.franchise) ? { franchise: member.franchise }
+      : Number.isInteger(previous?.franchise) ? { franchise: previous.franchise } : {})
   };
   roster.set(member.id, participant);
   const presence = {
@@ -245,20 +312,6 @@ async function saveParticipantPresence(room, member, online, now = Date.now()) {
   room.presence = presence;
   room.updated_at = timestamp;
   return participant;
-}
-
-async function removeParticipantPresence(room, member) {
-  const roster = rosterFor(room);
-  if (!roster.delete(member.id)) return;
-  const presence = { ...(room.presence || {}), players: [...roster.values()] };
-  const timestamp = new Date().toISOString();
-  const { data, error } = await db.from('cv_rooms').update({
-    presence, updated_at: timestamp
-  }).eq('room_code', room.room_code).select('room_code').maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error('Room disappeared before participant presence was removed');
-  room.presence = presence;
-  room.updated_at = timestamp;
 }
 
 async function setParticipantPresence(code, member, online) {
@@ -322,6 +375,12 @@ async function restoreRoomAuction(room) {
   return context;
 }
 
+function auctionTeamIndex(state, playerId) {
+  return state?.teams?.findIndex(team =>
+    (Array.isArray(team.ns) && team.ns.length ? team.ns : team.pk ? [{ pk: team.pk }] : [])
+      .some(owner => owner.pk === playerId)) ?? -1;
+}
+
 async function restoreOpenAuctions() {
   const { data, error } = await db.from('cv_rooms').select('room_code,room_kind,state')
     .eq('is_open', true).eq('room_kind', 'ipl').not('state', 'is', null);
@@ -350,6 +409,180 @@ app.get('/api/rooms', async (_req, res) => {
 io.on('connection', socket => {
   publishPublicRooms(socket).catch(err => console.error('rooms:initial snapshot', err));
 
+  socket.on('room:recover', async (input = {}, ack) => {
+    try {
+      const kind = input.kind === 'trn' ? 'trn' : 'ipl';
+      const code = cleanCode(input.code);
+      const credentials = Array.isArray(input.credentials) ? input.credentials.slice(0, 10) : [];
+      if (!validCode(code) || !credentials.every(entry => validRejoinToken(entry?.rejoinToken))) {
+        return sendError(ack, 'bad_request', 'Invalid room code or recovery credential');
+      }
+      const candidates = await enqueueRoom(code, async () => {
+        const room = await getRoom(code);
+        if (!room?.is_open || room.room_kind !== kind) return { candidates: [], legacyCandidates: [] };
+        const roster = rosterFor(room);
+        let context = auctions.get(code);
+        if (kind === 'ipl' && room.state && !context) context = await restoreRoomAuction(room);
+        const state = context ? publicAuctionState(context) : room.state || null;
+        const describe = player => {
+          const teamIndex = auctionTeamIndex(context?.state || room.state?.engine, player.id);
+          return {
+            playerId: player.id,
+            name: player.name,
+            online: player.online,
+            teamIndex,
+            franchiseIndex: teamIndex >= 0
+              ? (Number.isInteger(context?.state?.teams[teamIndex]?.bs)
+                ? context.state.teams[teamIndex].bs : teamIndex)
+              : -1,
+            state
+          };
+        };
+        const matches = [];
+        for (const [credentialIndex, entry] of credentials.entries()) {
+          const tokenHash = rejoinTokenHash(entry.rejoinToken);
+          const player = [...roster.values()].find(candidate => candidate.role === 'guest'
+            && hashesMatch(candidate.credentialHash, tokenHash));
+          if (!player || matches.some(candidate => candidate.playerId === player.id)) continue;
+          matches.push({
+            ...describe(player),
+            credentialIndex,
+          });
+        }
+        const legacyCandidates = [...roster.values()]
+          .filter(player => player.role === 'guest' && !player.credentialHash)
+          .map(player => ({ ...describe(player), legacy: true }));
+        return { candidates: matches, legacyCandidates };
+      });
+      ack?.({ ok: true, ...candidates });
+    } catch (err) {
+      console.error('room:recover', err);
+      sendError(ack, 'server_error', 'Could not verify the recovery credential');
+    }
+  });
+
+  socket.on('room:legacy:request', async (input = {}, ack) => {
+    const kind = input.kind === 'trn' ? 'trn' : 'ipl';
+    const code = cleanCode(input.code);
+    const playerId = typeof input.playerId === 'string' ? input.playerId.slice(0, 80) : '';
+    if (!validCode(code) || !playerId) {
+      return sendError(ack, 'bad_request', 'Invalid room or saved player identity');
+    }
+    try {
+      const outcome = await enqueueRoom(code, async () => {
+        const room = await getRoom(code);
+        if (!room?.is_open || room.room_kind !== kind) {
+          return { error: { code: 'room_not_found', message: 'Room not found or closed' } };
+        }
+        const player = rosterFor(room).get(playerId);
+        if (!player || player.role !== 'guest') {
+          return { error: { code: 'player_not_found', message: 'Saved participant was not found' } };
+        }
+        if (player.credentialHash) {
+          return { error: { code: 'secure_recovery_available', message: 'Use the saved recovery code for this player' } };
+        }
+        const host = [...(members.get(code)?.entries() || [])]
+          .find(([, member]) => member.role === 'host' && member.connected !== false);
+        if (!host) return { error: { code: 'host_offline', message: 'The host must be online to approve legacy recovery' } };
+        if ([...legacyRecoveryRequests.values()].some(request =>
+          request.code === code && request.playerId === playerId)) {
+          return { error: { code: 'request_pending', message: 'A recovery request is already waiting for the host' } };
+        }
+        const context = auctions.get(code);
+        const teamIndex = auctionTeamIndex(context?.state || room.state?.engine, playerId);
+        const franchiseIndex = teamIndex >= 0
+          ? (Number.isInteger(context?.state?.teams[teamIndex]?.bs) ? context.state.teams[teamIndex].bs : teamIndex)
+          : -1;
+        const requestId = randomBytes(16).toString('hex');
+        const request = {
+          code, kind, playerId, guestSocketId: socket.id, hostSocketId: host[0],
+          timer: setTimeout(() => finishLegacyRecoveryRequest(requestId, {
+            ok: false, error: { code: 'request_expired', message: 'The host did not respond. Try again.' }
+          }), LEGACY_RECOVERY_TIMEOUT_MS)
+        };
+        legacyRecoveryRequests.set(requestId, request);
+        io.to(host[0]).emit('room:legacy:approval:request', {
+          requestId, roomCode: code, playerId, name: player.name, teamIndex, franchiseIndex
+        });
+        return { requestId };
+      });
+      if (outcome.error) return sendError(ack, outcome.error.code, outcome.error.message);
+      ack?.({ ok: true, requestId: outcome.requestId });
+    } catch (err) {
+      console.error('room:legacy:request', err);
+      sendError(ack, 'server_error', 'Could not request host approval');
+    }
+  });
+
+  socket.on('room:legacy:decision', async (input = {}, ack) => {
+    const requestId = typeof input.requestId === 'string' ? input.requestId : '';
+    const code = sockets.get(socket.id);
+    const host = code && members.get(code)?.get(socket.id);
+    if (!host || host.role !== 'host') return sendError(ack, 'not_host', 'Only the current host can approve recovery');
+    const request = legacyRecoveryRequests.get(requestId);
+    if (!request || request.code !== code || request.hostSocketId !== socket.id) {
+      return sendError(ack, 'request_not_found', 'This recovery request is no longer available');
+    }
+    if (input.approved !== true) {
+      finishLegacyRecoveryRequest(requestId, {
+        ok: false, error: { code: 'request_denied', message: 'The host declined the recovery request' }
+      });
+      ack?.({ ok: true });
+      return;
+    }
+    try {
+      const result = await enqueueRoom(code, async () => {
+        if (legacyRecoveryRequests.get(requestId) !== request
+          || members.get(code)?.get(socket.id) !== host || host.connected === false) {
+          return { error: { code: 'request_cancelled', message: 'The approval request is no longer active' } };
+        }
+        const room = await getRoom(code);
+        if (!room?.is_open || room.room_kind !== request.kind || room.host_id !== host.hostKey) {
+          return { error: { code: 'room_not_found', message: 'Room is no longer available' } };
+        }
+        const player = rosterFor(room).get(request.playerId);
+        if (!player || player.role !== 'guest' || player.credentialHash) {
+          return { error: { code: 'identity_conflict', message: 'This participant can no longer be recovered this way' } };
+        }
+        if (!io.sockets.sockets.get(request.guestSocketId)?.connected) {
+          return { error: { code: 'requester_disconnected', message: 'The requester disconnected. Try again.' } };
+        }
+        const rejoinToken = randomBytes(32).toString('hex');
+        const received = await new Promise(resolve => {
+          io.to(request.guestSocketId).timeout(5000).emit('room:legacy:credential:offer', {
+            requestId, rejoinToken
+          }, (error, acknowledgements) => {
+            resolve(!error && acknowledgements?.some(response => response?.ok === true));
+          });
+        });
+        if (!received) {
+          return { error: { code: 'credential_delivery_failed', message: 'Could not securely deliver the recovery code. Try again.' } };
+        }
+        if (legacyRecoveryRequests.get(requestId) !== request
+          || members.get(code)?.get(socket.id) !== host || host.connected === false) {
+          return { error: { code: 'request_cancelled', message: 'The approval request is no longer active' } };
+        }
+        await saveParticipantPresence(room, {
+          id: player.id, name: player.name, role: 'guest',
+          credentialHash: rejoinTokenHash(rejoinToken), franchise: player.franchise
+        }, player.online);
+        return { ok: true };
+      });
+      if (result.error) {
+        finishLegacyRecoveryRequest(requestId, { ok: false, error: result.error });
+        return sendError(ack, result.error.code, result.error.message);
+      }
+      finishLegacyRecoveryRequest(requestId, { ok: true });
+      ack?.({ ok: true });
+    } catch (err) {
+      console.error('room:legacy:decision', err);
+      finishLegacyRecoveryRequest(requestId, {
+        ok: false, error: { code: 'server_error', message: 'Could not save the approved recovery credential' }
+      });
+      sendError(ack, 'server_error', 'Could not save the approved recovery credential');
+    }
+  });
+
   socket.on('room:join', async (input = {}, ack) => {
     try {
       const kind = input.kind === 'trn' ? 'trn' : 'ipl';
@@ -357,6 +590,9 @@ io.on('connection', socket => {
       let playerId = String(input.playerId || '').slice(0, 80);
       const name = safeName(input.name);
       const asHost = !!input.asHost;
+      const rejoinToken = asHost ? null
+        : validRejoinToken(input.rejoinToken) ? input.rejoinToken : randomBytes(32).toString('hex');
+      const credentialHash = rejoinToken ? rejoinTokenHash(rejoinToken) : null;
       const hostKey = asHost ? hostKeyHash(input.hostToken) : null;
       if (!validCode(code) || !playerId || (asHost && !/^[a-f0-9]{64}$/.test(String(input.hostToken || '')))) {
         return sendError(ack, 'bad_request', 'Invalid room code, player id, or host credential');
@@ -384,6 +620,7 @@ io.on('connection', socket => {
 
       const previousCode = sockets.get(socket.id);
       if (previousCode && previousCode !== code) await leaveSocket(socket);
+      let joinFailure = null;
       const joined = await enqueueRoom(code, async () => {
         const currentRoom = await getRoom(code);
         if (!currentRoom || !currentRoom.is_open || currentRoom.room_kind !== kind) return false;
@@ -391,13 +628,43 @@ io.on('connection', socket => {
           || currentRoom.presence?.hostPlayerId;
         if (asHost && currentRoom.host_id !== hostKey) return false;
         if (asHost && currentHostId) playerId = String(currentHostId).slice(0, 80);
-        if (!asHost && currentHostId === playerId) return false;
+        if (!asHost && currentHostId === playerId) {
+          joinFailure = { code: 'use_host_rejoin', message: 'Use the host recovery option for this room' };
+          return false;
+        }
+
+        let context = kind === 'ipl' ? auctions.get(code) : null;
+        if (kind === 'ipl' && currentRoom.state && !context) context = await restoreRoomAuction(currentRoom);
+        const roster = rosterFor(currentRoom);
+        if (!asHost) {
+          const recovered = [...roster.values()].find(player => player.role === 'guest'
+            && hashesMatch(player.credentialHash, credentialHash));
+          if (recovered) {
+            playerId = recovered.id;
+          } else {
+            const knownIdentity = roster.has(playerId)
+              || auctionTeamIndex(context?.state || currentRoom.state?.engine, playerId) >= 0;
+            if (knownIdentity) {
+              joinFailure = {
+                code: 'identity_conflict',
+                message: 'This participant is already assigned. Verify the saved recovery credential to continue.'
+              };
+              return false;
+            }
+          }
+        }
 
         const member = {
           id: playerId, name, role: asHost ? 'host' : 'guest', hostKey,
+          credentialHash: asHost ? null : credentialHash,
+          franchise: roster.get(playerId)?.franchise,
           presence: {}, connected: true
         };
+        const renamed = !asHost && context
+          ? renameAuctionPlayer(context, playerId, name)
+          : false;
         await saveParticipantPresence(currentRoom, member, true);
+        if (renamed) await persistAuction(code, context);
         await socket.join(roomKey(kind, code));
         if (!members.has(code)) members.set(code, new Map());
         const roomMembers = members.get(code);
@@ -414,12 +681,19 @@ io.on('connection', socket => {
         room = currentRoom;
         return true;
       });
-      if (!joined) return sendError(ack, asHost ? 'host_conflict' : 'room_not_found', 'Room is no longer available');
+      if (!joined) {
+        return sendError(ack, joinFailure?.code || (asHost ? 'host_conflict' : 'room_not_found'),
+          joinFailure?.message || 'Room is no longer available');
+      }
       const context = kind === 'ipl' ? auctions.get(code) : null;
       const savedState = context ? publicAuctionState(context) : room.state || null;
       const hostPlayerId = context?.state?.hpk || savedState?.hpk || room.state?.engine?.hpk
         || room.state?.client?.hpk || room.state?.hpk || room.presence?.hostPlayerId || null;
-      ack?.({ ok: true, code, kind, role: asHost ? 'host' : 'guest', playerId, state: savedState, hostPlayerId, peers: peerList(code) });
+      ack?.({
+        ok: true, code, kind, role: asHost ? 'host' : 'guest', playerId,
+        ...(rejoinToken ? { rejoinToken } : {}),
+        state: savedState, hostPlayerId, peers: peerList(code)
+      });
       broadcastPeers(code);
       if (savedState) socket.emit('room:state', { peer: hostPlayerId, data: savedState, restored: true });
       publishPublicRooms().catch(err => console.error('rooms:update after join', err));
@@ -578,6 +852,7 @@ io.on('connection', socket => {
   });
 
   socket.on('disconnect', () => {
+    cancelLegacyRecoveryRequestsForSocket(socket.id);
     disconnectSocket(socket).catch(err => console.error('room:disconnect', err));
   });
 });
@@ -613,6 +888,7 @@ async function disconnectSocket(socket) {
 async function leaveSocket(socket) {
   const code = sockets.get(socket.id);
   if (!code) return;
+  cancelLegacyRecoveryRequestsForSocket(socket.id);
   clearTimeout(disconnectTimers.get(socket.id));
   disconnectTimers.delete(socket.id);
   const member = members.get(code)?.get(socket.id);
@@ -686,8 +962,9 @@ async function removeMember(code, socketId, releasePlayer = false, removeFromRos
     if (members.get(code)?.get(socketId) !== member) return;
     const storedRoom = await getRoom(code);
     if (storedRoom) {
-      if (removeFromRoster) await removeParticipantPresence(storedRoom, member);
-      else await saveParticipantPresence(storedRoom, member, false);
+      await saveParticipantPresence(storedRoom, {
+        ...member, left: removeFromRoster || releasePlayer
+      }, false);
     }
     if (releasePlayer && member.role === 'guest' && auctions.has(code)) {
       const current = auctions.get(code);

@@ -2382,7 +2382,7 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
   <button class="hide" id="endBtn">End auction</button>
   <button class="ghost hide" id="leaveBtn">Leave room</button>
   <div class="ucwrap" id="ucWrap"><button class="ucbtn" id="ucBtn" type="button" aria-haspopup="menu" aria-expanded="false"><span class="uclogo hide" id="ucLogo"></span><b id="ucName">Player</b><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="ucmenu hide" id="ucMenu" role="menu"><button type="button" role="menuitem" id="ucRename">Rename</button><button type="button" role="menuitem" id="ucSquad">My squad</button></div></div>
+    <div class="ucmenu hide" id="ucMenu" role="menu"><button type="button" role="menuitem" id="ucRename">Rename</button><button type="button" role="menuitem" id="ucSquad">My squad</button><button type="button" role="menuitem" id="ucRecovery" class="hide">Copy room recovery code</button></div></div>
 </div></header>
 
 <main id="lobby">
@@ -2399,6 +2399,7 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
         <h3>Have a room code?</h3>
         <p>Enter the 4-character code your host shared. It works for both Auction and Hand cricket rooms.</p>
         <div class="joinrow"><input id="homeCode" maxlength="4" placeholder="AB7K" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button class="sky" id="homeJoinBtn" type="button" disabled>Join</button></div>
+        <button class="ghost" id="homeRecoveryBtn" type="button" style="margin-top:8px">Have a recovery code?</button>
       </div>
       <div class="homegrid">
         <button class="hcard hcA" id="goAuc" type="button">
@@ -3904,7 +3905,7 @@ function addSlot(S,b){const n=addSlotTeam(b);S.teams.push({o:null,pk:null,bs:b})
 function hostAct(a,peer){
   if(G.isHost&&!G.solo&&NR){NR.emit('act',a).catch(e=>toast(e&&e.code==='invalid_action'?'That action is no longer available.':'That action did not reach the auction server. Try again.'));return;}
   if(!H||!a||typeof a!=='object')return;const S=H.S,now=Date.now();
-  if(a.a==='claim'){let t=a.t;if(!Number.isInteger(t)||t<0||t>=S.teams.length||S.phase==='done')return;if(ownsId(S.teams[t],peer))return;if(tOf(S,peer)<0&&humanCount(S)>=S.cfg.maxH)return;freePeer(S,peer);
+  if(a.a==='claim'){let t=a.t;if(!Number.isInteger(t)||t<0||t>=S.teams.length||S.phase==='done')return;if(ownsId(S.teams[t],peer))return;const base=baseOf(S,t);if(S.teams.some((x,k)=>baseOf(S,k)===base&&owners(x).some(q=>q.pk!==peer)))return;if(tOf(S,peer)<0&&humanCount(S)>=S.cfg.maxH)return;freePeer(S,peer);
     if(owners(S.teams[t]).length){const b=baseOf(S,t);let e=S.teams.findIndex((x,k)=>k!==b&&baseOf(S,k)===b&&!owners(x).length);if(e<0){if(S.teams.length>=24)return;e=addSlot(S,b);}
       t=e;if(!(S.ret[t]||[]).length&&(S.phase==='wait'||S.phase==='retain')){S.ret[t]=S.ret[b].slice();}}
     setOwners(S.teams[t],[{pk:peer,n:String(a.n||'Player').slice(0,16)}]);if(S.phase==='retain')S.ready[t]=0;broadcast();return;}
@@ -4005,8 +4006,9 @@ function clean(d){
   d.sw=Math.max(0,+d.sw||0);d.swRun=d.swRun?1:0;d.swS=d.swS?1:0;d.openIn=Math.min(11000,Math.max(0,+d.openIn||0));
   d.hn=String(d.hn||'Host').slice(0,16);
   return d;}
-async function joinRoom(code,asHost,createIfMissing=true){
-  NR=await R.join('ipl-'+code,asHost,createIfMissing);
+async function joinRoom(code,asHost,createIfMissing=true,options={}){
+  NR=await R.join('ipl-'+code,asHost,createIfMissing,options);
+  G.roomKind='ipl';
   G.me=R.me;
   if(window.CVChat)CVChat.bind({ch:NR,me:G.me,host:asHost,code:code,kind:'Auction',myName:()=>G.name||'Player',nameOf:chatName,hostId:()=>G.isHost?G.me:G.hostPeer});
   NR.on('chat',m=>{if(netCtl(m))return;addChat(m.data);});
@@ -4017,11 +4019,99 @@ async function joinRoom(code,asHost,createIfMissing=true){
   else{NR.on('kick',()=>{toast('The host removed you from the room');leave();});
     NR.onPeers(()=>renderOnline());}
   NR.presence({n:G.name}).catch(()=>{});announceMe(asHost);}
+function cvRecoveryCredential(){
+  const modal=document.getElementById('cvCont');
+  if(!modal)return Promise.resolve(null);
+  return new Promise(resolve=>{
+    const finish=value=>{modal.removeEventListener('click',onClick);modal.classList.add('hide');modal.innerHTML='';resolve(value);};
+    const onClick=event=>{
+      if(event.target===modal||event.target.closest('[data-cvcancel]')){finish(null);return;}
+      if(event.target.closest('[data-cvverify]')){
+        const token=modal.querySelector('#cvRecoveryToken').value.trim();
+        const error=modal.querySelector('#cvRecoveryError');
+        if(!/^[a-f0-9]{64}$/.test(token)){error.textContent='Enter the 64-character recovery code.';return;}
+        finish(token);
+      }
+    };
+    modal.innerHTML='<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>SECURE RECOVERY</span></div><h2>Recover your player</h2><p class="cc-sub">Enter the private recovery code you saved earlier. Display names do not verify ownership.</p><label class="cc-sub" for="cvRecoveryToken">Recovery code</label><input id="cvRecoveryToken" type="password" maxlength="64" autocomplete="off" spellcheck="false" style="position:relative;width:100%;min-height:48px;padding:10px 14px;border:1px solid #ffffff36;border-radius:12px;background:#080a12;color:#fff;font:16px ui-monospace,monospace"><p id="cvRecoveryError" class="cc-sub" role="alert" style="margin-top:8px"></p><div class="cc-foot"><button type="button" class="ghost" data-cvcancel>Cancel</button><button type="button" class="primary" data-cvverify>Verify code</button></div></div>';
+    modal.addEventListener('click',onClick);
+    modal.classList.remove('hide');
+    modal.querySelector('#cvRecoveryToken').addEventListener('keydown',event=>{
+      if(event.key==='Enter'){event.preventDefault();modal.querySelector('[data-cvverify]').click();}
+    });
+    modal.querySelector('#cvRecoveryToken').focus();
+  });
+}
+function cvReturningChoice(candidates){
+  const modal=document.getElementById('cvCont');
+  if(!modal)return Promise.resolve('new');
+  const rows=candidates.map(candidate=>{
+    const team=candidate.franchiseIndex;
+    const teamIndex=candidate.teamIndex;
+    const validTeam=Number.isInteger(team)&&team>=0&&team<TEAMS.length;
+    const S=candidate.state?clean(candidate.state):null;
+    const summary=S&&Number.isInteger(teamIndex)&&teamIndex>=0?stats(S)[teamIndex]:null;
+    const squad=summary&&S?Array.from(new Set([...(S.ret[teamIndex]||[]),...summary.pl.map(entry=>entry[0])])):[];
+    const squadText=squad.map(index=>PL[index]?`${esc(PL[index].n)} (${PL[index].r})`:'').filter(Boolean).join(' · ');
+    const title=validTeam?TEAMS[team][1]:'Saved player';
+    const logo=validTeam?cvLogo(team):'<span aria-hidden="true">🏏</span>';
+    const details=summary
+      ? `<small>${squadText||'No players acquired yet'}</small><small>${money(summary.purse)} remaining · ${summary.pl.length} purchased</small>`
+      : '<small>No franchise assignment saved yet.</small>';
+    const presence=candidate.online?'<small>Connected in another tab; continuing here will resume this same player.</small>':'';
+    const legacy=candidate.legacy===true;
+    const action=legacy
+      ? `<button type="button" class="primary cc-go" data-cvlegacy="${esc(candidate.playerId)}">Request host approval</button>`
+      : `<button type="button" class="primary cc-go" data-cvrecovery="${esc(candidate.recoveryKey)}">Continue with ${esc(title)}</button>`;
+    const legacyNote=legacy?'<small>This older player has no recovery code yet. The host must verify and approve you.</small>':'';
+    return `<div class="cc-team" style="--c1:${validTeam?TEAMS[team][2]:'#7383a8'};--c2:${validTeam?TEAMS[team][3]:'#263047'}"><span class="cc-logo cx">${logo}</span><span class="cc-tx"><b>${esc(title)}</b><small>Welcome back, ${esc(G.name||candidate.name||'Player')} · saved as ${esc(candidate.name||'Player')}</small>${details}${presence}${legacyNote}</span>${action}</div>`;
+  }).join('');
+  return new Promise(resolve=>{
+    const finish=choice=>{modal.removeEventListener('click',onClick);modal.classList.add('hide');modal.innerHTML='';resolve(choice);};
+    const onClick=event=>{
+      if(event.target===modal){finish(null);return;}
+      const recovery=event.target.closest('[data-cvrecovery]');
+      if(recovery){finish({recoveryKey:recovery.dataset.cvrecovery});return;}
+      const legacy=event.target.closest('[data-cvlegacy]');
+      if(legacy){finish({legacyPlayerId:legacy.dataset.cvlegacy});return;}
+      if(event.target.closest('[data-cvnew]'))finish('new');
+      else if(event.target.closest('[data-cvcancel]'))finish(null);
+    };
+    modal.innerHTML=`<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>SECURE RECOVERY</span></div><h2>Welcome Back!</h2><p class="cc-sub">Your previous franchise is waiting. Continue your auction.</p><div class="cc-list">${rows}</div><div class="cc-foot"><button type="button" class="ghost" data-cvcancel>Cancel</button><button type="button" class="primary" data-cvnew>Join as a new player</button></div></div>`;
+    modal.addEventListener('click',onClick);
+    modal.classList.remove('hide');
+  });
+}
+function cvLegacyApprovalPrompt(request){
+  const modal=document.getElementById('cvCont');
+  if(!modal)return Promise.resolve(false);
+  const team=request.franchiseIndex;
+  const franchise=Number.isInteger(team)&&team>=0&&team<TEAMS.length?TEAMS[team][1]:'No franchise assigned';
+  return new Promise(resolve=>{
+    const finish=approved=>{
+      modal.removeEventListener('click',onClick);
+      G.cvLegacyApprovalActive=false;
+      modal.classList.add('hide');
+      modal.innerHTML='';
+      resolve(approved);
+      if(G.S)render();
+    };
+    const onClick=event=>{
+      if(event.target===modal||event.target.closest('[data-cvlegacy-deny]')){finish(false);return;}
+      if(event.target.closest('[data-cvlegacy-approve]'))finish(true);
+    };
+    G.cvLegacyApprovalActive=true;
+    modal.setAttribute('aria-label','Approve legacy player recovery');
+    modal.innerHTML=`<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>HOST VERIFICATION</span></div><h2>Legacy recovery request</h2><p class="cc-sub">${esc(request.name||'Player')} is requesting access to <b>${esc(franchise)}</b> in room <b>${esc(request.roomCode||'')}</b>.</p><p class="cc-sub">Verify this person outside the app before approving. Approval issues a private recovery code that grants access to this saved player.</p><small class="cc-sub">Saved participant ID: ${esc(request.playerId||'')}</small><div class="cc-foot"><button type="button" class="ghost" data-cvlegacy-deny>Decline</button><button type="button" class="primary" data-cvlegacy-approve>Approve recovery</button></div></div>`;
+    modal.addEventListener('click',onClick);
+    modal.classList.remove('hide');
+  });
+}
 function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR)return;
   NR.emit('act',a).catch(e=>toast(e&&e.code==='room_closed'?'This room is closed. The saved auction can no longer be changed.':e&&e.code==='not_permitted'?'You are spectating. Ask the page owner for Contributor access to play.':e&&e.code==='invalid_action'?'That action is no longer available.':'That didn’t reach the host. Try again.'));}
 function setNet(rejoinError){const on=!!R,c=on&&R.connected();$('#net').classList.toggle('on',c);
   $('#netTxt').textContent=rejoinError?'Could not rejoin the room. Leave and join again, or resume as host.':!R?'Multiplayer couldn’t connect. Check your internet and reload; solo practice still works.':c?'Multiplayer online':'Reconnecting to multiplayer…';
-  $('#hostBtn').disabled=!on;$('#joinBtn').disabled=!on;$('#homeJoinBtn').disabled=!on;$('#tHostBtn').disabled=!on;$('#tJoinBtn').disabled=!on;$('#resumeHostBtn').disabled=!on;}
+  $('#hostBtn').disabled=!on;$('#joinBtn').disabled=!on;$('#homeJoinBtn').disabled=!on;$('#homeRecoveryBtn').disabled=!on;$('#tHostBtn').disabled=!on;$('#tJoinBtn').disabled=!on;$('#resumeHostBtn').disabled=!on;}
 function renderRooms(peers){
   const unique=new Map();
   peers.forEach(p=>{const h=p&&p.presence&&p.presence.host;if(p&&!p.sameTab&&h&&/^[a-z0-9]{4}$/.test(h.c)&&h.ph!=='done'&&!unique.has(h.c))unique.set(h.c,p);});
@@ -4038,7 +4128,61 @@ function renderRooms(peers){
   const SERVER_URL = window.CV_SOCKET_URL || 'http://localhost:3001';
   const PLAYER_ID_KEY = 'cvSocketPlayerId';
   const PLAYER_ID_MIGRATED_KEY = 'cvSocketPlayerIdMigrated';
+  const RECOVERY_KEY = 'cvRoomRecoveryCredentials';
   const createPlayerId = () => 'cv_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  const createRejoinToken = () => {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+  };
+  const roomKeyFor = (kind, code) => `${kind}-${code}`;
+  const tokenStorageKey = roomKey => `cvSocketRejoin:${roomKey}`;
+  const validToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
+  const recoveryOptions = new Map();
+  let recoverySequence = 0;
+  const readRecoveryCredentials = () => {
+    try {
+      const entries = JSON.parse(localStorage.getItem(RECOVERY_KEY) || '[]');
+      return Array.isArray(entries) ? entries.filter(entry => entry
+        && typeof entry.roomKey === 'string'
+        && typeof entry.playerId === 'string'
+        && validToken(entry.rejoinToken)) : [];
+    } catch (error) {
+      console.error('Could not read saved room recovery credentials', error);
+      return [];
+    }
+  };
+  const saveRecoveryCredential = (roomKey, id, token) => {
+    if (!validToken(token)) return false;
+    try {
+      const entries = readRecoveryCredentials().filter(entry =>
+        entry.roomKey !== roomKey || entry.playerId !== id);
+      entries.push({ roomKey, playerId: id, rejoinToken: token });
+      localStorage.setItem(RECOVERY_KEY, JSON.stringify(entries.slice(-30)));
+      return true;
+    } catch (error) {
+      console.error('Could not save room recovery credential', error);
+      return false;
+    }
+  };
+  const removeRecoveryCredential = (roomKey, id) => {
+    try {
+      const entries = readRecoveryCredentials().filter(entry =>
+        entry.roomKey !== roomKey || entry.playerId !== id);
+      localStorage.setItem(RECOVERY_KEY, JSON.stringify(entries));
+    } catch (error) {
+      console.error('Could not remove room recovery credential', error);
+    }
+  };
+  const ensureSocketConnected = () => socket.connected ? Promise.resolve() : new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off('connect', ready);
+      reject(Object.assign(new Error('Connection timed out'), { code: 'timeout' }));
+    }, 12000);
+    const ready = () => { clearTimeout(timer); resolve(); };
+    socket.once('connect', ready);
+    if (socket.connected) ready();
+  });
   let playerId = sessionStorage.getItem(PLAYER_ID_KEY);
   const hasTabPlayerId = !!playerId;
   if (!playerId) {
@@ -4071,6 +4215,11 @@ function renderRooms(peers){
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
   const roomDirectoryHandlers = new Set();
+  const legacyRecoveryHandlers = new Set();
+  const legacyRecoveryWaiters = new Map();
+  const earlyLegacyRecoveryResults = new Map();
+  const earlyLegacyCredentialOffers = new Map();
+  const pendingLegacyCredentials = new Map();
   let latestRoomSnapshot = null;
   let activeChannel = null;
   const notifyConnection = error => connectionHandlers.forEach(fn => { try { fn(error || null); } catch (_) {} });
@@ -4114,6 +4263,74 @@ function renderRooms(peers){
   socket.on('connect_error', () => notifyConnection());
   socket.on('rooms:update', update => {
     acceptRoomSnapshot(update?.rooms, update?.revision);
+  });
+  socket.on('room:legacy:approval:request', request => {
+    legacyRecoveryHandlers.forEach(fn => {
+      try { fn(request); } catch (error) { console.error('Legacy recovery approval handler failed', error); }
+    });
+  });
+  socket.on('room:legacy:result', result => {
+    const waiter = legacyRecoveryWaiters.get(result?.requestId);
+    if (waiter) {
+      clearTimeout(waiter.timer);
+      legacyRecoveryWaiters.delete(result.requestId);
+      if (!result.ok) {
+        const credential = pendingLegacyCredentials.get(result.requestId);
+        if (credential) {
+          removeRecoveryCredential(credential.roomKey, credential.playerId);
+          sessionStorage.removeItem(tokenStorageKey(credential.roomKey));
+          pendingLegacyCredentials.delete(result.requestId);
+        }
+      }
+      if (result.ok) waiter.resolve(result);
+      else waiter.reject(Object.assign(new Error(result.error?.message || 'Host approval failed'), {
+        code: result.error?.code || 'request_failed'
+      }));
+      return;
+    }
+    if (typeof result?.requestId === 'string') {
+      earlyLegacyRecoveryResults.set(result.requestId, result);
+      if (earlyLegacyRecoveryResults.size > 10) {
+        earlyLegacyRecoveryResults.delete(earlyLegacyRecoveryResults.keys().next().value);
+      }
+    }
+  });
+  const acceptLegacyCredentialOffer = (offer, ack, waiter) => {
+    if (!validToken(offer?.rejoinToken) || !waiter) {
+      ack?.({ ok: false });
+      return;
+    }
+    try {
+      if (!saveRecoveryCredential(waiter.roomKey, waiter.playerId, offer.rejoinToken)) {
+        ack?.({ ok: false });
+        return;
+      }
+      sessionStorage.setItem(PLAYER_ID_KEY, waiter.playerId);
+      sessionStorage.setItem(tokenStorageKey(waiter.roomKey), offer.rejoinToken);
+      pendingLegacyCredentials.set(offer.requestId, {
+        roomKey: waiter.roomKey, playerId: waiter.playerId, rejoinToken: offer.rejoinToken
+      });
+      ack?.({ ok: true });
+    } catch (error) {
+      removeRecoveryCredential(waiter.roomKey, waiter.playerId);
+      console.error('Could not persist approved legacy recovery credential', error);
+      ack?.({ ok: false });
+    }
+  };
+  socket.on('room:legacy:credential:offer', (offer, ack) => {
+    const waiter = legacyRecoveryWaiters.get(offer?.requestId);
+    if (waiter) {
+      acceptLegacyCredentialOffer(offer, ack, waiter);
+      return;
+    }
+    if (typeof offer?.requestId === 'string') {
+      earlyLegacyCredentialOffers.set(offer.requestId, { offer, ack });
+      if (earlyLegacyCredentialOffers.size > 10) {
+        const oldest = earlyLegacyCredentialOffers.keys().next().value;
+        earlyLegacyCredentialOffers.get(oldest)?.ack?.({ ok: false });
+        earlyLegacyCredentialOffers.delete(oldest);
+      }
+    } else ack?.({ ok: false });
   });
 
   class CVSocketChannel {
@@ -4245,23 +4462,158 @@ function renderRooms(peers){
     },
     acceptRooms: acceptRoomSnapshot,
     hostCh: () => activeChannel,
-    join: async (roomName, asHost, createIfMissing = true) => {
+    onLegacyRecoveryRequest: fn => {
+      legacyRecoveryHandlers.add(fn);
+      return () => legacyRecoveryHandlers.delete(fn);
+    },
+    respondLegacyRecovery: (requestId, approved) => new Promise((resolve, reject) => {
+      socket.emit('room:legacy:decision', { requestId, approved: approved === true }, response =>
+        response?.ok ? resolve(response) : reject(Object.assign(
+          new Error(response?.error?.message || 'Could not respond to recovery request'),
+          { code: response?.error?.code || 'request_failed' }
+        )));
+    }),
+    recover: async (roomName, manualToken) => {
       await identityReady;
       const match = /^(ipl|trn)-([a-z0-9]{4})$/i.exec(String(roomName || ''));
       if (!match) throw Object.assign(new Error('Invalid room name'), { code: 'bad_request' });
       const kind = match[1].toLowerCase(), code = match[2].toLowerCase();
-      if (!socket.connected) await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => { socket.off('connect', ready); reject(Object.assign(new Error('Connection timed out'), { code: 'timeout' })); }, 12000);
-        const ready = () => { clearTimeout(timer); resolve(); };
-        socket.once('connect', ready);
-        if (socket.connected) ready();
+      const roomKey = roomKeyFor(kind, code);
+      const saved = readRecoveryCredentials().filter(entry => entry.roomKey === roomKey).slice(-9);
+      const credentials = saved.map(entry => ({ rejoinToken: entry.rejoinToken }));
+      if (validToken(manualToken)) credentials.push({ rejoinToken: manualToken });
+      await ensureSocketConnected();
+      const result = await new Promise((resolve, reject) => socket.emit('room:recover', {
+        kind, code, credentials
+      }, response => response?.ok ? resolve(response) : reject(Object.assign(
+        new Error(response?.error?.message || 'Could not verify recovery credentials'),
+        { code: response?.error?.code || 'failed' }
+      ))));
+      const verified = result.candidates.map(candidate => {
+        const entry = candidate.credentialIndex < saved.length
+          ? saved[candidate.credentialIndex]
+          : validToken(manualToken) ? { playerId: candidate.playerId, rejoinToken: manualToken } : null;
+        if (!entry) return null;
+        if (candidate.credentialIndex >= saved.length) {
+          saveRecoveryCredential(roomKey, candidate.playerId, entry.rejoinToken);
+        }
+        const recoveryKey = `${roomKey}:${++recoverySequence}`;
+        recoveryOptions.set(recoveryKey, { ...candidate, rejoinToken: entry.rejoinToken });
+        return { ...candidate, recoveryKey };
+      }).filter(Boolean);
+      return [...verified, ...(result.legacyCandidates || [])];
+    },
+    requestLegacyRecovery: async (roomName, id) => {
+      await identityReady;
+      const match = /^(ipl|trn)-([a-z0-9]{4})$/i.exec(String(roomName || ''));
+      if (!match || typeof id !== 'string' || !id) {
+        throw Object.assign(new Error('Invalid room or saved player identity'), { code: 'bad_request' });
+      }
+      const kind = match[1].toLowerCase(), code = match[2].toLowerCase();
+      await ensureSocketConnected();
+      const response = await new Promise((resolve, reject) => socket.emit('room:legacy:request', {
+        kind, code, playerId: id
+      }, result => result?.ok ? resolve(result) : reject(Object.assign(
+        new Error(result?.error?.message || 'Could not request host approval'),
+        { code: result?.error?.code || 'request_failed' }
+      ))));
+      const result = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          legacyRecoveryWaiters.delete(response.requestId);
+          reject(Object.assign(new Error('The host approval request timed out'), { code: 'request_expired' }));
+        }, 125000);
+        const waiter = { resolve, reject, timer, roomKey: roomKeyFor(kind, code), playerId: id };
+        legacyRecoveryWaiters.set(response.requestId, waiter);
+        const earlyOffer = earlyLegacyCredentialOffers.get(response.requestId);
+        if (earlyOffer) {
+          earlyLegacyCredentialOffers.delete(response.requestId);
+          acceptLegacyCredentialOffer(earlyOffer.offer, earlyOffer.ack, waiter);
+        }
+        const earlyResult = earlyLegacyRecoveryResults.get(response.requestId);
+        if (earlyResult) {
+          earlyLegacyRecoveryResults.delete(response.requestId);
+          clearTimeout(timer);
+          legacyRecoveryWaiters.delete(response.requestId);
+          if (earlyResult.ok) resolve(earlyResult);
+          else reject(Object.assign(new Error(earlyResult.error?.message || 'Host approval failed'), {
+            code: earlyResult.error?.code || 'request_failed'
+          }));
+        }
       });
+      if (!result.ok) {
+        const pending = pendingLegacyCredentials.get(response.requestId);
+        if (pending) {
+          removeRecoveryCredential(pending.roomKey, pending.playerId);
+          sessionStorage.removeItem(tokenStorageKey(pending.roomKey));
+          pendingLegacyCredentials.delete(response.requestId);
+        }
+        throw Object.assign(new Error(result.error?.message || 'Host approval did not return a valid recovery credential'), {
+          code: result.error?.code || 'invalid_credential'
+        });
+      }
+      const roomKey = roomKeyFor(kind, code);
+      const issued = pendingLegacyCredentials.get(response.requestId);
+      if (!issued || !validToken(issued.rejoinToken)) {
+        throw Object.assign(new Error('The approved recovery credential was not saved'), { code: 'credential_storage_failed' });
+      }
+      pendingLegacyCredentials.delete(response.requestId);
+      const recoveryKey = `${roomKey}:${++recoverySequence}`;
+      recoveryOptions.set(recoveryKey, { playerId: id, rejoinToken: issued.rejoinToken });
+      return { playerId: id, recoveryKey };
+    },
+    copyRecovery: async roomName => {
+      const match = /^(ipl|trn)-([a-z0-9]{4})$/i.exec(String(roomName || ''));
+      if (!match) throw Object.assign(new Error('Invalid room name'), { code: 'bad_request' });
+      const roomKey = roomKeyFor(match[1].toLowerCase(), match[2].toLowerCase());
+      const entry = readRecoveryCredentials().find(candidate =>
+        candidate.roomKey === roomKey && candidate.playerId === (activeChannel?.playerId || playerId));
+      if (!entry) throw Object.assign(new Error('No recovery credential is saved for this player'), { code: 'not_found' });
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        throw Object.assign(new Error('Clipboard access is unavailable'), { code: 'clipboard_unavailable' });
+      }
+      await navigator.clipboard.writeText(entry.rejoinToken);
+    },
+    join: async (roomName, asHost, createIfMissing = true, options = {}) => {
+      await identityReady;
+      const match = /^(ipl|trn)-([a-z0-9]{4})$/i.exec(String(roomName || ''));
+      if (!match) throw Object.assign(new Error('Invalid room name'), { code: 'bad_request' });
+      const kind = match[1].toLowerCase(), code = match[2].toLowerCase();
+      const roomKey = roomKeyFor(kind, code);
+      const recovered = options.recoveryKey ? recoveryOptions.get(options.recoveryKey) : null;
+      if (options.recoveryKey && !recovered) {
+        throw Object.assign(new Error('Recovery option expired; verify your saved credential again'), { code: 'recovery_expired' });
+      }
+      if (recovered) {
+        playerId = recovered.playerId;
+        sessionStorage.setItem(PLAYER_ID_KEY, playerId);
+      } else if (options.newPlayer) {
+        playerId = createPlayerId();
+        sessionStorage.setItem(PLAYER_ID_KEY, playerId);
+      }
+      const savedToken = sessionStorage.getItem(tokenStorageKey(roomKey));
+      const rejoinToken = asHost ? null : recovered?.rejoinToken
+        || (!options.newPlayer && validToken(savedToken) ? savedToken : createRejoinToken());
+      if (!asHost) sessionStorage.setItem(tokenStorageKey(roomKey), rejoinToken);
       const joinInput = {
-        kind, code, asHost: !!asHost, createIfMissing, playerId, hostToken, name: localStorage.getItem('ipl27name') || 'Player'
+        kind, code, asHost: !!asHost, createIfMissing, playerId, hostToken,
+        ...(rejoinToken ? { rejoinToken } : {}),
+        name: localStorage.getItem('ipl27name') || 'Player'
       };
+      await ensureSocketConnected();
       const result = await new Promise((resolve, reject) => socket.emit('room:join', joinInput,
         r => r?.ok ? resolve(r) : reject(Object.assign(new Error(r?.error?.message || 'Could not join room'), { code: r?.error?.code || 'failed' }))));
-      if (result.playerId) joinInput.playerId = result.playerId;
+      if (result.playerId) {
+        playerId = result.playerId;
+        joinInput.playerId = result.playerId;
+        if (!asHost) sessionStorage.setItem(PLAYER_ID_KEY, result.playerId);
+      }
+      if (!asHost) {
+        const issuedToken = validToken(result.rejoinToken) ? result.rejoinToken : rejoinToken;
+        joinInput.rejoinToken = issuedToken;
+        sessionStorage.setItem(tokenStorageKey(roomKey), issuedToken);
+        saveRecoveryCredential(roomKey, result.playerId || playerId, issuedToken);
+      }
+      if (options.recoveryKey) recoveryOptions.delete(options.recoveryKey);
       const channel = new CVSocketChannel(code, kind, result.role, result.hostPlayerId, joinInput, result.state);
       channel._peers(result.peers || []);
       activeChannel = channel;
@@ -4285,6 +4637,24 @@ function renderRooms(peers){
 
 (()=>{R=window.CVNet||null;if(R)G.me=R.me;setNet();if(!R)return;
   R.onConnection(error=>{setNet(error);if(error)toast('Could not reconnect to your room. Leave and join again, or resume as host.');});
+  if(R.onLegacyRecoveryRequest&&R.respondLegacyRecovery){
+    const pending=[];
+    let processing=false;
+    const process=async()=>{
+      if(processing)return;
+      processing=true;
+      while(pending.length){
+        const request=pending.shift();
+        try{
+          const approved=await cvLegacyApprovalPrompt(request);
+          await R.respondLegacyRecovery(request.requestId,approved);
+          toast(approved?'Recovery approved. The player received a private recovery code.':'Recovery request declined.');
+        }catch(error){toast('Could not respond to the recovery request.');}
+      }
+      processing=false;
+    };
+    R.onLegacyRecoveryRequest(request=>{pending.push(request);process();});
+  }
   const note='<p class="mute" style="margin:0;animation:none;background:none">Ask your host for the 4-character room code.</p>';$('#rooms').innerHTML=note;$('#tRooms').innerHTML=note;})();
 /* ---------- public room registry ----------
    WebRTC has no discovery, so every live room is announced on TWO independent channels and the lists are merged:
@@ -4385,20 +4755,44 @@ async function resumeHostRoom(){
   try{await joinRoom(code,true,false);const result=await NR.emit('auction:create',{cfg:cfgFromForm()});const state=clean(result.state);if(!state)throw new Error('The server returned an invalid auction state');onState(state);showGame();return true;}
   catch(e){if(NR){NR.leave().catch(()=>{});NR=null;}G.isHost=false;toast('Could not resume that auction ('+(e&&e.code||'room-not-found')+'). Check the code and use the original browser.');return false;}
 }
-async function joinCode(code){
+async function joinCode(code,recoveryCredential=null){
   const name=getName();if(!name)return;code=String(code||'').toLowerCase().trim();
   if(!/^[a-z0-9]{4}$/.test(code)){toast('Room codes are four letters or numbers');return;}
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
+  let joinOptions={};
+  if(typeof R.recover==='function'){
+    let recoveries;
+    try{recoveries=await R.recover('ipl-'+code,recoveryCredential);}
+    catch(e){toast('Could not verify saved player recovery. Check your connection and try again.');return;}
+    if(recoveryCredential&&!recoveries.length){toast('That recovery code could not be verified for this room.');return;}
+    if(recoveries.length){
+      const choice=await cvReturningChoice(recoveries);
+      if(!choice)return;
+      if(choice==='new')joinOptions={newPlayer:true};
+      else if(choice.legacyPlayerId){
+        if(typeof R.requestLegacyRecovery!=='function'){toast('Legacy recovery is unavailable. Ask the host to update the app.');return;}
+        toast('Recovery request sent to the host. Waiting for approval…');
+        try{const approved=await R.requestLegacyRecovery('ipl-'+code,choice.legacyPlayerId);joinOptions={recoveryKey:approved.recoveryKey};}
+        catch(e){toast(e&&e.code==='host_offline'?'The host must be online to approve legacy recovery.':e&&e.code==='request_denied'?'The host declined the recovery request.':e&&e.code==='request_expired'?'The approval request expired. Ask the host to try again.':'Could not complete host-approved recovery ('+(e&&e.code||'error')+').');return;}
+      }
+      else joinOptions={recoveryKey:choice.recoveryKey};
+    }
+  }
   Object.assign(G,{isHost:false,solo:false,S:null,hostPeer:null,code,stampKey:'',rk:{},lastLead:-2,tr:null,ow:null,names:{},pings:{}});$('#chat').innerHTML='';
-  try{await joinRoom(code,false);}catch(e){const c=e&&e.code;toast(c==='timeout'||c==='network'||c==='server-error'||c==='socket-error'||c==='socket-closed'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t join that room ('+(c||'error')+'). Try again.');return;}
+  try{await joinRoom(code,false,true,joinOptions);}catch(e){const c=e&&e.code;toast(c==='identity_conflict'?'That saved player identity could not be verified. Choose a saved recovery option or join as a new player.':c==='timeout'||c==='network'||c==='server-error'||c==='socket-error'||c==='socket-closed'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t join that room ('+(c||'error')+'). Try again.');return;}
   showGame();
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Room found. Connecting to the host…';},4000);
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Waiting for the host to initialize or resume the auction. The room will update automatically when they reconnect.';},16000);}
 function leave(){HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';if(window.CVChat)CVChat.unbind();if(NR){NR.leave().catch(()=>{});NR=null;}
   if(H){clearInterval(H.timer);H=null;if(R&&!G.solo)R.presence({host:null}).catch(()=>{});}
-  G.S=null;trimSlots();G.isHost=false;$('#game').classList.add('hide');$('#lobby').classList.remove('hide');
+  G.S=null;G.roomKind=null;trimSlots();G.isHost=false;$('#ucRecovery').classList.add('hide');$('#game').classList.add('hide');$('#lobby').classList.remove('hide');
   ['#codePill','#online','#startBtn','#openBtn','#pauseBtn','#skipBtn','#endBtn','#leaveBtn'].forEach(s=>$(s).classList.add('hide'));window.scrollTo(0,0);}
-function showGame(){HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';$('#lobby').classList.add('hide');$('#game').classList.remove('hide');['#leaveBtn','#codePill','#online'].forEach(s=>$(s).classList.remove('hide'));window.scrollTo(0,0);render();}
+function showGame(){HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';$('#lobby').classList.add('hide');$('#game').classList.remove('hide');['#leaveBtn','#codePill','#online'].forEach(s=>$(s).classList.remove('hide'));$('#ucRecovery').classList.toggle('hide',!(G.roomKind==='ipl'&&!G.isHost&&!G.solo));window.scrollTo(0,0);render();}
+$('#ucRecovery').addEventListener('click',async()=>{
+  $('#ucMenu').classList.add('hide');
+  try{await R.copyRecovery('ipl-'+G.code);toast('Recovery code copied. Keep it private; anyone with it can resume this player.');}
+  catch(e){toast(e&&e.code==='clipboard_unavailable'?'Clipboard access is unavailable in this browser.':'Could not copy this player’s recovery code.');}
+});
 
 /* ---------- render ---------- */
 const CVCD=[ /* second 10 → 1; each second recolours the whole screen */
@@ -4576,7 +4970,7 @@ function renderWait(S,st,my){const M=mega(S);
   $('#waitMsg').textContent=(S.cfg.blind?'Blind auction: player names stay hidden while bidding and are revealed after the sale. ':'')+(real(S)?`IPL 2027 auction, Goa. Every team keeps its real retained squad and official purse; ${REL} players from the official list go under the hammer, highest rated first, for 66 open slots, with no RTM cards. `:M?`Mega auction. Next, each franchise keeps up to six of its 2026 squad at their 2026 prices. ${S.cfg.n>=PL.length?'Everyone not retained':'The top '+S.cfg.n+' players not retained'} then go under the hammer, with six RTM cards per team. `:`Mini auction. Next, each franchise chooses which 2026 players to keep at their 2026 prices, within ₹130 Cr. Released players and anyone let go go under the hammer. `)+(G.solo?`You’re up against ${S.cfg.aiN} AI franchises.`:`Share room code ${G.code.toUpperCase()}: friends open this page, enter it and pick a team. Players ${humanCount(S)} of ${S.cfg.maxH}, ${S.cfg.aiN} AI ${S.cfg.aiN===1?'team':'teams'}.${humanCount(S)>=S.cfg.maxH&&my<0?' The room is full, so you are watching.':''}`)+(G.isHost?(real(S)?' Press Start auction when everyone is in.':' Press Open retentions when everyone is in.'):` Waiting for ${S.hn} to start.`);
   const full=humanCount(S)>=S.cfg.maxH;
   once('wait',JSON.stringify([S.teams,S.cfg,G.me]),()=>{
-    $('#tgrid').innerHTML=TEAMS.map((t,i)=>{const x=S.teams[i],mine=iOwn(x),taken=(!mine&&full&&my<0),s=st[i],sq=SQUAD[i];
+    $('#tgrid').innerHTML=TEAMS.map((t,i)=>{const x=S.teams[i],mine=iOwn(x);if(x.pk&&!mine)return '';const taken=(!mine&&full&&my<0),s=st[i],sq=SQUAD[i];
       const info=(real(S)?`<b>${esc(t[1])}</b><span>Purse ${money(TEAMS[i][4])}</span><span>${sq.length} retained, ${MAXSQ-sq.length} slots, ${MAXOS-sq.filter(q=>PL[q].os).length} overseas slots</span>`:`<b>${esc(t[1])}</b><span>2026 squad ${sq.length}, salaries ${money(sumL(retCost(sq)))}</span><span>${sq.filter(q=>PL[q].os).length} overseas, ${M?6:0} RTM</span>`)+`<span>Top: ${sq.slice(0,4).map(q=>esc(PL[q].n)+' '+money(PL[q].price)).join(', ')}</span><em>${x.o?esc(x.o)+(mine?' (you)':''):isBot(S,i)?(full&&my<0?'AI bidder':'AI bidder. Tap to pick this team.'):(full&&my<0?'Sits out':'Open seat. Tap to take it.')}${x.o&&!mine&&!(full&&my<0)?'. Tap to join this team too':''}</em>`;
       return `<button class="tcard tlg${mine?' mine':''}${x.o?' held':''}" data-claim="${i}" ${taken?'disabled':''} aria-pressed="${mine}" aria-label="${esc(t[1])}"><span class="tlogo cx">${cvLogo(i)}</span><span class="tipdata" hidden>${info}</span></button>`;}).join('');});}
 function renderRetain0(S,st,my){
@@ -5232,6 +5626,13 @@ async function homeJoin(){
   if(!kind){toast('No room found for '+code.toUpperCase()+'. Check the code, and make sure the host has opened the room.');return;}
   if(kind==='ipl'){$('#code').value=code;$('#joinBtn').click();}else{$('#tcode').value=code;$('#tJoinBtn').click();}}
 $('#homeJoinBtn').addEventListener('click',homeJoin);
+$('#homeRecoveryBtn').addEventListener('click',async()=>{
+  if(!getName())return;
+  const code=String($('#homeCode').value||'').toLowerCase().trim();
+  if(!/^[a-z0-9]{4}$/.test(code)){toast('Enter the 4-character room code first.');return;}
+  const credential=await cvRecoveryCredential();
+  if(credential)joinCode(code,credential);
+});
 $('#homeCode').addEventListener('keydown',e=>{if(e.key==='Enter')homeJoin();});
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')joinCode($('#code').value);});
 $('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-code]');if(b)joinCode(b.dataset.code);});
@@ -6555,6 +6956,8 @@ const cvContPill=document.createElement('button');cvContPill.id='cvContPill';cvC
 cvContPill.addEventListener('click',()=>{G.cvContKey='';G.cvContForce=1;try{cvContRender(G.S);}catch(e){}});
 cvCont.addEventListener('click',e=>{if(e.target===cvCont||e.target.closest('[data-cvwatch]')){cvCont.classList.add('hide');G.cvContHidden=G.cvContKey;}});
 function cvContRender(S){
+  if(G.cvLegacyApprovalActive)return;
+  cvCont.setAttribute('aria-label','Continue the auction');
   const g=$('#game'),inGame=g&&!g.classList.contains('hide');
   const mid=!!S&&inGame&&S.phase!=='wait'&&S.phase!=='done';
   document.body.classList.toggle('cvmid',mid);
