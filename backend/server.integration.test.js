@@ -55,6 +55,15 @@ async function unusedPort() {
 
 function makeSupabaseStub() {
   const rooms = [];
+  let nextReadHold = null;
+  const holdNextRead = () => {
+    let markStarted;
+    let releaseRead;
+    const started = new Promise(resolve => { markStarted = resolve; });
+    const blocked = new Promise(resolve => { releaseRead = resolve; });
+    nextReadHold = { markStarted, blocked };
+    return { started, release: releaseRead };
+  };
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
     if (url.pathname !== '/rest/v1/cv_rooms') {
@@ -69,7 +78,13 @@ function makeSupabaseStub() {
       return true;
     });
     if (request.method === 'GET') {
-      rows = rooms.filter(filter);
+      rows = rooms.filter(filter).map(row => structuredClone(row));
+      if (nextReadHold) {
+        const hold = nextReadHold;
+        nextReadHold = null;
+        hold.markStarted();
+        await hold.blocked;
+      }
     } else {
       let payload = '';
       for await (const chunk of request) payload += chunk;
@@ -96,7 +111,7 @@ function makeSupabaseStub() {
     response.writeHead(request.method === 'POST' ? 201 : 200, { 'content-type': 'application/json' });
     response.end(JSON.stringify(result));
   });
-  return { rooms, server };
+  return { rooms, server, holdNextRead };
 }
 
 function connectSocket(url) {
@@ -768,7 +783,7 @@ test('public room directory filters closed, invalid, completed, and duplicate ro
 });
 
 test('host leave closes room immediately, host disconnect closes after grace, and closure survives restart', async () => {
-  const { rooms, server: supabaseStub } = makeSupabaseStub();
+  const { rooms, server: supabaseStub, holdNextRead } = makeSupabaseStub();
   const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
   supabaseStub.listen(supabasePort, '127.0.0.1');
   await once(supabaseStub, 'listening');
@@ -816,6 +831,12 @@ test('host leave closes room immediately, host disconnect closes after grace, an
   try {
     await waitForBackend();
     const url = `http://127.0.0.1:${appPort}`;
+    const directoryUi = createFrontendNet(url);
+    clients.push(directoryUi.socket);
+    await waitForCondition(() => directoryUi.socket.connected);
+    const directorySnapshots = [];
+    directoryUi.net.onRooms((listedRooms, revision) => directorySnapshots.push({ rooms: listedRooms, revision }));
+    await waitForCondition(() => directorySnapshots.length > 0);
     const observer = await connectSocket(url);
     clients.push(observer);
     const hostToken = randomBytes(32).toString('hex');
@@ -838,19 +859,34 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     observer.on('rooms:update', update => {
       if (!update.rooms?.some(room => room.room_code === 'p2q3')) explicitClosureUpdates++;
     });
+    let explicitCloseSignals = 0;
+    guest.on('room:closed', () => explicitCloseSignals++);
     const guestClosure = waitForSocketEvent(guest, 'room:closed');
     const hostLeaveUpdate = waitForSocketEvent(observer, 'rooms:update', update =>
       !update.rooms?.some(room => room.room_code === 'p2q3'));
     assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
-    await hostLeaveUpdate;
+    const closedDirectory = await hostLeaveUpdate;
     assert.equal((await guestClosure).reason, 'host_left');
     assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
     await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
     assert.equal(explicitClosureUpdates, 1, 'repeated leave must not rebroadcast room closure');
+    assert.equal(explicitCloseSignals, 1, 'repeated leave must not emit duplicate room-close signals');
     const closedRoom = rooms.find(room => room.room_code === 'p2q3');
     assert.equal(closedRoom.is_open, false);
     assert.deepEqual(closedRoom.state, savedState, 'host closure must preserve saved auction state');
-    assert.equal((await (await fetch(`${url}/api/rooms`)).json()).rooms.some(room => room.room_code === 'p2q3'), false);
+    const refreshResponse = await fetch(`${url}/api/rooms`, { cache: 'no-store' });
+    const refreshedDirectory = await refreshResponse.json();
+    await waitForCondition(() => directorySnapshots.some(snapshot =>
+      !snapshot.rooms.some(room => room.room_code === 'p2q3')));
+    const openSnapshot = directorySnapshots.find(snapshot =>
+      snapshot.rooms.some(room => room.room_code === 'p2q3'));
+    assert.ok(openSnapshot, 'the adapter should receive the open room snapshot');
+    const acceptedCount = directorySnapshots.length;
+    assert.equal(directoryUi.net.acceptRooms(openSnapshot.rooms, openSnapshot.revision), false,
+      'an older snapshot must be rejected by the adapter');
+    assert.equal(directorySnapshots.length, acceptedCount);
+    assert.equal(directorySnapshots[directorySnapshots.length - 1].rooms
+      .some(room => room.room_code === 'p2q3'), false);
 
     const recoveryAttempt = await emitAck(host, 'room:join', {
       kind: 'ipl', code: 'p2q3', asHost: true, createIfMissing: false,
@@ -865,6 +901,11 @@ test('host leave closes room immediately, host disconnect closes after grace, an
       kind: 'ipl', code: 'r5s6', asHost: true, playerId: 'reconnecting-host',
       hostToken: reconnectToken, name: 'Host'
     })).ok, true);
+    const disconnectedHostGuest = await connectSocket(url);
+    clients.push(disconnectedHostGuest);
+    assert.equal((await emitAck(disconnectedHostGuest, 'room:join', {
+      kind: 'ipl', code: 'r5s6', playerId: 'connected-guest', name: 'Guest'
+    })).ok, true);
     reconnectingHost.disconnect();
     const refreshedHost = await connectSocket(url);
     clients.push(refreshedHost);
@@ -876,17 +917,37 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, true,
       'quick host refresh must cancel the pending close');
 
-    let disconnectClosureUpdates = 0;
-    observer.on('rooms:update', update => {
-      if (!update.rooms?.some(room => room.room_code === 'r5s6')) disconnectClosureUpdates++;
-    });
+    const delayedRead = holdNextRead();
+    const staleObserver = await connectSocket(url);
+    clients.push(staleObserver);
+    await delayedRead.started;
+    const staleObserverUpdates = [];
+    staleObserver.on('rooms:update', update => staleObserverUpdates.push(update));
+    let disconnectCloseSignals = 0;
+    disconnectedHostGuest.on('room:closed', () => disconnectCloseSignals++);
     const closedAfterDisconnect = waitForSocketEvent(observer, 'rooms:update', update =>
       !update.rooms?.some(room => room.room_code === 'r5s6'));
     refreshedHost.disconnect();
+    await waitForCondition(() => rooms.find(room => room.room_code === 'r5s6').is_open === false);
+    delayedRead.release();
     await closedAfterDisconnect;
+    await waitForCondition(() => staleObserverUpdates.length >= 3);
     await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
-    assert.equal(disconnectClosureUpdates, 1, 'duplicate disconnects must close and broadcast once');
+    assert.equal(disconnectCloseSignals, 1, 'duplicate host disconnects must close the room once');
     assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, false);
+    assert.ok(staleObserverUpdates.some(update => update.rooms?.some(room => room.room_code === 'r5s6')),
+      'test should observe the delayed pre-close snapshot');
+    assert.equal(staleObserverUpdates[staleObserverUpdates.length - 1].rooms
+      .some(room => room.room_code === 'r5s6'), false, 'a stale pre-close snapshot must not restore a closed room');
+    assert.ok(closedDirectory.revision, 'Socket.IO directory snapshot should carry a freshness revision');
+    assert.equal(refreshResponse.headers.get('cache-control'), 'no-store');
+    assert.ok(refreshedDirectory.revision);
+    assert.equal(refreshedDirectory.rooms.some(room => room.room_code === 'p2q3'), false);
+    assert.ok(staleObserverUpdates.every((update, index) => index === 0
+      || update.revision.epoch > staleObserverUpdates[index - 1].revision.epoch
+      || (update.revision.epoch === staleObserverUpdates[index - 1].revision.epoch
+        && update.revision.sequence > staleObserverUpdates[index - 1].revision.sequence)),
+    'directory revisions must be strictly increasing');
     assert.deepEqual(closedRoom.state, savedState, 'closed-room auction data must remain unchanged');
 
     await stopBackend();
@@ -895,8 +956,12 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     child.stdout.on('data', chunk => { childOutput += chunk.toString(); });
     child.stderr.on('data', chunk => { childOutput += chunk.toString(); });
     await waitForBackend();
-    assert.equal((await (await fetch(`${url}/api/rooms`)).json()).rooms.some(room =>
-      ['p2q3', 'r5s6'].includes(room.room_code)), false);
+    const restartedResponse = await fetch(`${url}/api/rooms`, { cache: 'no-store' });
+    assert.equal(restartedResponse.headers.get('cache-control'), 'no-store');
+    const restartedDirectory = await restartedResponse.json();
+    assert.equal(restartedDirectory.rooms.some(room => ['p2q3', 'r5s6'].includes(room.room_code)), false);
+    assert.ok(restartedDirectory.revision.epoch > closedDirectory.revision.epoch,
+      'backend restart should create a newer directory epoch');
     const verifier = await connectSocket(url);
     clients.push(verifier);
     const closedRoomJoin = await emitAck(verifier, 'room:join', {

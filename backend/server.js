@@ -61,6 +61,9 @@ const auctions = new Map(); // roomCode -> authoritative auction context
 const roomRosters = new Map(); // roomCode -> Map(playerId -> persisted presence)
 const roomQueues = new Map();
 const queuedTicks = new Set();
+const DIRECTORY_EPOCH = Date.now();
+let directorySequence = 0;
+let directoryQueue = Promise.resolve();
 const RECONNECT_GRACE_MS = 45000;
 const HOST_RECONNECT_GRACE_MS = 5000;
 const OFFLINE_ROSTER_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -193,9 +196,21 @@ async function publicRooms(now = Date.now()) {
   return [...unique.values()].slice(0, 50);
 }
 
-async function publishPublicRooms(target = io) {
-  const rooms = await publicRooms();
-  target.emit('rooms:update', { rooms });
+function queuePublicRoomSnapshot(target = null) {
+  const current = directoryQueue.then(async () => {
+    const snapshot = {
+      rooms: await publicRooms(),
+      revision: { epoch: DIRECTORY_EPOCH, sequence: ++directorySequence }
+    };
+    target?.emit('rooms:update', snapshot);
+    return snapshot;
+  });
+  directoryQueue = current.then(() => undefined, () => undefined);
+  return current;
+}
+
+function publishPublicRooms(target = io) {
+  return queuePublicRoomSnapshot(target);
 }
 
 async function saveParticipantPresence(room, member, online, now = Date.now()) {
@@ -323,9 +338,11 @@ async function restoreOpenAuctions() {
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'cricket-verse-realtime', timestamp: new Date().toISOString() }));
 app.get('/api/rooms', async (_req, res) => {
   try {
-    res.json({ rooms: await publicRooms() });
+    res.set('Cache-Control', 'no-store');
+    res.json(await queuePublicRoomSnapshot());
   } catch (error) {
     console.error('rooms:list', error);
+    res.set('Cache-Control', 'no-store');
     res.status(500).json({ error: 'Could not load rooms' });
   }
 });

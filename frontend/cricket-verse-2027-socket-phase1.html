@@ -4071,8 +4071,23 @@ function renderRooms(peers){
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
   const roomDirectoryHandlers = new Set();
+  let latestRoomSnapshot = null;
   let activeChannel = null;
   const notifyConnection = error => connectionHandlers.forEach(fn => { try { fn(error || null); } catch (_) {} });
+  const acceptRoomSnapshot = (rooms, revision) => {
+    const epoch = Number(revision?.epoch), sequence = Number(revision?.sequence);
+    if (!Number.isSafeInteger(epoch) || !Number.isSafeInteger(sequence)) return false;
+    if (latestRoomSnapshot && (epoch < latestRoomSnapshot.revision.epoch
+      || (epoch === latestRoomSnapshot.revision.epoch && sequence <= latestRoomSnapshot.revision.sequence))) return false;
+    latestRoomSnapshot = {
+      rooms: Array.isArray(rooms) ? rooms.slice() : [],
+      revision: { epoch, sequence }
+    };
+    roomDirectoryHandlers.forEach(fn => {
+      try { fn(latestRoomSnapshot.rooms, latestRoomSnapshot.revision); } catch (error) { console.error(error); }
+    });
+    return true;
+  };
   socket.on('connect', async () => {
     const channel = activeChannel;
     if (!channel || channel.closed) {
@@ -4098,8 +4113,7 @@ function renderRooms(peers){
   });
   socket.on('connect_error', () => notifyConnection());
   socket.on('rooms:update', update => {
-    const rooms = Array.isArray(update?.rooms) ? update.rooms : [];
-    roomDirectoryHandlers.forEach(fn => { try { fn(rooms); } catch (error) { console.error(error); } });
+    acceptRoomSnapshot(update?.rooms, update?.revision);
   });
 
   class CVSocketChannel {
@@ -4219,7 +4233,17 @@ function renderRooms(peers){
     get me() { return activeChannel?.playerId || playerId; },
     connected: () => socket.connected && (!activeChannel || activeChannel.joined),
     onConnection: fn => { connectionHandlers.add(fn); return () => connectionHandlers.delete(fn); },
-    onRooms: fn => { roomDirectoryHandlers.add(fn); return () => roomDirectoryHandlers.delete(fn); },
+    onRooms: fn => {
+      roomDirectoryHandlers.add(fn);
+      if (latestRoomSnapshot) {
+        const snapshot = latestRoomSnapshot;
+        Promise.resolve().then(() => {
+          if (roomDirectoryHandlers.has(fn)) fn(snapshot.rooms, snapshot.revision);
+        });
+      }
+      return () => roomDirectoryHandlers.delete(fn);
+    },
+    acceptRooms: acceptRoomSnapshot,
     hostCh: () => activeChannel,
     join: async (roomName, asHost, createIfMissing = true) => {
       await identityReady;
@@ -4246,7 +4270,7 @@ function renderRooms(peers){
     presence: async value => activeChannel ? activeChannel.presence(value || {}) : Promise.resolve(),
     onPeers: () => {},
     probe: async code => {
-      const response = await fetch(SERVER_URL + '/api/rooms');
+      const response = await fetch(SERVER_URL + '/api/rooms', { cache: 'no-store' });
       if (!response.ok) throw new Error('Room lookup failed');
       const result = await response.json();
       const room = (result.rooms || []).find(x => x.room_code === String(code || '').toLowerCase());
@@ -4334,7 +4358,7 @@ function renderRooms(peers){
 })();
 
 /* Socket.IO public-room directory: retain the existing room-list cards. */
-(()=>{if(!R)return;const apply=rooms=>{const peers=(rooms||[]).map(x=>{const h=x.presence&&x.presence.host||{};return{peer:x.room_code,own:false,presence:{host:{c:x.room_code,n:x.host_name||h.n||'Host',k:+h.k||0,mx:+h.mx||10,ph:h.ph||'waiting',m:x.room_kind==='trn'?'trn':h.m||'mini',b:h.b?1:0}}};});renderRooms(peers);};if(R.onRooms)R.onRooms(apply);const pull=async()=>{try{const base=window.CV_SOCKET_URL||'http://localhost:3001';const res=await fetch(base+'/api/rooms');if(!res.ok)return;const data=await res.json();apply(data.rooms||[]);}catch(e){}};pull();setInterval(pull,12000);})();
+(()=>{if(!R)return;const apply=rooms=>{const peers=(rooms||[]).map(x=>{const h=x.presence&&x.presence.host||{};return{peer:x.room_code,own:false,presence:{host:{c:x.room_code,n:x.host_name||h.n||'Host',k:+h.k||0,mx:+h.mx||10,ph:h.ph||'waiting',m:x.room_kind==='trn'?'trn':h.m||'mini',b:h.b?1:0}}};});renderRooms(peers);};if(R.onRooms)R.onRooms(apply);const pull=async()=>{try{const base=window.CV_SOCKET_URL||'http://localhost:3001';const res=await fetch(base+'/api/rooms',{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(R.acceptRooms)R.acceptRooms(data.rooms,data.revision);else apply(data.rooms||[]);}catch(e){}};pull();setInterval(pull,12000);})();
 
 
 /* ---------- lobby ---------- */

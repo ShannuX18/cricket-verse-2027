@@ -37,8 +37,23 @@
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
   const roomDirectoryHandlers = new Set();
+  let latestRoomSnapshot = null;
   let activeChannel = null;
   const notifyConnection = error => connectionHandlers.forEach(fn => { try { fn(error || null); } catch (_) {} });
+  const acceptRoomSnapshot = (rooms, revision) => {
+    const epoch = Number(revision?.epoch), sequence = Number(revision?.sequence);
+    if (!Number.isSafeInteger(epoch) || !Number.isSafeInteger(sequence)) return false;
+    if (latestRoomSnapshot && (epoch < latestRoomSnapshot.revision.epoch
+      || (epoch === latestRoomSnapshot.revision.epoch && sequence <= latestRoomSnapshot.revision.sequence))) return false;
+    latestRoomSnapshot = {
+      rooms: Array.isArray(rooms) ? rooms.slice() : [],
+      revision: { epoch, sequence }
+    };
+    roomDirectoryHandlers.forEach(fn => {
+      try { fn(latestRoomSnapshot.rooms, latestRoomSnapshot.revision); } catch (error) { console.error(error); }
+    });
+    return true;
+  };
   socket.on('connect', async () => {
     const channel = activeChannel;
     if (!channel || channel.closed) {
@@ -64,8 +79,7 @@
   });
   socket.on('connect_error', () => notifyConnection());
   socket.on('rooms:update', update => {
-    const rooms = Array.isArray(update?.rooms) ? update.rooms : [];
-    roomDirectoryHandlers.forEach(fn => { try { fn(rooms); } catch (error) { console.error(error); } });
+    acceptRoomSnapshot(update?.rooms, update?.revision);
   });
 
   class CVSocketChannel {
@@ -185,7 +199,17 @@
     get me() { return activeChannel?.playerId || playerId; },
     connected: () => socket.connected && (!activeChannel || activeChannel.joined),
     onConnection: fn => { connectionHandlers.add(fn); return () => connectionHandlers.delete(fn); },
-    onRooms: fn => { roomDirectoryHandlers.add(fn); return () => roomDirectoryHandlers.delete(fn); },
+    onRooms: fn => {
+      roomDirectoryHandlers.add(fn);
+      if (latestRoomSnapshot) {
+        const snapshot = latestRoomSnapshot;
+        Promise.resolve().then(() => {
+          if (roomDirectoryHandlers.has(fn)) fn(snapshot.rooms, snapshot.revision);
+        });
+      }
+      return () => roomDirectoryHandlers.delete(fn);
+    },
+    acceptRooms: acceptRoomSnapshot,
     hostCh: () => activeChannel,
     join: async (roomName, asHost, createIfMissing = true) => {
       await identityReady;
@@ -212,7 +236,7 @@
     presence: async value => activeChannel ? activeChannel.presence(value || {}) : Promise.resolve(),
     onPeers: () => {},
     probe: async code => {
-      const response = await fetch(SERVER_URL + '/api/rooms');
+      const response = await fetch(SERVER_URL + '/api/rooms', { cache: 'no-store' });
       if (!response.ok) throw new Error('Room lookup failed');
       const result = await response.json();
       const room = (result.rooms || []).find(x => x.room_code === String(code || '').toLowerCase());
