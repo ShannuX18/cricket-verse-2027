@@ -315,7 +315,7 @@ test('normal tabs and Incognito get separate identities and retain franchise cla
   }
 });
 
-test('Socket.IO room, authoritative auction, persistence, reconnect, and hostless timer', async () => {
+test('Socket.IO room, authoritative auction, persistence, reconnect, and server timer', async () => {
   const { rooms, server: supabaseStub } = makeSupabaseStub();
   const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
   supabaseStub.listen(supabasePort, '127.0.0.1');
@@ -473,8 +473,6 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and hostles
 
     const soldUpdate = waitForRoomPacket(guest, packet => packet.data.phase === 'sold');
     const frontendSoldUpdate = waitForChannelState(frontendChannel, packet => packet.data.phase === 'sold');
-    host.disconnect();
-    clients.splice(clients.indexOf(host), 1);
     const soldPacket = await soldUpdate;
     const sold = soldPacket.data;
     assert.equal(soldPacket.peer, 'host-player');
@@ -495,6 +493,7 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and hostles
     clients.splice(clients.indexOf(guest), 1);
     await disconnectedPeers;
     assert.equal(rooms[0].presence.players.find(player => player.id === 'guest-player').online, false);
+    assert.equal(rooms[0].is_open, true, 'guest disconnect must not close the room');
     await waitForCondition(() => frontendChannel.peers()
       .some(peer => peer.peer === 'guest-player' && peer.presence.online === false));
     assert.ok(presenceChanges.some(change => change.disconnected?.some(peer => peer.peer === 'guest-player')));
@@ -513,9 +512,12 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and hostles
     assert.ok(presenceChanges.some(change => change.connected?.some(peer => peer.peer === 'guest-player')));
 
     const guestLeft = waitForSocketEvent(frontendGuest.socket, 'room:peers', peers =>
-      peers.some(peer => peer.peer === 'guest-player' && peer.presence.online === false));
+      !peers.some(peer => peer.peer === 'guest-player'));
     assert.equal((await emitAck(guestResume, 'room:leave', {})).ok, true);
     await guestLeft;
+    assert.equal(rooms[0].is_open, true, 'guest leave must keep the room open');
+    assert.equal(rooms[0].presence.players.some(player => player.id === 'guest-player'), false,
+      'voluntarily leaving guest should be removed from the active roster');
     assert.equal(rooms[0].state.engine.teams[1].pk, 'guest-player');
     guestResume.disconnect();
     clients.splice(clients.indexOf(guestResume), 1);
@@ -632,7 +634,7 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and hostles
   }
 });
 
-test('public room directory filters stale, closed, invalid, completed, and duplicate rooms and broadcasts changes', async () => {
+test('public room directory filters closed, invalid, completed, and duplicate rooms and broadcasts changes', async () => {
   const { rooms, server: supabaseStub } = makeSupabaseStub();
   const now = Date.now();
   const room = (roomCode, overrides = {}) => ({
@@ -709,7 +711,8 @@ test('public room directory filters stale, closed, invalid, completed, and dupli
     const directoryResponse = await fetch(`http://127.0.0.1:${appPort}/api/rooms`);
     assert.equal(directoryResponse.ok, true);
     const directory = await directoryResponse.json();
-    assert.deepEqual(directory.rooms.map(entry => entry.room_code), ['a1b2']);
+    assert.deepEqual(directory.rooms.map(entry => entry.room_code), ['a1b2', 'c3d4'],
+      'open rooms must not expire solely because of inactivity');
     assert.equal(rooms[0].presence.players[0].online, false, 'backend restart should mark old online presence disconnected');
     assert.deepEqual(rooms.find(entry => entry.room_code === 'r4s5').presence.players.map(player => player.id),
       ['recent-player', 'online-player', 'unknown-player'], 'cleanup must retain recent, online, and undated players');
@@ -760,6 +763,153 @@ test('public room directory filters stale, closed, invalid, completed, and dupli
       child.once('exit', resolveExit);
       setTimeout(resolveExit, 3000);
     });
+    await new Promise(resolveClose => supabaseStub.close(resolveClose));
+  }
+});
+
+test('host leave closes room immediately, host disconnect closes after grace, and closure survives restart', async () => {
+  const { rooms, server: supabaseStub } = makeSupabaseStub();
+  const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
+  supabaseStub.listen(supabasePort, '127.0.0.1');
+  await once(supabaseStub, 'listening');
+
+  const spawnBackend = () => spawn(process.execPath, ['server.js'], {
+    cwd: backendDir,
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(appPort),
+      FRONTEND_ORIGINS: 'https://cricket-verse.example',
+      SUPABASE_URL: `http://127.0.0.1:${supabasePort}`,
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let child = spawnBackend();
+  let childOutput = '';
+  child.stdout.on('data', chunk => { childOutput += chunk.toString(); });
+  child.stderr.on('data', chunk => { childOutput += chunk.toString(); });
+  const clients = [];
+
+  async function waitForBackend() {
+    const healthUrl = `http://127.0.0.1:${appPort}/health`;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (child.exitCode != null) throw new Error(`Backend exited early:\n${childOutput}`);
+      try {
+        const response = await fetch(healthUrl);
+        if (response.ok) return;
+      } catch {}
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    }
+    throw new Error(`Backend did not start:\n${childOutput}`);
+  }
+
+  async function stopBackend() {
+    child.kill('SIGTERM');
+    await new Promise(resolveExit => {
+      if (child.exitCode != null) return resolveExit();
+      child.once('exit', resolveExit);
+      setTimeout(resolveExit, 3000);
+    });
+  }
+
+  try {
+    await waitForBackend();
+    const url = `http://127.0.0.1:${appPort}`;
+    const observer = await connectSocket(url);
+    clients.push(observer);
+    const hostToken = randomBytes(32).toString('hex');
+    const host = await connectSocket(url);
+    clients.push(host);
+    assert.equal((await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 'p2q3', asHost: true, playerId: 'host-player', hostToken, name: 'Host'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 2, n: 282 }
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:act', { a: 'claim', t: 0, n: 'Host' })).ok, true);
+    const guest = await connectSocket(url);
+    clients.push(guest);
+    assert.equal((await emitAck(guest, 'room:join', {
+      kind: 'ipl', code: 'p2q3', playerId: 'guest-player', name: 'Guest'
+    })).ok, true);
+    const savedState = structuredClone(rooms.find(room => room.room_code === 'p2q3').state);
+    let explicitClosureUpdates = 0;
+    observer.on('rooms:update', update => {
+      if (!update.rooms?.some(room => room.room_code === 'p2q3')) explicitClosureUpdates++;
+    });
+    const guestClosure = waitForSocketEvent(guest, 'room:closed');
+    const hostLeaveUpdate = waitForSocketEvent(observer, 'rooms:update', update =>
+      !update.rooms?.some(room => room.room_code === 'p2q3'));
+    assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
+    await hostLeaveUpdate;
+    assert.equal((await guestClosure).reason, 'host_left');
+    assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    assert.equal(explicitClosureUpdates, 1, 'repeated leave must not rebroadcast room closure');
+    const closedRoom = rooms.find(room => room.room_code === 'p2q3');
+    assert.equal(closedRoom.is_open, false);
+    assert.deepEqual(closedRoom.state, savedState, 'host closure must preserve saved auction state');
+    assert.equal((await (await fetch(`${url}/api/rooms`)).json()).rooms.some(room => room.room_code === 'p2q3'), false);
+
+    const recoveryAttempt = await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 'p2q3', asHost: true, createIfMissing: false,
+      playerId: 'host-player', hostToken, name: 'Host'
+    });
+    assert.equal(recoveryAttempt.ok, false, 'a closed room must not be reopened by a refresh');
+
+    const reconnectToken = randomBytes(32).toString('hex');
+    const reconnectingHost = await connectSocket(url);
+    clients.push(reconnectingHost);
+    assert.equal((await emitAck(reconnectingHost, 'room:join', {
+      kind: 'ipl', code: 'r5s6', asHost: true, playerId: 'reconnecting-host',
+      hostToken: reconnectToken, name: 'Host'
+    })).ok, true);
+    reconnectingHost.disconnect();
+    const refreshedHost = await connectSocket(url);
+    clients.push(refreshedHost);
+    assert.equal((await emitAck(refreshedHost, 'room:join', {
+      kind: 'ipl', code: 'r5s6', asHost: true, playerId: 'reconnecting-host',
+      hostToken: reconnectToken, name: 'Host'
+    })).ok, true);
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 5500));
+    assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, true,
+      'quick host refresh must cancel the pending close');
+
+    let disconnectClosureUpdates = 0;
+    observer.on('rooms:update', update => {
+      if (!update.rooms?.some(room => room.room_code === 'r5s6')) disconnectClosureUpdates++;
+    });
+    const closedAfterDisconnect = waitForSocketEvent(observer, 'rooms:update', update =>
+      !update.rooms?.some(room => room.room_code === 'r5s6'));
+    refreshedHost.disconnect();
+    await closedAfterDisconnect;
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    assert.equal(disconnectClosureUpdates, 1, 'duplicate disconnects must close and broadcast once');
+    assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, false);
+    assert.deepEqual(closedRoom.state, savedState, 'closed-room auction data must remain unchanged');
+
+    await stopBackend();
+    childOutput = '';
+    child = spawnBackend();
+    child.stdout.on('data', chunk => { childOutput += chunk.toString(); });
+    child.stderr.on('data', chunk => { childOutput += chunk.toString(); });
+    await waitForBackend();
+    assert.equal((await (await fetch(`${url}/api/rooms`)).json()).rooms.some(room =>
+      ['p2q3', 'r5s6'].includes(room.room_code)), false);
+    const verifier = await connectSocket(url);
+    clients.push(verifier);
+    const closedRoomJoin = await emitAck(verifier, 'room:join', {
+      kind: 'ipl', code: 'p2q3', asHost: true, createIfMissing: false,
+      playerId: 'host-player', hostToken, name: 'Host'
+    });
+    assert.equal(closedRoomJoin.ok, false, 'backend restart must not restore closed rooms');
+  } catch (error) {
+    error.message += `\nBackend output:\n${childOutput}`;
+    throw error;
+  } finally {
+    clients.forEach(socket => socket.disconnect());
+    await stopBackend();
     await new Promise(resolveClose => supabaseStub.close(resolveClose));
   }
 });
@@ -821,6 +971,8 @@ test('a guest who leaves can rejoin with the same franchise and saved auction st
     assert.equal(savedBeforeLeave.pk, 'returning-player');
 
     assert.equal((await emitAck(guest, 'room:leave', {})).ok, true);
+    assert.equal(rooms[0].is_open, true);
+    assert.equal(rooms[0].presence.players.some(player => player.id === 'returning-player'), false);
     assert.equal(rooms[0].state.engine.teams[1].pk, 'returning-player');
     const returnedGuest = await connectSocket(url);
     clients.push(returnedGuest);

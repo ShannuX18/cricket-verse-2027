@@ -89,6 +89,7 @@
       this._act = p => this._fire('act', p);
       this._chat = p => this._fire('chat', p);
       this._kick = p => this._fire('kick', p);
+      this._closed = p => this._fire('closed', p);
       this._peers = list => {
         const next = Array.isArray(list) ? list : [];
         const before = new Map(this.roster.map(p => [p.peer, p]));
@@ -116,6 +117,7 @@
       socket.on('room:act', this._act);
       socket.on('room:chat', this._chat);
       socket.on('room:kick', this._kick);
+      socket.on('room:closed', this._closed);
       socket.on('room:peers', this._peers);
     }
     on(event, fn) {
@@ -172,7 +174,8 @@
       this.closed = true;
       if (activeChannel === this) activeChannel = null;
       socket.off('room:state', this._state); socket.off('room:act', this._act);
-      socket.off('room:chat', this._chat); socket.off('room:kick', this._kick); socket.off('room:peers', this._peers);
+      socket.off('room:chat', this._chat); socket.off('room:kick', this._kick);
+      socket.off('room:closed', this._closed); socket.off('room:peers', this._peers);
       this.handlers.clear(); this.peerHandlers.clear();
       return new Promise(resolve => socket.emit('room:leave', {}, () => resolve()));
     }

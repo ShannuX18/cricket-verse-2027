@@ -62,7 +62,7 @@ const roomRosters = new Map(); // roomCode -> Map(playerId -> persisted presence
 const roomQueues = new Map();
 const queuedTicks = new Set();
 const RECONNECT_GRACE_MS = 45000;
-const PUBLIC_ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+const HOST_RECONNECT_GRACE_MS = 5000;
 const OFFLINE_ROSTER_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const cleanCode = v => String(v || '').toLowerCase().trim();
 const validCode = v => /^[a-z0-9]{4}$/.test(v);
@@ -156,7 +156,7 @@ async function persistAuction(code, context) {
   const { data, error } = await db.from('cv_rooms')
     .update({
       state: snapshot, presence, host_name: state.hn,
-      is_open: state.phase !== 'done', updated_at: new Date().toISOString()
+      is_open: room.is_open && state.phase !== 'done', updated_at: new Date().toISOString()
     })
     .eq('room_code', code)
     .eq('room_kind', 'ipl')
@@ -173,11 +173,9 @@ async function persistAuction(code, context) {
 }
 
 async function publicRooms(now = Date.now()) {
-  const cutoff = new Date(now - PUBLIC_ROOM_TTL_MS).toISOString();
   const { data, error } = await db.from('cv_rooms')
     .select('room_code,room_kind,host_name,presence,updated_at,is_open,state')
     .eq('is_open', true)
-    .gte('updated_at', cutoff)
     .order('updated_at', { ascending: false })
     .limit(1000);
   if (error) throw error;
@@ -188,7 +186,6 @@ async function publicRooms(now = Date.now()) {
     const phase = room.state?.engine?.phase || room.state?.client?.phase || room.state?.phase || host?.ph;
     if (!validCode(room.room_code) || !validRoomKinds.has(room.room_kind) || room.is_open !== true
       || !Number.isFinite(updatedAt) || updatedAt > now + 5 * 60 * 1000
-      || now - updatedAt > PUBLIC_ROOM_TTL_MS
       || !host || host.c !== room.room_code || typeof host.n !== 'string' || !host.n.trim()
       || phase === 'done' || phase === 'completed') continue;
     if (!unique.has(room.room_code)) unique.set(room.room_code, room);
@@ -233,6 +230,20 @@ async function saveParticipantPresence(room, member, online, now = Date.now()) {
   room.presence = presence;
   room.updated_at = timestamp;
   return participant;
+}
+
+async function removeParticipantPresence(room, member) {
+  const roster = rosterFor(room);
+  if (!roster.delete(member.id)) return;
+  const presence = { ...(room.presence || {}), players: [...roster.values()] };
+  const timestamp = new Date().toISOString();
+  const { data, error } = await db.from('cv_rooms').update({
+    presence, updated_at: timestamp
+  }).eq('room_code', room.room_code).select('room_code').maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Room disappeared before participant presence was removed');
+  room.presence = presence;
+  room.updated_at = timestamp;
 }
 
 async function setParticipantPresence(code, member, online) {
@@ -409,11 +420,13 @@ io.on('connection', socket => {
       if (!member || member.role !== 'host') return sendError(ack, 'not_host', 'Only the host can publish auction state');
       if (!data || typeof data !== 'object') return sendError(ack, 'bad_state', 'Invalid room state');
       const room = await getRoom(code);
+      if (!room?.is_open) return sendError(ack, 'room_closed', 'This room is closed');
       if (room?.room_kind === 'ipl') return sendError(ack, 'server_authoritative', 'Auction state is managed by the server');
-      const { error } = await db.from('cv_rooms').update({
-        state: data, is_open: data.phase !== 'done' && data.phase !== 'completed',
-        updated_at: new Date().toISOString(), last_host_seen_at: new Date().toISOString()
-      }).eq('room_code', code).eq('host_id', member.hostKey);
+      const update = {
+        state: data, updated_at: new Date().toISOString(), last_host_seen_at: new Date().toISOString()
+      };
+      if (data.phase === 'done' || data.phase === 'completed') update.is_open = false;
+      const { error } = await db.from('cv_rooms').update(update).eq('room_code', code).eq('host_id', member.hostKey);
       if (error) return sendError(ack, 'database_error', 'Could not save room state');
       io.to(roomKey(room.room_kind, code)).emit('room:state', { peer: member.id, data });
       ack?.({ ok: true });
@@ -430,7 +443,8 @@ io.on('connection', socket => {
     try {
       await enqueueRoom(code, async () => {
         const room = await getRoom(code);
-        if (!room || room.room_kind !== 'ipl' || room.host_id !== member.hostKey) {
+        if (!room?.is_open) return sendError(ack, 'room_closed', 'This room is closed');
+        if (room.room_kind !== 'ipl' || room.host_id !== member.hostKey) {
           return sendError(ack, 'not_host', 'This auction room belongs to another host');
         }
         let context = auctions.get(code);
@@ -457,6 +471,7 @@ io.on('connection', socket => {
     try {
       await enqueueRoom(code, async () => {
         const room = await getRoom(code);
+        if (!room?.is_open) return sendError(ack, 'room_closed', 'This room is closed');
         if (room?.room_kind === 'ipl') {
           const current = auctions.get(code) || (room.state ? await restoreRoomAuction(room) : null);
           if (!current) return sendError(ack, 'auction_not_ready', 'The host has not initialized the auction');
@@ -559,8 +574,13 @@ async function disconnectSocket(socket) {
   member.connected = false;
   const timer = setTimeout(() => {
     disconnectTimers.delete(socket.id);
-    removeMember(code, socket.id).catch(err => console.error('disconnect cleanup', err));
-  }, RECONNECT_GRACE_MS);
+    if (member.role === 'host') {
+      closeHostRoom(code, member, socket.id, 'host_disconnected')
+        .catch(err => console.error('host disconnect closure', err));
+    } else {
+      removeMember(code, socket.id).catch(err => console.error('disconnect cleanup', err));
+    }
+  }, member.role === 'host' ? HOST_RECONNECT_GRACE_MS : RECONNECT_GRACE_MS);
   disconnectTimers.set(socket.id, timer);
   let presenceError;
   try {
@@ -576,24 +596,82 @@ async function disconnectSocket(socket) {
 async function leaveSocket(socket) {
   const code = sockets.get(socket.id);
   if (!code) return;
-  sockets.delete(socket.id);
   clearTimeout(disconnectTimers.get(socket.id));
   disconnectTimers.delete(socket.id);
-  await removeMember(code, socket.id);
   const member = members.get(code)?.get(socket.id);
-  if (member) return;
+  if (member?.role === 'host') {
+    await closeHostRoom(code, member, socket.id, 'host_left');
+    return;
+  }
+  await removeMember(code, socket.id, false, true);
+  sockets.delete(socket.id);
   socket.leave(roomKey('ipl', code));
   socket.leave(roomKey('trn', code));
 }
 
-async function removeMember(code, socketId, releasePlayer = false) {
+async function closeHostRoom(code, member, socketId, reason) {
+  let closed = false;
+  let kind = 'ipl';
+  await enqueueRoom(code, async () => {
+    const roomMembers = members.get(code);
+    if (socketId && roomMembers?.get(socketId) !== member) return;
+    if ([...(roomMembers?.values() || [])]
+      .some(current => current !== member && current.role === 'host'
+        && current.id === member.id && current.connected !== false)) return;
+
+    const room = await getRoom(code);
+    if (!room || room.host_id !== member.hostKey) {
+      throw new Error('Host credential no longer matches the room');
+    }
+    kind = room.room_kind;
+    if (room.is_open) {
+      await saveParticipantPresence(room, member, false);
+      const { data, error } = await db.from('cv_rooms').update({
+        is_open: false, updated_at: new Date().toISOString()
+      }).eq('room_code', code).eq('host_id', member.hostKey).eq('is_open', true)
+        .select('room_code').maybeSingle();
+      if (error) throw error;
+      closed = !!data;
+    }
+
+    if (!room.is_open || closed) auctions.delete(code);
+    if (closed) {
+      for (const [peerSocketId, peer] of roomMembers || []) {
+        if (peerSocketId !== socketId && peer.role === 'guest' && peer.connected !== false) {
+          io.to(peerSocketId).emit('room:closed', { code, reason });
+        }
+      }
+    }
+    if (socketId) {
+      clearTimeout(disconnectTimers.get(socketId));
+      disconnectTimers.delete(socketId);
+      sockets.delete(socketId);
+      roomMembers?.delete(socketId);
+      if (roomMembers?.size === 0) members.delete(code);
+    }
+  });
+
+  if (socketId) {
+    const hostSocket = io.sockets.sockets.get(socketId);
+    hostSocket?.leave(roomKey('ipl', code));
+    hostSocket?.leave(roomKey('trn', code));
+  }
+  broadcastPeers(code);
+  if (closed) await publishPublicRooms();
+  return closed;
+}
+
+async function removeMember(code, socketId, releasePlayer = false, removeFromRoster = false) {
   const room = members.get(code);
   const member = room?.get(socketId);
   if (!member) return;
   await enqueueRoom(code, async () => {
     if (members.get(code)?.get(socketId) !== member) return;
     const storedRoom = await getRoom(code);
-    if (storedRoom) await saveParticipantPresence(storedRoom, member, false);
+    if (storedRoom) {
+      if (removeFromRoster) await removeParticipantPresence(storedRoom, member);
+      else await saveParticipantPresence(storedRoom, member, false);
+    }
     if (releasePlayer && member.role === 'guest' && auctions.has(code)) {
       const current = auctions.get(code);
       if (current) {
@@ -604,6 +682,7 @@ async function removeMember(code, socketId, releasePlayer = false) {
     const currentMembers = members.get(code);
     currentMembers?.delete(socketId);
     if (currentMembers && currentMembers.size === 0) members.delete(code);
+    sockets.delete(socketId);
   });
   broadcastPeers(code);
   publishPublicRooms().catch(err => console.error('rooms:update after member removal', err));

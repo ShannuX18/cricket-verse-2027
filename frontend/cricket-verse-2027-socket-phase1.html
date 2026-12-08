@@ -4012,12 +4012,13 @@ async function joinRoom(code,asHost,createIfMissing=true){
   NR.on('chat',m=>{if(netCtl(m))return;addChat(m.data);});
   G.hostPeer=asHost?G.me:(NR.hostPlayerId||G.hostPeer);
   NR.on('state',m=>{const peer=typeof m.data?.hpk==='string'?m.data.hpk:m.peer;if(!G.hostPeer&&peer)G.hostPeer=peer;if(G.hostPeer&&peer!==G.hostPeer)return;const d=clean(m.data);if(d)onState(d);});
+  NR.on('closed',()=>toast('The host closed this room. Auction data is saved, but this room can no longer be rejoined.'));
   if(asHost){NR.onPeers(()=>renderOnline());}
   else{NR.on('kick',()=>{toast('The host removed you from the room');leave();});
-    NR.onPeers(ch=>{renderOnline();if(G.hostPeer&&ch.disconnected&&ch.disconnected.some(p=>p.peer===G.hostPeer)){toast('Host disconnected. The latest saved room state is retained while waiting for the host.');}});}
+    NR.onPeers(()=>renderOnline());}
   NR.presence({n:G.name}).catch(()=>{});announceMe(asHost);}
 function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR)return;
-  NR.emit('act',a).catch(e=>toast(e&&e.code==='not_permitted'?'You are spectating. Ask the page owner for Contributor access to play.':e&&e.code==='invalid_action'?'That action is no longer available.':'That didn’t reach the host. Try again.'));}
+  NR.emit('act',a).catch(e=>toast(e&&e.code==='room_closed'?'This room is closed. The saved auction can no longer be changed.':e&&e.code==='not_permitted'?'You are spectating. Ask the page owner for Contributor access to play.':e&&e.code==='invalid_action'?'That action is no longer available.':'That didn’t reach the host. Try again.'));}
 function setNet(rejoinError){const on=!!R,c=on&&R.connected();$('#net').classList.toggle('on',c);
   $('#netTxt').textContent=rejoinError?'Could not rejoin the room. Leave and join again, or resume as host.':!R?'Multiplayer couldn’t connect. Check your internet and reload; solo practice still works.':c?'Multiplayer online':'Reconnecting to multiplayer…';
   $('#hostBtn').disabled=!on;$('#joinBtn').disabled=!on;$('#homeJoinBtn').disabled=!on;$('#tHostBtn').disabled=!on;$('#tJoinBtn').disabled=!on;$('#resumeHostBtn').disabled=!on;}
@@ -4122,6 +4123,7 @@ function renderRooms(peers){
       this._act = p => this._fire('act', p);
       this._chat = p => this._fire('chat', p);
       this._kick = p => this._fire('kick', p);
+      this._closed = p => this._fire('closed', p);
       this._peers = list => {
         const next = Array.isArray(list) ? list : [];
         const before = new Map(this.roster.map(p => [p.peer, p]));
@@ -4149,6 +4151,7 @@ function renderRooms(peers){
       socket.on('room:act', this._act);
       socket.on('room:chat', this._chat);
       socket.on('room:kick', this._kick);
+      socket.on('room:closed', this._closed);
       socket.on('room:peers', this._peers);
     }
     on(event, fn) {
@@ -4205,7 +4208,8 @@ function renderRooms(peers){
       this.closed = true;
       if (activeChannel === this) activeChannel = null;
       socket.off('room:state', this._state); socket.off('room:act', this._act);
-      socket.off('room:chat', this._chat); socket.off('room:kick', this._kick); socket.off('room:peers', this._peers);
+      socket.off('room:chat', this._chat); socket.off('room:kick', this._kick);
+      socket.off('room:closed', this._closed); socket.off('room:peers', this._peers);
       this.handlers.clear(); this.peerHandlers.clear();
       return new Promise(resolve => socket.emit('room:leave', {}, () => resolve()));
     }
