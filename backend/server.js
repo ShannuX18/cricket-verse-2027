@@ -177,7 +177,7 @@ function publicAuctionState(context, now = Date.now()) {
   return clientAuctionState(context, now);
 }
 
-async function persistAuction(code, context) {
+async function persistAuction(code, context, claim = null) {
   const snapshot = persistableAuction(context);
   const state = context.state;
   const humanCount = state.teams.reduce((total, team) => total + (team.ns?.length || (team.pk ? 1 : 0)), 0);
@@ -200,23 +200,40 @@ async function persistAuction(code, context) {
     },
     players: [...roster.values()]
   };
-  const { data, error } = await db.from('cv_rooms')
-    .update({
-      state: snapshot, presence, host_name: state.hn,
-      is_open: room.is_open && state.phase !== 'done', updated_at: new Date().toISOString()
-    })
-    .eq('room_code', code)
-    .eq('room_kind', 'ipl')
-    .select('room_code')
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error('Auction room disappeared before its state was saved');
+  const updatedAt = new Date().toISOString();
+  if (claim) {
+    const { data, error } = await db.rpc('claim_auction_franchise', {
+      p_room_code: code,
+      p_team_index: claim.teamIndex,
+      p_franchise_index: claim.franchiseIndex,
+      p_player_id: claim.playerId,
+      p_state: snapshot,
+      p_presence: presence,
+      p_host_name: state.hn,
+      p_updated_at: updatedAt
+    });
+    if (error) throw error;
+    if (data !== true) return false;
+  } else {
+    const { data, error } = await db.from('cv_rooms')
+      .update({
+        state: snapshot, presence, host_name: state.hn,
+        is_open: room.is_open && state.phase !== 'done', updated_at: updatedAt
+      })
+      .eq('room_code', code)
+      .eq('room_kind', 'ipl')
+      .select('room_code')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Auction room disappeared before its state was saved');
+  }
   auctions.set(code, context);
   io.to(roomKey('ipl', code)).emit('room:state', {
     peer: context.state.hpk,
     data: snapshot.client
   });
   if (state.phase === 'done') await publishPublicRooms();
+  return true;
 }
 
 async function broadcastFranchiseAvailability(code) {
@@ -866,7 +883,18 @@ io.on('connection', socket => {
           if (!current) return sendError(ack, 'auction_not_ready', 'The host has not initialized the auction');
           const context = restoreAuction(code, persistableAuction(current));
           if (!actAuction(context, data, member.id)) return sendError(ack, 'invalid_action', 'That auction action is not valid now');
-          await persistAuction(code, context);
+          const claim = data?.a === 'claim' && Number.isInteger(data.t)
+            ? {
+              teamIndex: data.t,
+              franchiseIndex: Number.isInteger(context.state.teams[data.t]?.bs)
+                ? context.state.teams[data.t].bs : data.t,
+              playerId: member.id
+            }
+            : null;
+          if (!await persistAuction(code, context, claim)) {
+            return sendError(ack, 'franchise_unavailable',
+              'This franchise is no longer available. Choose another franchise.');
+          }
           await broadcastFranchiseAvailability(code);
           ack?.({ ok: true });
           return;

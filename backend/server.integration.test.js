@@ -66,6 +66,25 @@ function makeSupabaseStub() {
   };
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
+    if (url.pathname === '/rest/v1/rpc/claim_auction_franchise' && request.method === 'POST') {
+      let payload = '';
+      for await (const chunk of request) payload += chunk;
+      const { p_room_code: code, p_team_index: teamIndex, p_franchise_index: franchiseIndex,
+        p_player_id: playerId, p_state: state } = JSON.parse(payload);
+      const room = rooms.find(row => row.room_code === code && row.room_kind === 'ipl' && row.is_open);
+      const engine = room?.state?.engine;
+      const teams = Array.isArray(engine?.teams) ? engine.teams : [];
+      const owners = team => Array.isArray(team?.ns) && team.ns.length
+        ? team.ns : team?.pk ? [{ pk: team.pk }] : [];
+      const base = (team, index) => Number.isInteger(team?.bs) ? team.bs : index;
+      const available = room && (engine.phase === 'wait'
+        || (Array.isArray(engine.gone) && engine.gone.includes(teamIndex)))
+        && !teams.some((team, index) => base(team, index) === franchiseIndex
+          && owners(team).some(owner => owner.pk !== playerId));
+      if (available) room.state = structuredClone(state);
+      response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(!!available));
+      return;
+    }
     if (url.pathname !== '/rest/v1/cv_rooms') {
       response.writeHead(404).end();
       return;
@@ -130,6 +149,133 @@ function emitAck(socket, event, data) {
     });
   });
 }
+
+test('simultaneous continuation claims are arbitrated by Supabase across backend instances', async () => {
+  const { rooms, server: supabaseStub } = makeSupabaseStub();
+  const supabasePort = await unusedPort();
+  supabaseStub.listen(supabasePort, '127.0.0.1');
+  await once(supabaseStub, 'listening');
+
+  const backends = [];
+  const clients = [];
+  const startBackend = async () => {
+    const port = await unusedPort();
+    const child = spawn(process.execPath, ['server.js'], {
+      cwd: backendDir,
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        PORT: String(port),
+        FRONTEND_ORIGINS: 'https://cricket-verse.example',
+        SUPABASE_URL: `http://127.0.0.1:${supabasePort}`,
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key'
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    const backend = { child, port, output: '' };
+    child.stdout.on('data', chunk => { backend.output += chunk.toString(); });
+    child.stderr.on('data', chunk => { backend.output += chunk.toString(); });
+    backends.push(backend);
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (child.exitCode != null) throw new Error(`Backend exited early:\n${backend.output}`);
+      try {
+        if ((await fetch(`http://127.0.0.1:${port}/health`)).ok) return `http://127.0.0.1:${port}`;
+      } catch {}
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    }
+    throw new Error(`Backend did not start:\n${backend.output}`);
+  };
+
+  try {
+    const firstUrl = await startBackend();
+    const host = await connectSocket(firstUrl);
+    clients.push(host);
+    const hostToken = randomBytes(32).toString('hex');
+    assert.equal((await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 'f7g8', asHost: true, playerId: 'host-player', hostToken, name: 'Host'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 1, trade: 0, aiN: 0, maxH: 4, n: 282 }
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:act', { a: 'claim', t: 0, n: 'Host' })).ok, true);
+
+    const formerPlayer = await connectSocket(firstUrl);
+    clients.push(formerPlayer);
+    assert.equal((await emitAck(formerPlayer, 'room:join', {
+      kind: 'ipl', code: 'f7g8', playerId: 'former-player', name: 'Former'
+    })).ok, true);
+    assert.equal((await emitAck(formerPlayer, 'room:act', { a: 'claim', t: 1, n: 'Former' })).ok, true);
+    assert.equal((await emitAck(host, 'room:act', { a: 'start' })).ok, true);
+    assert.equal((await emitAck(host, 'room:kick', { peer: 'former-player' })).ok, true);
+    assert.equal(rooms[0].state.engine.gone.includes(1), true,
+      'leaving during the auction should make the franchise available to continue');
+    const progressBeforeClaims = {
+      phase: rooms[0].state.engine.phase,
+      i: rooms[0].state.engine.i,
+      order: rooms[0].state.engine.order,
+      sold: rooms[0].state.engine.sold
+    };
+
+    const secondUrl = await startBackend();
+    const [claimantOne, claimantTwo] = await Promise.all([
+      connectSocket(firstUrl), connectSocket(secondUrl)
+    ]);
+    clients.push(claimantOne, claimantTwo);
+    assert.equal((await emitAck(claimantOne, 'room:join', {
+      kind: 'ipl', code: 'f7g8', playerId: 'claimant-one', name: 'One'
+    })).ok, true);
+    assert.equal((await emitAck(claimantTwo, 'room:join', {
+      kind: 'ipl', code: 'f7g8', playerId: 'claimant-two', name: 'Two'
+    })).ok, true);
+
+    const observedSockets = [host, claimantOne, claimantTwo];
+    const statePackets = new Map(observedSockets.map(socket => [socket, []]));
+    const stateListeners = new Map(observedSockets.map(socket => [socket, packet =>
+      statePackets.get(socket).push(packet.data)]));
+    stateListeners.forEach((listener, socket) => socket.on('room:state', listener));
+    const results = await Promise.all([
+      emitAck(claimantOne, 'room:act', { a: 'claim', t: 1, n: 'One' }),
+      emitAck(claimantTwo, 'room:act', { a: 'claim', t: 1, n: 'Two' })
+    ]);
+    stateListeners.forEach((listener, socket) => socket.off('room:state', listener));
+
+    assert.equal(results.filter(result => result.ok).length, 1,
+      'exactly one concurrent player can own the franchise');
+    const winnerId = results[0].ok ? 'claimant-one' : 'claimant-two';
+    const rejectedClaim = results[0].ok ? results[1] : results[0];
+    assert.equal(rejectedClaim.error.code, 'franchise_unavailable');
+    const franchiseOwners = (rooms[0].state.engine.teams[1].ns || [])
+      .map(owner => owner.pk);
+    assert.deepEqual(franchiseOwners, [winnerId]);
+    assert.equal(rooms[0].state.engine.gone.includes(1), false,
+      'the winning claim must immediately remove the franchise from the continue list');
+    assert.deepEqual({
+      phase: rooms[0].state.engine.phase,
+      i: rooms[0].state.engine.i,
+      order: rooms[0].state.engine.order,
+      sold: rooms[0].state.engine.sold
+    }, progressBeforeClaims, 'continuing a franchise must preserve auction progress');
+    const winningBackendSockets = winnerId === 'claimant-one' ? [host, claimantOne] : [claimantTwo];
+    assert.ok(winningBackendSockets.every(socket => statePackets.get(socket).some(state =>
+      !state.gone.includes(1) && state.teams[1].pk === winnerId)),
+    'the winning backend must immediately broadcast the updated franchise to every socket in its room');
+  } catch (error) {
+    error.message += `\nBackend output:\n${backends.map(backend => backend.output).join('\n')}`;
+    throw error;
+  } finally {
+    clients.forEach(socket => socket.disconnect());
+    await Promise.all(backends.map(({ child }) => new Promise(resolveExit => {
+      if (child.exitCode != null) return resolveExit();
+      const timer = setTimeout(resolveExit, 3000);
+      child.once('exit', () => {
+        clearTimeout(timer);
+        resolveExit();
+      });
+      child.kill('SIGTERM');
+    })));
+    await new Promise(resolveClose => supabaseStub.close(resolveClose));
+  }
+});
 
 function waitForRoomPacket(socket, predicate, timeout = 8000) {
   return new Promise((resolveWait, reject) => {
