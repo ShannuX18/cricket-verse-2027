@@ -6962,11 +6962,15 @@ async function shareRoom(code,kind){const url=inviteUrl(code),txt=`Join my Crick
 {const qs=new URLSearchParams(location.search),code=(qs.get('room')||qs.get('join')||'').toLowerCase().trim();
   if(ROOM_RE.test(code)){const inp=$('#homeCode'),card=inp&&inp.closest('.card');if(inp){inp.value=code.toUpperCase();if(card)card.classList.add('joinhint');}
     try{history.replaceState(null,'',location.pathname);}catch(e){}
-    const go=()=>{if(document.getElementById('intro'))return setTimeout(go,300);
-      const nm=$('#nm');if(!nm.value.trim()){toast('Enter your name, then tap Join to enter room '+code.toUpperCase());nm.focus();
-        const once=e=>{if(e.key==='Enter'&&nm.value.trim()){nm.removeEventListener('keydown',once);$('#homeJoinBtn').click();}};nm.addEventListener('keydown',once);return;}
-      const b=$('#homeJoinBtn');if(b&&!b.disabled)b.click();else setTimeout(go,500);};
-    setTimeout(go,400);}}
+    window.__cvInvite=code;
+    let resuming=false;try{resuming=(JSON.parse(sessionStorage.getItem('cvActiveRoom')||'null')||{}).code===code;}catch(e){}
+    /* wait for the intro and the name popup, then join the invited room automatically */
+    let tries=0;const go=()=>{if(++tries>1200)return;
+      if(G.S||G.code===code){window.__cvInvite=null;return;}
+      const nm=$('#nm'),b=$('#homeJoinBtn');
+      if(document.getElementById('intro')||document.querySelector('.cvg.cvnm')||!nm||!nm.value.trim()||!b||b.disabled)return setTimeout(go,300);
+      window.__cvInvite=null;if(inp)inp.value=code.toUpperCase();toast('Joining room '+code.toUpperCase()+'…');b.click();};
+    if(!resuming)setTimeout(go,400);else window.__cvInvite=null;}}
 })();
 
 /* ===== PHOTO MANAGER (stored in this browser, IndexedDB) ===== */
@@ -8231,7 +8235,8 @@ function closeG(d,delay){d.classList.add('out');setTimeout(()=>d.remove(),delay|
 let nameOpen=false;
 window.__cvAskName=function(first){
   if(nameOpen)return;nameOpen=true;
-  const d=mk('cvnm',`<div class="cvg-ic">${BALL}</div><h2>${letters('Enter your name')}</h2><p>${first?'This is the name your friends will see in the auction.':'Pick the name you want to play with.'}</p><input type="text" id="gnm" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(name)}"><div class="gerr" id="gerr"></div><button class="gbtn" id="gok" type="button">${first?'Let\u2019s play':'Save name'}</button>${first?'':'<button class="gbtn gsec" id="gcx" type="button">Cancel</button>'}`);
+  const inv=first&&typeof window.__cvInvite==='string'?window.__cvInvite.toUpperCase():'';
+  const d=mk('cvnm',`<div class="cvg-ic">${BALL}</div><h2>${letters(inv?'You\u2019re invited!':'Enter your name')}</h2><p>${inv?'Enter your name to join auction room <b>'+esc(inv)+'</b>. This is the name your friends will see.':first?'This is the name your friends will see in the auction.':'Pick the name you want to play with.'}</p><input type="text" id="gnm" maxlength="16" placeholder="Your name" autocomplete="nickname" value="${esc(name)}"><div class="gerr" id="gerr"></div><button class="gbtn" id="gok" type="button">${inv?'Join room '+esc(inv):first?'Let\u2019s play':'Save name'}</button>${first?'':'<button class="gbtn gsec" id="gcx" type="button">Cancel</button>'}`);
   const box=d.querySelector('.cvg-box'),inp=d.querySelector('#gnm'),err=d.querySelector('#gerr');
   setTimeout(()=>{try{inp.focus();inp.select();}catch(e){}},700);
   const submit=()=>{const v=inp.value.trim().slice(0,16);
