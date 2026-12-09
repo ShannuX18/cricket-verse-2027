@@ -3902,8 +3902,20 @@ function freePeer(S,peer){S.teams.forEach((x,t)=>{if(ownsId(x,peer)){const rest=
   if(b!==t){S.ret[t]=[];S.ready[t]=0;return;}
   if(S.phase==='retain')S.ready[t]=0;if(S.phase!=='wait'&&S.cfg.aiN>0&&!S.bots.includes(t))S.bots.push(t);}});}
 function addSlot(S,b){const n=addSlotTeam(b);S.teams.push({o:null,pk:null,bs:b});S.rtmLeft.push(S.cfg.mode==='mega'?6:0);S.ret.push([]);S.ready.push(0);if(S.xi){S.xi.push([]);S.xiImp.push(-1);S.xiReady.push(0);}if(S.tready)S.tready.push(0);if(H&&H.vals)H.vals.push(0);return n;}
+function auctionActionErrorMessage(error){
+  if(error?.code==='franchise_unavailable')return 'That franchise was just claimed by another player. Choose an available franchise.';
+  if(error?.code==='database_setup_required')return 'The auction server needs its latest Supabase schema before it can save franchise selections. Ask the host to update Supabase.';
+  if(error?.code==='claim_persistence_failed'||error?.code==='database_error'||error?.code==='server_error')return 'The auction server could not save this selection. Please retry; if it continues, check the Render and Supabase setup.';
+  if(error?.code==='invalid_action')return 'That franchise is no longer available. Choose an available franchise.';
+  if(error?.code==='room_closed')return 'This room is closed. The saved auction can no longer be changed.';
+  if(error?.code==='not_permitted')return 'You are spectating. Ask the page owner for Contributor access to play.';
+  if(error?.code==='timeout'||error?.code==='not_connected')return 'The auction server did not respond. Check its Render health endpoint, the frontend CV_SOCKET_URL, and the allowed CORS origin.';
+  return error?.message&&error.message!=='Room event failed'
+    ? error.message
+    : 'The auction server did not acknowledge this action. Check the connection and try again.';
+}
 function hostAct(a,peer){
-  if(G.isHost&&!G.solo&&NR){NR.emit('act',a).catch(e=>toast(e&&e.code==='invalid_action'?'That action is no longer available.':'That action did not reach the auction server. Try again.'));return;}
+  if(G.isHost&&!G.solo&&NR){NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e)));return;}
   if(!H||!a||typeof a!=='object')return;const S=H.S,now=Date.now();
   if(a.a==='claim'){let t=a.t;if(!Number.isInteger(t)||t<0||t>=S.teams.length||S.phase==='done')return;if(ownsId(S.teams[t],peer))return;const base=baseOf(S,t);if(S.teams.some((x,k)=>baseOf(S,k)===base&&owners(x).some(q=>q.pk!==peer)))return;if(tOf(S,peer)<0&&humanCount(S)>=S.cfg.maxH)return;freePeer(S,peer);
     if(owners(S.teams[t]).length){const b=baseOf(S,t);let e=S.teams.findIndex((x,k)=>k!==b&&baseOf(S,k)===b&&!owners(x).length);if(e<0){if(S.teams.length>=24)return;e=addSlot(S,b);}
@@ -4126,8 +4138,8 @@ function cvLegacyApprovalPrompt(request){
     modal.classList.remove('hide');
   });
 }
-function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR)return;
-  NR.emit('act',a).catch(e=>toast(e&&e.code==='room_closed'?'This room is closed. The saved auction can no longer be changed.':e&&e.code==='not_permitted'?'You are spectating. Ask the page owner for Contributor access to play.':e&&e.code==='invalid_action'?'That action is no longer available.':'That didn’t reach the host. Try again.'));}
+function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR){toast('The auction room is not connected. Reconnect and try again.');return;}
+  NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e)));}
 function setNet(rejoinError){const on=!!R,c=on&&R.connected();$('#net').classList.toggle('on',c);
   $('#netTxt').textContent=rejoinError?'Could not rejoin the room. Leave and join again, or resume as host.':!R?'Multiplayer couldn’t connect. Check your internet and reload; solo practice still works.':c?'Multiplayer online':'Reconnecting to multiplayer…';
   $('#hostBtn').disabled=!on;$('#joinBtn').disabled=!on;$('#homeJoinBtn').disabled=!on;$('#homeRecoveryBtn').disabled=!on;$('#tHostBtn').disabled=!on;$('#tJoinBtn').disabled=!on;$('#resumeHostBtn').disabled=!on;}
@@ -4485,7 +4497,16 @@ function renderRooms(peers){
       const target = names[event];
       if (!target) return Promise.reject(new Error('Unsupported room event: ' + event));
       return new Promise((resolve, reject) => {
-        socket.emit(target, data, result => result?.ok ? resolve(result) : reject(Object.assign(new Error(result?.error?.message || 'Room event failed'), { code: result?.error?.code || 'failed' })));
+        socket.timeout(15000).emit(target, data, (timeoutError, result) => {
+          if (timeoutError) {
+            reject(Object.assign(new Error('Socket.IO acknowledgement timed out'), { code: 'timeout' }));
+            return;
+          }
+          if (result?.ok) resolve(result);
+          else reject(Object.assign(new Error(result?.error?.message || 'Room event failed'), {
+            code: result?.error?.code || 'failed'
+          }));
+        });
       });
     }
     peers() { return this.roster.slice(); }
@@ -5731,7 +5752,7 @@ $('#homeCode').addEventListener('keydown',e=>{if(e.key==='Enter')homeJoin();});
 $('#code').addEventListener('keydown',e=>{if(e.key==='Enter')joinCode($('#code').value);});
 $('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-code]');if(b)joinCode(b.dataset.code);});
 document.addEventListener('click',e=>{const S=G.S;if(!S)return;
-  const b=e.target.closest('[data-claim]');if(b){act({a:'claim',t:+b.dataset.claim,n:G.name});return;}
+  const b=e.target.closest('[data-claim]');if(b){if(b.closest('#cvCont'))return;act({a:'claim',t:+b.dataset.claim,n:G.name});return;}
   const pr=e.target.closest('[data-ret]');if(pr&&S.phase==='retain'){const my=myTeam(S);if(my<0)return;if(S.ready[my])act({a:'ready',v:0});const i=+pr.dataset.ret,cur=S.ret[my].slice(),k=cur.indexOf(i);if(k>=0)cur.splice(k,1);else cur.push(i);if(retValid(cur,my,S))act({a:'retain',list:cur});else toast('Over the purse, squad or overseas limit');return;}
   const r=e.target.closest('[data-rtm]');if(r){const k=r.dataset.rtm,v=+r.dataset.v;act(k==='raise'?{a:'raise',amt:v}:k==='duel'?{a:'duel',amt:v}:{a:k==='ask'?'rtm':'match',v:!!v});r.parentElement.querySelectorAll('button').forEach(x=>x.disabled=true);}});
 $('#readyBtn').addEventListener('click',()=>{const S=G.S;if(!S)return;const my=myTeam(S);if(my<0)return;act({a:'ready',v:S.ready[my]?0:1});});
@@ -6659,7 +6680,7 @@ function teamReveal(t){const T=TEAMS[t];if(!T)return;const el=$('#tReveal');
   trvT=setTimeout(done,3800);el.onclick=()=>{clearTimeout(trvT);done();};}
 document.addEventListener('click',e=>{
   let b=e.target.closest('[data-claim]');
-  if(b&&!b.disabled&&!b.classList.contains('mine')){const tk=TEAMS[+b.dataset.claim];if(b.classList.contains('tlg'))flyLogo(+b.dataset.claim,b);else teamReveal(+b.dataset.claim);try{const nm=tk&&window.__cvUnlockTheme&&window.__cvUnlockTheme(tk[0]);if(nm)setTimeout(()=>toast(nm+' theme applied'),3900);}catch(e){}return;}
+  if(b&&!b.disabled&&!b.classList.contains('mine')){if(b.closest('#cvCont'))return;const tk=TEAMS[+b.dataset.claim];if(b.classList.contains('tlg'))flyLogo(+b.dataset.claim,b);else teamReveal(+b.dataset.claim);try{const nm=tk&&window.__cvUnlockTheme&&window.__cvUnlockTheme(tk[0]);if(nm)setTimeout(()=>toast(nm+' theme applied'),3900);}catch(e){}return;}
   b=e.target.closest('#trmV [data-tr="team"]');
   if(b&&!b.disabled&&!b.classList.contains('mine')){const tk=TEAMS[+b.dataset.t];if(b.classList.contains('tlg'))flyLogo(+b.dataset.t,b);else teamReveal(+b.dataset.t);try{const nm=tk&&window.__cvUnlockTheme&&window.__cvUnlockTheme(tk[0]);if(nm)setTimeout(()=>toast(nm+' theme applied'),3900);}catch(e){}}},true);
 
@@ -7047,10 +7068,85 @@ hostAct=function(a,peer){
 /* ---------- 1b. continue view for players who join mid-auction ---------- */
 const cvCont=document.createElement('div');cvCont.id='cvCont';cvCont.className='hide';cvCont.setAttribute('role','dialog');cvCont.setAttribute('aria-modal','true');cvCont.setAttribute('aria-label','Continue the auction');document.body.appendChild(cvCont);
 const cvContPill=document.createElement('button');cvContPill.id='cvContPill';cvContPill.type='button';cvContPill.className='hide';document.body.appendChild(cvContPill);
+let cvContPendingClaim=null,cvContSubmittingClaim=false,cvContSuccessClaim=null;
 cvContPill.addEventListener('click',()=>{G.cvContKey='';G.cvContForce=1;try{cvContRender(G.S);}catch(e){}});
-cvCont.addEventListener('click',e=>{if(e.target===cvCont||e.target.closest('[data-cvwatch]')){cvCont.classList.add('hide');G.cvContHidden=G.cvContKey;}});
+function cvContShowClaimSuccess(teamIndex){
+  const T=TEAMS[teamIndex];
+  if(!T)return;
+  const summary=G.S?stats(G.S)[teamIndex]:null;
+  cvCont.setAttribute('aria-label','Franchise selected');
+  cvContPill.classList.add('hide');
+  cvCont.innerHTML=`<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>FRANCHISE SECURED</span></div><h2>You’re continuing the auction</h2><div class="cc-team" style="--c1:${T[2]};--c2:${T[3]}"><span class="cc-logo cx">${cvLogo(teamIndex)}</span><span class="cc-tx"><b>${esc(T[1])}</b><small>Your existing squad, purse and auction progress are preserved.</small>${summary?`<small>${money(summary.purse)} purse · squad ${summary.n}</small>`:''}</span></div><div class="cc-foot"><button type="button" class="ghost" data-cvwatch>Keep watching</button><button type="button" class="primary" data-cvsuccess-close>Continue to auction</button></div></div>`;
+  cvCont.classList.remove('hide');
+}
+function cvContConfirmFranchise(teamIndex){
+  const S=G.S;
+  if(!S||!Number.isInteger(teamIndex)||teamIndex<0||teamIndex>=TEAMS.length)return;
+  if(!cvGoneList(S).includes(teamIndex)){
+    toast('That franchise is no longer available. Choose an available franchise.');
+    G.cvContKey='';
+    cvContRender(S);
+    return;
+  }
+  const T=TEAMS[teamIndex],summary=stats(S)[teamIndex];
+  cvContPendingClaim=teamIndex;
+  cvContSubmittingClaim=false;
+  cvContSuccessClaim=null;
+  cvCont.setAttribute('aria-label','Confirm franchise selection');
+  cvCont.innerHTML=`<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>CONFIRM FRANCHISE</span></div><h2>Continue with ${esc(T[1])}?</h2><div class="cc-team" style="--c1:${T[2]};--c2:${T[3]}"><span class="cc-logo cx">${cvLogo(teamIndex)}</span><span class="cc-tx"><b>${esc(T[1])}</b><small>${money(summary.purse)} purse · squad ${summary.n}</small></span></div><p class="cc-sub">You’ll continue this franchise with its existing squad, purse and auction progress.</p><p id="cvContClaimError" class="cc-error" role="alert"></p><div class="cc-foot cc-actions"><button type="button" class="ghost" data-cvback>Choose another</button><button type="button" class="ghost" data-cvwatch>Just watch</button><button type="button" class="primary" data-cvconfirm>Confirm selection</button></div></div>`;
+  cvCont.classList.remove('hide');
+}
+async function cvContSubmitClaim(){
+  if(cvContSubmittingClaim)return;
+  const teamIndex=cvContPendingClaim;
+  if(!Number.isInteger(teamIndex)||!G.S||!cvGoneList(G.S).includes(teamIndex)){
+    G.cvContKey='';
+    cvContPendingClaim=null;
+    cvContRender(G.S);
+    return;
+  }
+  const confirmButton=cvCont.querySelector('[data-cvconfirm]');
+  const errorOutput=cvCont.querySelector('#cvContClaimError');
+  if(!NR){
+    if(errorOutput)errorOutput.textContent=auctionActionErrorMessage({code:'not_connected'});
+    return;
+  }
+  cvContSubmittingClaim=true;
+  if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Saving selection…';}
+  if(errorOutput)errorOutput.textContent='';
+  try{
+    await NR.emit('act',{a:'claim',t:teamIndex,n:G.name});
+    cvContSubmittingClaim=false;
+    cvContPendingClaim=null;
+    cvContSuccessClaim=teamIndex;
+    cvContShowClaimSuccess(teamIndex);
+  }catch(error){
+    cvContSubmittingClaim=false;
+    if(error.code==='franchise_unavailable'||error.code==='invalid_action'){
+      cvContPendingClaim=null;
+      G.cvContKey='';
+      cvContRender(G.S);
+      toast(auctionActionErrorMessage(error));
+      return;
+    }
+    if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Confirm selection';}
+    if(errorOutput)errorOutput.textContent=auctionActionErrorMessage(error);
+  }
+}
+cvCont.addEventListener('click',e=>{
+  const selection=e.target.closest('.cc-go[data-claim]');
+  if(selection){e.preventDefault();e.stopPropagation();cvContConfirmFranchise(+selection.dataset.claim);return;}
+  if(e.target===cvCont){cvContPendingClaim=null;cvCont.classList.add('hide');G.cvContHidden=G.cvContKey;return;}
+  if(e.target.closest('[data-cvconfirm]')){cvContSubmitClaim();return;}
+  if(e.target.closest('[data-cvback]')){cvContPendingClaim=null;G.cvContKey='';cvContRender(G.S);return;}
+  if(e.target.closest('[data-cvsuccess-close]')){cvContSuccessClaim=null;cvCont.classList.add('hide');cvCont.innerHTML='';return;}
+  if(e.target.closest('[data-cvwatch]')){
+    cvContPendingClaim=null;cvContSuccessClaim=null;cvCont.classList.add('hide');G.cvContHidden=G.cvContKey;return;
+  }
+});
 function cvContRender(S){
   if(G.cvLegacyApprovalActive)return;
+  if(cvContSuccessClaim!==null){cvContShowClaimSuccess(cvContSuccessClaim);return;}
   cvCont.setAttribute('aria-label','Continue the auction');
   const g=$('#game'),inGame=g&&!g.classList.contains('hide');
   const mid=!!S&&inGame&&S.phase!=='wait'&&S.phase!=='done';
@@ -9622,6 +9718,9 @@ body.cvmid [data-claim]:not(.cc-go){display:none!important}
 #cvCont .cc-empty{display:grid;gap:6px;padding:16px;border-radius:16px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff1c}
 #cvCont .cc-empty span{color:#ffffffb0;font-size:16.5px;line-height:1.45}
 #cvCont .cc-foot{display:flex;justify-content:flex-end;margin-top:16px}
+#cvCont .cc-actions{gap:8px;flex-wrap:wrap}
+#cvCont .cc-error:empty{display:none}
+#cvCont .cc-error{margin:10px 0 0;color:#ff9da5;font-size:15px;line-height:1.4}
 @media(max-width:520px){#cvCont .cc-team{flex-wrap:wrap}#cvCont .cc-go{width:100%}}
 #cvContPill{position:fixed;z-index:8600;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border-radius:999px;border:0;background:#141625ee;color:#fff;box-shadow:inset 0 0 0 1px #ffc85766,0 14px 34px -10px #000;font-size:16px;cursor:pointer}
 #cvContPill i{width:10px;height:10px;border-radius:50%;background:#35e0a1;animation:cvLive 1.6s infinite}#cvContPill i.w{background:#8fa0ff}

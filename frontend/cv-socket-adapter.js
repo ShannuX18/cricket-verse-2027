@@ -342,7 +342,16 @@
       const target = names[event];
       if (!target) return Promise.reject(new Error('Unsupported room event: ' + event));
       return new Promise((resolve, reject) => {
-        socket.emit(target, data, result => result?.ok ? resolve(result) : reject(Object.assign(new Error(result?.error?.message || 'Room event failed'), { code: result?.error?.code || 'failed' })));
+        socket.timeout(15000).emit(target, data, (timeoutError, result) => {
+          if (timeoutError) {
+            reject(Object.assign(new Error('Socket.IO acknowledgement timed out'), { code: 'timeout' }));
+            return;
+          }
+          if (result?.ok) resolve(result);
+          else reject(Object.assign(new Error(result?.error?.message || 'Room event failed'), {
+            code: result?.error?.code || 'failed'
+          }));
+        });
       });
     }
     peers() { return this.roster.slice(); }

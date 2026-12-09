@@ -84,6 +84,8 @@ const hashesMatch = (left, right) => {
   return timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
 };
 const sendError = (ack, code, message) => ack?.({ ok: false, error: { code, message } });
+const isMissingFranchiseClaimFunction = error => ['PGRST202', '42883'].includes(error?.code)
+  || /claim_auction_franchise.{0,100}(not found|does not exist)/i.test(error?.message || '');
 const validRoomKinds = new Set(['ipl', 'trn']);
 
 function finishLegacyRecoveryRequest(requestId, result) {
@@ -905,6 +907,14 @@ io.on('connection', socket => {
       });
     } catch (err) {
       console.error('room:act', err);
+      if (data?.a === 'claim' && isMissingFranchiseClaimFunction(err)) {
+        return sendError(ack, 'database_setup_required',
+          'The auction database schema is outdated. The host must apply the latest supabase/schema.sql.');
+      }
+      if (data?.a === 'claim') {
+        return sendError(ack, 'claim_persistence_failed',
+          'Could not save this franchise selection. Please try again.');
+      }
       sendError(ack, 'server_error', 'Could not apply auction action');
     }
   });

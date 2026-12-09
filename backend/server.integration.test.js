@@ -56,6 +56,7 @@ async function unusedPort() {
 function makeSupabaseStub() {
   const rooms = [];
   let nextReadHold = null;
+  let nextClaimRpcFailure = null;
   const holdNextRead = () => {
     let markStarted;
     let releaseRead;
@@ -64,9 +65,16 @@ function makeSupabaseStub() {
     nextReadHold = { markStarted, blocked };
     return { started, release: releaseRead };
   };
+  const failNextClaimRpc = error => { nextClaimRpcFailure = error; };
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
     if (url.pathname === '/rest/v1/rpc/claim_auction_franchise' && request.method === 'POST') {
+      if (nextClaimRpcFailure) {
+        const error = nextClaimRpcFailure;
+        nextClaimRpcFailure = null;
+        response.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify(error));
+        return;
+      }
       let payload = '';
       for await (const chunk of request) payload += chunk;
       const { p_room_code: code, p_team_index: teamIndex, p_franchise_index: franchiseIndex,
@@ -130,7 +138,7 @@ function makeSupabaseStub() {
     response.writeHead(request.method === 'POST' ? 201 : 200, { 'content-type': 'application/json' });
     response.end(JSON.stringify(result));
   });
-  return { rooms, server, holdNextRead };
+  return { rooms, server, holdNextRead, failNextClaimRpc };
 }
 
 function connectSocket(url) {
@@ -151,7 +159,7 @@ function emitAck(socket, event, data) {
 }
 
 test('simultaneous continuation claims are arbitrated by Supabase across backend instances', async () => {
-  const { rooms, server: supabaseStub } = makeSupabaseStub();
+  const { rooms, server: supabaseStub, failNextClaimRpc } = makeSupabaseStub();
   const supabasePort = await unusedPort();
   supabaseStub.listen(supabasePort, '127.0.0.1');
   await once(supabaseStub, 'listening');
@@ -205,6 +213,21 @@ test('simultaneous continuation claims are arbitrated by Supabase across backend
       kind: 'ipl', code: 'f7g8', playerId: 'former-player', name: 'Former'
     })).ok, true);
     assert.equal((await emitAck(formerPlayer, 'room:act', { a: 'claim', t: 1, n: 'Former' })).ok, true);
+
+    const schemaProbe = createFrontendNet(firstUrl);
+    clients.push(schemaProbe.socket);
+    const schemaProbeChannel = await schemaProbe.net.join('ipl-f7g8', false, false);
+    failNextClaimRpc({
+      code: 'PGRST202',
+      message: 'Could not find the public.claim_auction_franchise function in the schema cache'
+    });
+    await assert.rejects(
+      schemaProbeChannel.emit('act', { a: 'claim', t: 2, n: 'Schema probe' }),
+      error => error.code === 'database_setup_required'
+    );
+    assert.equal(rooms[0].state.engine.teams[2].pk, null,
+      'a failed database claim must not persist a local optimistic selection');
+
     assert.equal((await emitAck(host, 'room:act', { a: 'start' })).ok, true);
     assert.equal((await emitAck(host, 'room:kick', { peer: 'former-player' })).ok, true);
     assert.equal(rooms[0].state.engine.gone.includes(1), true,
@@ -518,6 +541,19 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and server 
     assert.equal(unlistedOrigin.headers.get('access-control-allow-origin'), null);
 
     const url = `http://127.0.0.1:${appPort}`;
+    const socketPreflight = origin => fetch(`${url}/socket.io/?EIO=4&transport=polling`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'content-type'
+      }
+    });
+    const allowedSocketOrigin = await socketPreflight('https://cricket-verse.example');
+    assert.equal(allowedSocketOrigin.headers.get('access-control-allow-origin'), 'https://cricket-verse.example');
+    const unlistedSocketOrigin = await socketPreflight('https://unlisted.example');
+    assert.equal(unlistedSocketOrigin.headers.get('access-control-allow-origin'), null);
+
     const hostToken = randomBytes(32).toString('hex');
     const host = await connectSocket(url);
     clients.push(host);
