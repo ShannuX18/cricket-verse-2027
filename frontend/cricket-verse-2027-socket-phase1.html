@@ -3902,11 +3902,15 @@ function freePeer(S,peer){S.teams.forEach((x,t)=>{if(ownsId(x,peer)){const rest=
   if(b!==t){S.ret[t]=[];S.ready[t]=0;return;}
   if(S.phase==='retain')S.ready[t]=0;if(S.phase!=='wait'&&S.cfg.aiN>0&&!S.bots.includes(t))S.bots.push(t);}});}
 function addSlot(S,b){const n=addSlotTeam(b);S.teams.push({o:null,pk:null,bs:b});S.rtmLeft.push(S.cfg.mode==='mega'?6:0);S.ret.push([]);S.ready.push(0);if(S.xi){S.xi.push([]);S.xiImp.push(-1);S.xiReady.push(0);}if(S.tready)S.tready.push(0);if(H&&H.vals)H.vals.push(0);return n;}
-function auctionActionErrorMessage(error){
+function auctionActionErrorMessage(error,action){
   if(error?.code==='franchise_unavailable')return 'That franchise was just claimed by another player. Choose an available franchise.';
   if(error?.code==='database_setup_required')return 'The auction server needs its latest Supabase schema before it can save franchise selections. Ask the host to update Supabase.';
   if(error?.code==='claim_persistence_failed'||error?.code==='database_error'||error?.code==='server_error')return 'The auction server could not save this selection. Please retry; if it continues, check the Render and Supabase setup.';
-  if(error?.code==='invalid_action')return 'That franchise is no longer available. Choose an available franchise.';
+  if(error?.code==='invalid_action'){const kind=action&&action.a;
+    if(kind==='claim')return 'That franchise is no longer available. Choose an available franchise.';
+    if(kind==='bid'||kind==='duel'||kind==='raise')return 'The price moved before your bid arrived. Check the new amount and bid again.';
+    if(kind==='pass')return 'You can’t pass on this lot right now.';
+    return 'That action isn’t available at this moment. Your screen now shows the latest auction state.';}
   if(error?.code==='room_closed')return 'This room is closed. The saved auction can no longer be changed.';
   if(error?.code==='not_permitted')return 'You are spectating. Ask the page owner for Contributor access to play.';
   if(error?.code==='timeout'||error?.code==='not_connected')return 'The auction server did not respond. Check its Render health endpoint, the frontend CV_SOCKET_URL, and the allowed CORS origin.';
@@ -3915,7 +3919,7 @@ function auctionActionErrorMessage(error){
     : 'The auction server did not acknowledge this action. Check the connection and try again.';
 }
 function hostAct(a,peer){
-  if(G.isHost&&!G.solo&&NR){NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e)));return;}
+  if(G.isHost&&!G.solo&&NR){NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e,a)));return;}
   if(!H||!a||typeof a!=='object')return;const S=H.S,now=Date.now();
   if(a.a==='claim'){let t=a.t;if(!Number.isInteger(t)||t<0||t>=S.teams.length||S.phase==='done')return;if(ownsId(S.teams[t],peer))return;const base=baseOf(S,t);if(S.teams.some((x,k)=>baseOf(S,k)===base&&owners(x).some(q=>q.pk!==peer)))return;if(tOf(S,peer)<0&&humanCount(S)>=S.cfg.maxH)return;freePeer(S,peer);
     if(owners(S.teams[t]).length){const b=baseOf(S,t);let e=S.teams.findIndex((x,k)=>k!==b&&baseOf(S,k)===b&&!owners(x).length);if(e<0){if(S.teams.length>=24)return;e=addSlot(S,b);}
@@ -4018,6 +4022,8 @@ function clean(d){
   d.sw=Math.max(0,+d.sw||0);d.swRun=d.swRun?1:0;d.swS=d.swS?1:0;d.openIn=Math.min(11000,Math.max(0,+d.openIn||0));
   d.hn=String(d.hn||'Host').slice(0,16);
   return d;}
+function cvSaveActiveRoom(){try{if(G.code&&G.code!=='solo'&&G.roomKind==='ipl'&&NR)sessionStorage.setItem('cvActiveRoom',JSON.stringify({code:G.code,host:!!G.isHost}));}catch(e){}}
+function cvClearActiveRoom(){try{sessionStorage.removeItem('cvActiveRoom');}catch(e){}}
 async function joinRoom(code,asHost,createIfMissing=true,options={}){
   NR=await R.join('ipl-'+code,asHost,createIfMissing,options);
   G.roomKind='ipl';
@@ -4031,6 +4037,8 @@ async function joinRoom(code,asHost,createIfMissing=true,options={}){
   NR.on('host:role',event=>{
     G.isHost=event.role==='host';
     G.hostPeer=event.hostPlayerId||G.hostPeer;
+    cvSaveActiveRoom();
+    if(!G.isHost)toast('Host controls passed to '+(event.hostName||'another player')+'.');
     if(window.CVChat)CVChat.setHost(G.isHost);
     announceMe(G.isHost);
     render();
@@ -4038,7 +4046,7 @@ async function joinRoom(code,asHost,createIfMissing=true,options={}){
   NR.on('closed',()=>toast('The host closed this room. Auction data is saved, but this room can no longer be rejoined.'));
   NR.on('kick',()=>{toast('The host removed you from the room');leave();});
   NR.onPeers(()=>renderOnline());
-  NR.presence({n:G.name}).catch(()=>{});announceMe(G.isHost);}
+  NR.presence({n:G.name}).catch(()=>{});announceMe(G.isHost);cvSaveActiveRoom();}
 function cvRecoveryCredential(){
   const modal=document.getElementById('cvCont');
   if(!modal)return Promise.resolve(null);
@@ -4106,7 +4114,9 @@ function cvReturningChoice(candidates){
     if(R&&typeof R.onFranchiseAvailability==='function'){
       unsubscribe=R.onFranchiseAvailability(choices=>{
         const list=modal.querySelector('.cc-list');
-        if(list)list.innerHTML=renderRows(choices);
+        const open=new Set((choices||[]).map(choice=>choice.playerId));
+        const still=candidates.filter(candidate=>candidate.legacy===true||Number.isInteger(candidate.credentialIndex)||open.has(candidate.playerId));
+        if(list)list.innerHTML=renderRows(still);
       });
     }
     modal.addEventListener('click',onClick);
@@ -4139,7 +4149,7 @@ function cvLegacyApprovalPrompt(request){
   });
 }
 function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR){toast('The auction room is not connected. Reconnect and try again.');return;}
-  NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e)));}
+  NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e,a)));}
 function setNet(rejoinError){const on=!!R,c=on&&R.connected();$('#net').classList.toggle('on',c);
   $('#netTxt').textContent=rejoinError?'Could not rejoin the room. Leave and join again, or resume as host.':!R?'Multiplayer couldn’t connect. Check your internet and reload; solo practice still works.':c?'Multiplayer online':'Reconnecting to multiplayer…';
   $('#hostBtn').disabled=!on;$('#joinBtn').disabled=!on;$('#homeJoinBtn').disabled=!on;$('#homeRecoveryBtn').disabled=!on;$('#tHostBtn').disabled=!on;$('#tJoinBtn').disabled=!on;$('#resumeHostBtn').disabled=!on;}
@@ -4738,6 +4748,18 @@ function renderRooms(peers){
     presence: async value => activeChannel ? activeChannel.presence(value || {}) : Promise.resolve(),
     onPeers: () => {},
     probe: async code => {
+      const roomCode = String(code || '').toLowerCase().trim();
+      try {
+        const direct = await fetch(SERVER_URL + '/api/rooms/' + encodeURIComponent(roomCode), { cache: 'no-store' });
+        if (direct.ok) {
+          const room = await direct.json();
+          return room?.room_kind === 'ipl' || room?.room_kind === 'trn' ? room.room_kind : null;
+        }
+        // The lookup endpoint answers a missing room with JSON; any other 404 means an older
+        // backend without the endpoint, so fall back to the public room directory.
+        if ((direct.status === 404 || direct.status === 400)
+          && (direct.headers.get('content-type') || '').includes('application/json')) return null;
+      } catch (_) { /* fall back to the public room directory below */ }
       const response = await fetch(SERVER_URL + '/api/rooms', { cache: 'no-store' });
       if (!response.ok) throw new Error('Room lookup failed');
       const result = await response.json();
@@ -4846,6 +4868,24 @@ function renderRooms(peers){
 /* Socket.IO public-room directory: retain the existing room-list cards. */
 (()=>{if(!R)return;const apply=rooms=>{const peers=(rooms||[]).map(x=>{const h=x.presence&&x.presence.host||{};return{peer:x.room_code,own:false,presence:{host:{c:x.room_code,n:x.host_name||h.n||'Host',k:+h.k||0,mx:+h.mx||10,ph:h.ph||'waiting',m:x.room_kind==='trn'?'trn':h.m||'mini',b:h.b?1:0}}};});renderRooms(peers);};if(R.onRooms)R.onRooms(apply);const pull=async()=>{try{const base=window.CV_SOCKET_URL||'http://localhost:3001';const res=await fetch(base+'/api/rooms',{cache:'no-store'});if(!res.ok)return;const data=await res.json();if(R.acceptRooms)R.acceptRooms(data.rooms,data.revision);else apply(data.rooms||[]);}catch(e){}};pull();setInterval(pull,12000);})();
 
+/* Rejoin the room this tab was in after a refresh, once the player has entered their name. */
+(()=>{if(!R)return;let saved=null;try{saved=JSON.parse(sessionStorage.getItem('cvActiveRoom')||'null');}catch(e){}
+  if(!saved||!/^[a-z0-9]{4}$/.test(String(saved.code||'')))return;
+  const invite=(new URLSearchParams(location.search).get('room')||new URLSearchParams(location.search).get('join')||'').toLowerCase().trim();
+  if(invite&&invite!==saved.code)return;
+  let tries=0;
+  const go=async()=>{
+    if(G.S||NR||G.cvResuming)return;
+    const nm=$('#nm'),ready=nm&&nm.value.trim()&&R.connected()&&!document.getElementById('intro');
+    if(!ready){if(++tries<1200)setTimeout(go,500);return;}
+    G.cvResuming=true;cvClearActiveRoom();
+    toast('Rejoining room '+saved.code.toUpperCase()+'…');
+    try{
+      if(saved.host){const input=$('#hostResumeCode');if(input)input.value=saved.code;await resumeHostRoom();}
+      else await joinCode(saved.code,null,true);
+    }finally{G.cvResuming=false;}
+  };
+  setTimeout(go,300);})();
 
 /* ---------- lobby ---------- */
 function setMode(m){G.mode=m;$$('.mode').forEach(b=>{const on=b.dataset.mode===m;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-checked',String(on));});
@@ -4869,9 +4909,11 @@ async function resumeHostRoom(){
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
   Object.assign(G,{isHost:true,solo:false,S:null,hostPeer:G.me,code,stampKey:'',rk:{},lastLead:-2,tr:null,ow:null,names:{},pings:{}});$('#chat').innerHTML='';
   try{await joinRoom(code,true,false);const result=await NR.emit('auction:create',{cfg:cfgFromForm()});const state=clean(result.state);if(!state)throw new Error('The server returned an invalid auction state');onState(state);showGame();return true;}
-  catch(e){if(NR){NR.leave().catch(()=>{});NR=null;}G.isHost=false;toast('Could not resume that auction ('+(e&&e.code||'room-not-found')+'). Check the code and use the original browser.');return false;}
+  catch(e){if(NR){NR.leave().catch(()=>{});NR=null;}G.isHost=false;
+    if(e&&e.code==='host_conflict'){toast('Host controls passed to another player while you were away. Rejoining your franchise as a participant…');return joinCode(code,null,true);}
+    toast('Could not resume that auction ('+(e&&e.code||'room-not-found')+'). Check the code and use the original browser.');return false;}
 }
-async function joinCode(code,recoveryCredential=null){
+async function joinCode(code,recoveryCredential=null,resume=false){
   const name=getName();if(!name)return;code=String(code||'').toLowerCase().trim();
   if(!/^[a-z0-9]{4}$/.test(code)){toast('Room codes are four letters or numbers');return;}
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
@@ -4881,7 +4923,9 @@ async function joinCode(code,recoveryCredential=null){
     try{recoveries=await R.recover('ipl-'+code,recoveryCredential);}
     catch(e){toast('Could not verify saved player recovery. Check your connection and try again.');return;}
     if(recoveryCredential&&!recoveries.length){toast('That recovery code could not be verified for this room.');return;}
-    if(recoveries.length){
+    const resumeChoice=resume&&recoveries.find(candidate=>candidate.recoveryKey&&Number.isInteger(candidate.credentialIndex)&&candidate.playerId===R.me);
+    if(resumeChoice)joinOptions={recoveryKey:resumeChoice.recoveryKey};
+    else if(recoveries.length){
       const choice=await cvReturningChoice(recoveries);
       if(!choice)return;
       if(choice==='new')joinOptions={newPlayer:true};
@@ -4895,11 +4939,11 @@ async function joinCode(code,recoveryCredential=null){
     }
   }
   Object.assign(G,{isHost:false,solo:false,S:null,hostPeer:null,code,stampKey:'',rk:{},lastLead:-2,tr:null,ow:null,names:{},pings:{}});$('#chat').innerHTML='';
-  try{await joinRoom(code,false,true,joinOptions);}catch(e){const c=e&&e.code;toast(c==='identity_conflict'?'That saved player identity could not be verified. Choose a saved recovery option or join as a new player.':c==='timeout'||c==='network'||c==='server-error'||c==='socket-error'||c==='socket-closed'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t join that room ('+(c||'error')+'). Try again.');return;}
+  try{await joinRoom(code,false,true,joinOptions);}catch(e){const c=e&&e.code;toast(c==='identity_conflict'?'That saved player identity could not be verified. Choose a saved recovery option or join as a new player.':c==='franchise_unavailable'?'That franchise was just taken by someone else. Join again to see what is still available.':c==='recovery_expired'?'That option expired. Join again to refresh the list.':c==='room_not_found'?'That room is closed or no longer exists.':c==='timeout'||c==='network'||c==='server-error'||c==='socket-error'||c==='socket-closed'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t join that room ('+(c||'error')+'). Try again.');return;}
   showGame();
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Room found. Connecting to the host…';},4000);
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Waiting for the host to initialize or resume the auction. The room will update automatically when they reconnect.';},16000);}
-function leave(){HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';if(window.CVChat)CVChat.unbind();if(NR){NR.leave().catch(()=>{});NR=null;}
+function leave(){cvClearActiveRoom();HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';if(window.CVChat)CVChat.unbind();if(NR){NR.leave().catch(()=>{});NR=null;}
   if(H){clearInterval(H.timer);H=null;if(R&&!G.solo)R.presence({host:null}).catch(()=>{});}
   G.S=null;G.roomKind=null;trimSlots();G.isHost=false;$('#ucRecovery').classList.add('hide');$('#game').classList.add('hide');$('#lobby').classList.remove('hide');
   ['#codePill','#online','#startBtn','#openBtn','#pauseBtn','#skipBtn','#endBtn','#leaveBtn'].forEach(s=>$(s).classList.add('hide'));window.scrollTo(0,0);}
@@ -9536,7 +9580,7 @@ function nameMap(c){var n=c.names(),i=0,m={};c.peers().forEach(function(p){if(p.
 function nameOf(c,id){var n=c.names();if(n[id])return n[id];return 'Player '+(String(id).slice(-3).toUpperCase());}
 function timeStr(t){try{return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});}catch(e){return '';}}
 function render(){
-  var c=ch();if(!c){close();return;}
+  var c=ch();if(!c||c.role!=='host'){close();if(cnt)cnt.textContent='0';return;}
   var others=c.peers().filter(function(p){return !p.sameTab;});
   cnt.textContent=others.length;
   if(!panel||panel.classList.contains('hide'))return;
@@ -9575,7 +9619,7 @@ function close(){if(panel)panel.classList.add('hide');btn.setAttribute('aria-exp
 btn.addEventListener('click',function(){if(panel&&!panel.classList.contains('hide'))close();else open();});
 function sync(){
   var c=ch();
-  btn.classList.toggle('hide',!c);
+  btn.classList.toggle('hide',!c||c.role!=='host');
   if(c&&!hooked.has(c)){hooked.add(c);c.onPeers(function(){render();});}
   render();
 }

@@ -68,7 +68,13 @@ const DIRECTORY_EPOCH = Date.now();
 let directorySequence = 0;
 let directoryQueue = Promise.resolve();
 const RECONNECT_GRACE_MS = 45000;
-const HOST_RECONNECT_GRACE_MS = 5000;
+// A host refresh includes the compulsory name prompt, which routinely takes longer than a few
+// seconds. Hand host authority to a participant only after a realistic reconnect window; the
+// server-side auction keeps running in the meantime, so nothing stalls while the host returns.
+const HOST_RECONNECT_GRACE_MS = Math.max(1000, Number(process.env.HOST_RECONNECT_GRACE_MS) || 60000);
+// Timer heartbeats are broadcast every second but only persisted when the auction actually
+// changed, or at most this often, so Supabase writes no longer delay live updates.
+const HEARTBEAT_PERSIST_MS = 10000;
 const LEGACY_RECOVERY_TIMEOUT_MS = 2 * 60 * 1000;
 const OFFLINE_ROSTER_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const cleanCode = v => String(v || '').toLowerCase().trim();
@@ -179,7 +185,35 @@ function publicAuctionState(context, now = Date.now()) {
   return clientAuctionState(context, now);
 }
 
-async function persistAuction(code, context, claim = null) {
+const persistedSignatures = new Map(); // roomCode -> { signature, savedAt }
+const VOLATILE_STATE_KEYS = new Set(['sw', 'swRun', 'swS', 'openIn', 'left']);
+function auctionSignature(context) {
+  return JSON.stringify(context.state, (key, value) => VOLATILE_STATE_KEYS.has(key) ? undefined : value);
+}
+function emitAuctionState(code, context) {
+  io.to(roomKey('ipl', code)).emit('room:state', {
+    peer: context.state.hpk,
+    data: clientAuctionState(context)
+  });
+}
+
+// Non-claim auction changes are committed to the authoritative in-memory engine and broadcast
+// to every participant immediately; the Supabase write follows. Franchise claims still persist
+// first through the row-locked RPC so duplicate ownership is impossible.
+async function commitAuction(code, context, { persist = true } = {}) {
+  auctions.set(code, context);
+  emitAuctionState(code, context);
+  if (!persist) return true;
+  try {
+    await persistAuction(code, context, null, { broadcast: false });
+  } catch (error) {
+    persistedSignatures.delete(code); // the next timer tick retries the save
+    console.error(`Could not save auction room ${code}; it will be retried`, error);
+  }
+  return true;
+}
+
+async function persistAuction(code, context, claim = null, { broadcast = true } = {}) {
   const snapshot = persistableAuction(context);
   const state = context.state;
   const humanCount = state.teams.reduce((total, team) => total + (team.ns?.length || (team.pk ? 1 : 0)), 0);
@@ -230,10 +264,13 @@ async function persistAuction(code, context, claim = null) {
     if (!data) throw new Error('Auction room disappeared before its state was saved');
   }
   auctions.set(code, context);
-  io.to(roomKey('ipl', code)).emit('room:state', {
-    peer: context.state.hpk,
-    data: snapshot.client
-  });
+  persistedSignatures.set(code, { signature: auctionSignature(context), savedAt: Date.now() });
+  if (broadcast) {
+    io.to(roomKey('ipl', code)).emit('room:state', {
+      peer: context.state.hpk,
+      data: snapshot.client
+    });
+  }
   if (state.phase === 'done') await publishPublicRooms();
   return true;
 }
@@ -457,6 +494,28 @@ app.get('/api/rooms', async (_req, res) => {
     console.error('rooms:list', error);
     res.set('Cache-Control', 'no-store');
     res.status(500).json({ error: 'Could not load rooms' });
+  }
+});
+
+// Direct room-code lookup. Unlike the public directory, a room stays joinable by its code even
+// while nobody is connected to this backend (for example right after a restart) or when it falls
+// outside the 50 most recent public rooms.
+app.get('/api/rooms/:code', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const code = cleanCode(req.params.code);
+  if (!validCode(code)) return res.status(400).json({ error: 'Invalid room code' });
+  try {
+    const room = await getRoom(code);
+    const phase = room?.state?.engine?.phase || room?.state?.client?.phase || room?.state?.phase
+      || room?.presence?.host?.ph;
+    if (!room || room.is_open !== true || !validRoomKinds.has(room.room_kind)
+      || phase === 'done' || phase === 'completed') {
+      return res.status(404).json({ error: 'Room not found or closed' });
+    }
+    res.json({ room_code: room.room_code, room_kind: room.room_kind });
+  } catch (error) {
+    console.error('rooms:lookup', error);
+    res.status(500).json({ error: 'Could not look up room' });
   }
 });
 
@@ -878,13 +937,23 @@ io.on('connection', socket => {
     if (!member) return sendError(ack, 'not_in_room', 'Join a room first');
     try {
       await enqueueRoom(code, async () => {
-        const room = await getRoom(code);
+        // Live auction rooms are answered from the authoritative in-memory engine, so a bid does
+        // not wait for a database read. This server is the only writer that closes an auction room,
+        // and it does so exactly when the auction reaches "done".
+        const loaded = auctions.get(code);
+        const room = loaded
+          ? { is_open: loaded.state.phase !== 'done', room_kind: 'ipl', state: null }
+          : await getRoom(code);
         if (!room?.is_open) return sendError(ack, 'room_closed', 'This room is closed');
         if (room?.room_kind === 'ipl') {
-          const current = auctions.get(code) || (room.state ? await restoreRoomAuction(room) : null);
+          const current = loaded || (room.state ? await restoreRoomAuction(room) : null);
           if (!current) return sendError(ack, 'auction_not_ready', 'The host has not initialized the auction');
           const context = restoreAuction(code, persistableAuction(current));
-          if (!actAuction(context, data, member.id)) return sendError(ack, 'invalid_action', 'That auction action is not valid now');
+          if (!actAuction(context, data, member.id)) {
+            return data?.a === 'claim'
+              ? sendError(ack, 'franchise_unavailable', 'This franchise is no longer available. Choose another franchise.')
+              : sendError(ack, 'invalid_action', 'That auction action is not valid now');
+          }
           const claim = data?.a === 'claim' && Number.isInteger(data.t)
             ? {
               teamIndex: data.t,
@@ -893,12 +962,21 @@ io.on('connection', socket => {
               playerId: member.id
             }
             : null;
-          if (!await persistAuction(code, context, claim)) {
-            return sendError(ack, 'franchise_unavailable',
-              'This franchise is no longer available. Choose another franchise.');
+          if (claim) {
+            if (!await persistAuction(code, context, claim)) {
+              return sendError(ack, 'franchise_unavailable',
+                'This franchise is no longer available. Choose another franchise.');
+            }
+            ack?.({ ok: true });
+            await broadcastFranchiseAvailability(code);
+            return;
           }
-          await broadcastFranchiseAvailability(code);
+          const ownersBefore = JSON.stringify(current.state.teams.map(team => team.ns || team.pk || null));
+          const ownersAfter = JSON.stringify(context.state.teams.map(team => team.ns || team.pk || null));
+          // Everyone (including the actor) sees the new state now; the acknowledgement follows the save.
+          await commitAuction(code, context);
           ack?.({ ok: true });
+          if (ownersBefore !== ownersAfter) await broadcastFranchiseAvailability(code);
           return;
         }
         const roomMembers = members.get(code);
@@ -1255,7 +1333,12 @@ setInterval(() => {
         if (!current) return;
         const now = Date.now();
         const context = restoreAuction(code, persistableAuction(current, now), now);
-        if (tickAuction(context, now)) await persistAuction(code, context);
+        if (tickAuction(context, now)) {
+          const saved = persistedSignatures.get(code);
+          const changed = !saved || saved.signature !== auctionSignature(context)
+            || now - saved.savedAt >= HEARTBEAT_PERSIST_MS;
+          await commitAuction(code, context, { persist: changed });
+        }
       } finally {
         queuedTicks.delete(code);
       }

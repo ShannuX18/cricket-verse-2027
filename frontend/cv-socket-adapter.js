@@ -583,6 +583,18 @@
     presence: async value => activeChannel ? activeChannel.presence(value || {}) : Promise.resolve(),
     onPeers: () => {},
     probe: async code => {
+      const roomCode = String(code || '').toLowerCase().trim();
+      try {
+        const direct = await fetch(SERVER_URL + '/api/rooms/' + encodeURIComponent(roomCode), { cache: 'no-store' });
+        if (direct.ok) {
+          const room = await direct.json();
+          return room?.room_kind === 'ipl' || room?.room_kind === 'trn' ? room.room_kind : null;
+        }
+        // The lookup endpoint answers a missing room with JSON; any other 404 means an older
+        // backend without the endpoint, so fall back to the public room directory.
+        if ((direct.status === 404 || direct.status === 400)
+          && (direct.headers.get('content-type') || '').includes('application/json')) return null;
+      } catch (_) { /* fall back to the public room directory below */ }
       const response = await fetch(SERVER_URL + '/api/rooms', { cache: 'no-store' });
       if (!response.ok) throw new Error('Room lookup failed');
       const result = await response.json();

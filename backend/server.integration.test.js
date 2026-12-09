@@ -10,6 +10,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 
+// The existing host-transfer tests exercise a short host reconnect window. Production uses a
+// longer default (see "a refreshing host keeps host control" below), which overrides this.
+process.env.HOST_RECONNECT_GRACE_MS = '5000';
+
 const backendDir = dirname(fileURLToPath(import.meta.url));
 const dataset = JSON.parse(readFileSync(new URL('./auction-data.json', import.meta.url), 'utf8'));
 const standaloneAdapterSource = readFileSync(new URL('../frontend/cv-socket-adapter.js', import.meta.url), 'utf8');
@@ -66,6 +70,8 @@ function makeSupabaseStub() {
     return { started, release: releaseRead };
   };
   const failNextClaimRpc = error => { nextClaimRpcFailure = error; };
+  let writeDelayMs = 0;
+  const delayWrites = ms => { writeDelayMs = ms; };
   const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://127.0.0.1');
     if (url.pathname === '/rest/v1/rpc/claim_auction_franchise' && request.method === 'POST') {
@@ -121,6 +127,7 @@ function makeSupabaseStub() {
         rooms.push(row);
         rows = [row];
       } else if (request.method === 'PATCH') {
+        if (writeDelayMs) await new Promise(resolveDelay => setTimeout(resolveDelay, writeDelayMs));
         rows = rooms.filter(filter);
         rows.forEach(row => Object.assign(row, body));
       } else {
@@ -138,7 +145,7 @@ function makeSupabaseStub() {
     response.writeHead(request.method === 'POST' ? 201 : 200, { 'content-type': 'application/json' });
     response.end(JSON.stringify(result));
   });
-  return { rooms, server, holdNextRead, failNextClaimRpc };
+  return { rooms, server, holdNextRead, failNextClaimRpc, delayWrites };
 }
 
 function connectSocket(url) {
@@ -676,6 +683,8 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and server 
     assert.equal(soldPacket.peer, 'host-player');
     assert.equal((await frontendSoldUpdate).peer, 'host-player');
     assert.equal(sold.sold.length, 6);
+    // Participants receive the sale first; the Supabase write follows immediately after.
+    await waitForCondition(() => rooms[0].state.engine.sold?.[0]?.[0] === playerIndex);
     const savedSale = rooms[0].state.engine.sold[0];
     assert.deepEqual(savedSale, [playerIndex, 1, openingBid, 0]);
     const guestSpend = rooms[0].state.engine.sold
@@ -801,6 +810,8 @@ test('Socket.IO room, authoritative auction, persistence, reconnect, and server 
       : waitForRoomState(guestResume, state => state.phase === 'sold' && state.i === 1 && state.res?.t === -1, 8000);
     const unsold = await unsoldAfterRestart;
     assert.ok(unsold.uns.includes(unsold.res.p));
+    await waitForCondition(() => rooms[0].state.engine.phase === 'sold'
+      && rooms[0].state.engine.uns.includes(unsold.res.p));
     assert.equal(rooms[0].state.engine.phase, 'sold');
     assert.ok(rooms[0].state.engine.uns.includes(unsold.res.p));
 
@@ -1651,5 +1662,165 @@ test('Socket.IO adapter follows host transfer and restores the transferred host 
       setTimeout(resolveExit, 3000);
     });
     await new Promise(resolveClose => supabaseStub.close(resolveClose));
+  }
+});
+
+async function startTestBackend(envOverrides = {}) {
+  const stub = makeSupabaseStub();
+  const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
+  stub.server.listen(supabasePort, '127.0.0.1');
+  await once(stub.server, 'listening');
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: backendDir,
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(appPort),
+      FRONTEND_ORIGINS: 'https://cricket-verse.example',
+      SUPABASE_URL: `http://127.0.0.1:${supabasePort}`,
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+      ...envOverrides
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let output = '';
+  child.stdout.on('data', chunk => { output += chunk.toString(); });
+  child.stderr.on('data', chunk => { output += chunk.toString(); });
+  const url = `http://127.0.0.1:${appPort}`;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    if (child.exitCode != null) throw new Error(`Backend exited early:\n${output}`);
+    try { if ((await fetch(`${url}/health`)).ok) break; } catch {}
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+  }
+  const clients = [];
+  return {
+    ...stub, url, clients, output: () => output,
+    async socket() { const client = await connectSocket(url); clients.push(client); return client; },
+    async stop() {
+      clients.forEach(client => client.disconnect());
+      child.kill('SIGTERM');
+      await new Promise(resolveExit => {
+        if (child.exitCode != null) return resolveExit();
+        child.once('exit', resolveExit);
+        setTimeout(resolveExit, 3000);
+      });
+      await new Promise(resolveClose => stub.server.close(resolveClose));
+    }
+  };
+}
+
+test('participants find rooms by code, see changes before the save finishes, and get action-specific errors', async () => {
+  const backend = await startTestBackend();
+  try {
+    const hostToken = randomBytes(32).toString('hex');
+    const host = await backend.socket();
+    assert.equal((await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 'p7q8', asHost: true, playerId: 'host-p', hostToken, name: 'Host'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:auction:create', { cfg: { mode: 'mini', maxH: 4, aiN: 2 } })).ok, true);
+    const guest = await backend.socket();
+    const guestJoin = await emitAck(guest, 'room:join', {
+      kind: 'ipl', code: 'p7q8', playerId: 'guest-p', rejoinToken: randomBytes(32).toString('hex'), name: 'Anu'
+    });
+    assert.equal(guestJoin.ok, true);
+    const rival = await backend.socket();
+    assert.equal((await emitAck(rival, 'room:join', {
+      kind: 'ipl', code: 'p7q8', playerId: 'rival-p', rejoinToken: randomBytes(32).toString('hex'), name: 'Ravi'
+    })).ok, true);
+
+    // Direct room-code lookup used by the Join button.
+    const found = await fetch(`${backend.url}/api/rooms/P7Q8`);
+    assert.equal(found.status, 200);
+    assert.deepEqual(await found.json(), { room_code: 'p7q8', room_kind: 'ipl' });
+    const missing = await fetch(`${backend.url}/api/rooms/zzzz`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get('content-type'), /application\/json/);
+    const probeTab = createFrontendNet(backend.url);
+    backend.clients.push(probeTab.socket);
+    assert.equal(await probeTab.net.probe('p7q8'), 'ipl');
+    assert.equal(await probeTab.net.probe('zzzz'), null);
+
+    // Duplicate franchise claims are refused with a franchise-specific error.
+    assert.equal((await emitAck(host, 'room:act', { a: 'claim', t: 0, n: 'Host' })).ok, true);
+    assert.equal((await emitAck(guest, 'room:act', { a: 'claim', t: 1, n: 'Anu' })).ok, true);
+    const duplicate = await emitAck(rival, 'room:act', { a: 'claim', t: 1, n: 'Ravi' });
+    assert.equal(duplicate.ok, false);
+    assert.equal(duplicate.error.code, 'franchise_unavailable');
+    assert.equal(backend.rooms[0].state.engine.teams[1].pk, 'guest-p');
+    assert.equal((await emitAck(rival, 'room:act', { a: 'claim', t: 2, n: 'Ravi' })).ok, true);
+
+    // When the host opens retentions every participant receives the same phase.
+    const guestRetain = waitForRoomState(guest, state => state.phase === 'retain');
+    const rivalRetain = waitForRoomState(rival, state => state.phase === 'retain');
+    assert.equal((await emitAck(host, 'room:act', { a: 'start' })).ok, true);
+    await Promise.all([guestRetain, rivalRetain]);
+
+    // A rejected non-claim action is reported as an invalid action, not as a lost franchise.
+    const staleBid = await emitAck(guest, 'room:act', { a: 'bid', amt: 5 });
+    assert.equal(staleBid.error.code, 'invalid_action');
+
+    // Other participants see a change before the (slow) database write completes.
+    backend.delayWrites(1500);
+    const startedAt = Date.now();
+    const hostSees = waitForRoomState(host, state => state.phase === 'retain' && state.ready[1] === 1);
+    const ack = emitAck(guest, 'room:act', { a: 'ready', v: 1 });
+    await hostSees;
+    const seenAfter = Date.now() - startedAt;
+    assert.ok(seenAfter < 1000, `participants waited ${seenAfter}ms for a database write`);
+    assert.equal((await ack).ok, true);
+    assert.ok(Date.now() - startedAt >= 1400, 'the acknowledgement still follows the save');
+    assert.equal(backend.rooms[0].state.engine.ready[1], 1);
+    backend.delayWrites(0);
+
+    // The code still resolves while nobody is connected (e.g. right after a backend restart).
+    for (const client of [guest, rival, host]) client.disconnect();
+    await waitForCondition(() => backend.rooms[0].presence.players.every(player => player.online === false));
+    const directory = await (await fetch(`${backend.url}/api/rooms`)).json();
+    assert.equal(directory.rooms.some(room => room.room_code === 'p7q8'), false);
+    assert.equal((await fetch(`${backend.url}/api/rooms/p7q8`)).status, 200);
+  } catch (error) {
+    error.message += `\nBackend output:\n${backend.output()}`;
+    throw error;
+  } finally {
+    await backend.stop();
+  }
+});
+
+test('a refreshing host keeps host control within the default reconnect window', async () => {
+  const backend = await startTestBackend({ HOST_RECONNECT_GRACE_MS: '' });
+  try {
+    const hostToken = randomBytes(32).toString('hex');
+    const host = await backend.socket();
+    assert.equal((await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 'h4r5', asHost: true, playerId: 'host-h', hostToken, name: 'Host'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:auction:create', { cfg: { mode: 'real', maxH: 4 } })).ok, true);
+    const guest = await backend.socket();
+    assert.equal((await emitAck(guest, 'room:join', {
+      kind: 'ipl', code: 'h4r5', playerId: 'guest-h', rejoinToken: randomBytes(32).toString('hex'), name: 'Anu'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:act', { a: 'claim', t: 0, n: 'Host' })).ok, true);
+    assert.equal((await emitAck(guest, 'room:act', { a: 'claim', t: 1, n: 'Anu' })).ok, true);
+    const hostIdBefore = backend.rooms[0].host_id;
+    const roleChanges = [];
+    guest.on('room:host:role', change => roleChanges.push(change));
+
+    host.disconnect(); // e.g. the host refreshes and spends a few seconds on the name prompt
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 7000));
+    assert.equal(roleChanges.length, 0, 'host control must not move to a participant during a refresh');
+    assert.equal(backend.rooms[0].host_id, hostIdBefore);
+
+    const returned = await backend.socket();
+    const rejoin = await emitAck(returned, 'room:join', {
+      kind: 'ipl', code: 'h4r5', asHost: true, playerId: 'host-h', hostToken, name: 'Host'
+    });
+    assert.equal(rejoin.ok, true);
+    assert.equal(rejoin.role, 'host');
+    assert.equal((await emitAck(returned, 'room:act', { a: 'start' })).ok, true);
+  } catch (error) {
+    error.message += `\nBackend output:\n${backend.output()}`;
+    throw error;
+  } finally {
+    await backend.stop();
   }
 });
