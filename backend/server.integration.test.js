@@ -697,7 +697,7 @@ test('public room directory filters closed, invalid, completed, and duplicate ro
   supabaseStub.listen(supabasePort, '127.0.0.1');
   await once(supabaseStub, 'listening');
 
-  const child = spawn(process.execPath, ['server.js'], {
+  let child = spawn(process.execPath, ['server.js'], {
     cwd: backendDir,
     env: {
       ...process.env,
@@ -787,8 +787,8 @@ test('public room directory filters closed, invalid, completed, and duplicate ro
   }
 });
 
-test('host leave closes room immediately, host disconnect closes after grace, and closure survives restart', async () => {
-  const { rooms, server: supabaseStub, holdNextRead } = makeSupabaseStub();
+test('host leave and disconnect transfer leadership without closing active rooms', async () => {
+  const { rooms, server: supabaseStub } = makeSupabaseStub();
   const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
   supabaseStub.listen(supabasePort, '127.0.0.1');
   await once(supabaseStub, 'listening');
@@ -856,48 +856,46 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     assert.equal((await emitAck(host, 'room:act', { a: 'claim', t: 0, n: 'Host' })).ok, true);
     const guest = await connectSocket(url);
     clients.push(guest);
-    assert.equal((await emitAck(guest, 'room:join', {
+    const guestJoin = await emitAck(guest, 'room:join', {
       kind: 'ipl', code: 'p2q3', playerId: 'guest-player', name: 'Guest'
-    })).ok, true);
-    const savedState = structuredClone(rooms.find(room => room.room_code === 'p2q3').state);
-    let explicitClosureUpdates = 0;
-    observer.on('rooms:update', update => {
-      if (!update.rooms?.some(room => room.room_code === 'p2q3')) explicitClosureUpdates++;
     });
-    let explicitCloseSignals = 0;
-    guest.on('room:closed', () => explicitCloseSignals++);
-    const guestClosure = waitForSocketEvent(guest, 'room:closed');
-    const hostLeaveUpdate = waitForSocketEvent(observer, 'rooms:update', update =>
-      !update.rooms?.some(room => room.room_code === 'p2q3'));
+    assert.equal(guestJoin.ok, true);
+    const savedState = structuredClone(rooms.find(room => room.room_code === 'p2q3').state);
+    const hostTransfer = waitForSocketEvent(guest, 'room:host:changed', update =>
+      update.hostPlayerId === 'guest-player');
+    const transferredDirectory = waitForSocketEvent(observer, 'rooms:update', update =>
+      update.rooms?.some(room => room.room_code === 'p2q3' && room.host_name === 'Guest'));
     assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
-    const closedDirectory = await hostLeaveUpdate;
-    assert.equal((await guestClosure).reason, 'host_left');
+    assert.equal((await hostTransfer).hostPlayerId, 'guest-player');
+    await transferredDirectory;
     assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
-    await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
-    assert.equal(explicitClosureUpdates, 1, 'repeated leave must not rebroadcast room closure');
-    assert.equal(explicitCloseSignals, 1, 'repeated leave must not emit duplicate room-close signals');
-    const closedRoom = rooms.find(room => room.room_code === 'p2q3');
-    assert.equal(closedRoom.is_open, false);
-    assert.deepEqual(closedRoom.state, savedState, 'host closure must preserve saved auction state');
+    const transferredRoom = rooms.find(room => room.room_code === 'p2q3');
+    assert.equal(transferredRoom.is_open, true);
+    assert.equal(transferredRoom.presence.hostPlayerId, 'guest-player');
+    assert.equal(transferredRoom.host_id, createHash('sha256').update(guestJoin.rejoinToken).digest('hex'));
+    assert.deepEqual(transferredRoom.state.engine, {
+      ...savedState.engine, hpk: 'guest-player', hn: 'Guest'
+    });
     const refreshResponse = await fetch(`${url}/api/rooms`, { cache: 'no-store' });
     const refreshedDirectory = await refreshResponse.json();
     await waitForCondition(() => directorySnapshots.some(snapshot =>
-      !snapshot.rooms.some(room => room.room_code === 'p2q3')));
+      snapshot.rooms.some(room => room.room_code === 'p2q3' && room.host_name === 'Guest')));
     const openSnapshot = directorySnapshots.find(snapshot =>
-      snapshot.rooms.some(room => room.room_code === 'p2q3'));
+      snapshot.rooms.some(room => room.room_code === 'p2q3' && room.host_name === 'Guest'));
     assert.ok(openSnapshot, 'the adapter should receive the open room snapshot');
     const acceptedCount = directorySnapshots.length;
     assert.equal(directoryUi.net.acceptRooms(openSnapshot.rooms, openSnapshot.revision), false,
-      'an older snapshot must be rejected by the adapter');
+      'a duplicate snapshot must be rejected by the adapter');
     assert.equal(directorySnapshots.length, acceptedCount);
     assert.equal(directorySnapshots[directorySnapshots.length - 1].rooms
-      .some(room => room.room_code === 'p2q3'), false);
+      .some(room => room.room_code === 'p2q3'), true);
 
     const recoveryAttempt = await emitAck(host, 'room:join', {
       kind: 'ipl', code: 'p2q3', asHost: true, createIfMissing: false,
       playerId: 'host-player', hostToken, name: 'Host'
     });
-    assert.equal(recoveryAttempt.ok, false, 'a closed room must not be reopened by a refresh');
+    assert.equal(recoveryAttempt.ok, false, 'the former host cannot reclaim leadership after transfer');
+    assert.equal(recoveryAttempt.error.code, 'host_conflict');
 
     const reconnectToken = randomBytes(32).toString('hex');
     const reconnectingHost = await connectSocket(url);
@@ -908,9 +906,10 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     })).ok, true);
     const disconnectedHostGuest = await connectSocket(url);
     clients.push(disconnectedHostGuest);
-    assert.equal((await emitAck(disconnectedHostGuest, 'room:join', {
+    const disconnectedGuestJoin = await emitAck(disconnectedHostGuest, 'room:join', {
       kind: 'ipl', code: 'r5s6', playerId: 'connected-guest', name: 'Guest'
-    })).ok, true);
+    });
+    assert.equal(disconnectedGuestJoin.ok, true);
     reconnectingHost.disconnect();
     const refreshedHost = await connectSocket(url);
     clients.push(refreshedHost);
@@ -922,38 +921,32 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, true,
       'quick host refresh must cancel the pending close');
 
-    const delayedRead = holdNextRead();
     const staleObserver = await connectSocket(url);
     clients.push(staleObserver);
-    await delayedRead.started;
     const staleObserverUpdates = [];
     staleObserver.on('rooms:update', update => staleObserverUpdates.push(update));
-    let disconnectCloseSignals = 0;
-    disconnectedHostGuest.on('room:closed', () => disconnectCloseSignals++);
-    const closedAfterDisconnect = waitForSocketEvent(observer, 'rooms:update', update =>
-      !update.rooms?.some(room => room.room_code === 'r5s6'));
+    const disconnectTransfer = waitForSocketEvent(disconnectedHostGuest, 'room:host:changed', update =>
+      update.hostPlayerId === 'connected-guest');
     refreshedHost.disconnect();
-    await waitForCondition(() => rooms.find(room => room.room_code === 'r5s6').is_open === false);
-    delayedRead.release();
-    await closedAfterDisconnect;
-    await waitForCondition(() => staleObserverUpdates.length >= 3);
-    await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
-    assert.equal(disconnectCloseSignals, 1, 'duplicate host disconnects must close the room once');
-    assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, false);
-    assert.ok(staleObserverUpdates.some(update => update.rooms?.some(room => room.room_code === 'r5s6')),
-      'test should observe the delayed pre-close snapshot');
+    assert.equal((await disconnectTransfer).hostPlayerId, 'connected-guest');
+    await waitForCondition(() => rooms.find(room => room.room_code === 'r5s6').presence.hostPlayerId === 'connected-guest');
+    assert.equal(rooms.find(room => room.room_code === 'r5s6').is_open, true);
+    assert.equal(rooms.find(room => room.room_code === 'r5s6').host_id,
+      createHash('sha256').update(disconnectedGuestJoin.rejoinToken).digest('hex'));
+    await waitForCondition(() => staleObserverUpdates.some(update => update.rooms?.some(room =>
+      room.room_code === 'r5s6' && room.host_name === 'Guest')));
+    assert.ok(staleObserverUpdates.some(update => update.rooms?.some(room =>
+      room.room_code === 'r5s6' && room.host_name === 'Guest')));
     assert.equal(staleObserverUpdates[staleObserverUpdates.length - 1].rooms
-      .some(room => room.room_code === 'r5s6'), false, 'a stale pre-close snapshot must not restore a closed room');
-    assert.ok(closedDirectory.revision, 'Socket.IO directory snapshot should carry a freshness revision');
+      .some(room => room.room_code === 'r5s6' && room.host_name === 'Guest'), true);
     assert.equal(refreshResponse.headers.get('cache-control'), 'no-store');
     assert.ok(refreshedDirectory.revision);
-    assert.equal(refreshedDirectory.rooms.some(room => room.room_code === 'p2q3'), false);
+    assert.equal(refreshedDirectory.rooms.find(room => room.room_code === 'p2q3').host_name, 'Guest');
     assert.ok(staleObserverUpdates.every((update, index) => index === 0
       || update.revision.epoch > staleObserverUpdates[index - 1].revision.epoch
       || (update.revision.epoch === staleObserverUpdates[index - 1].revision.epoch
         && update.revision.sequence > staleObserverUpdates[index - 1].revision.sequence)),
     'directory revisions must be strictly increasing');
-    assert.deepEqual(closedRoom.state, savedState, 'closed-room auction data must remain unchanged');
 
     await stopBackend();
     childOutput = '';
@@ -964,16 +957,17 @@ test('host leave closes room immediately, host disconnect closes after grace, an
     const restartedResponse = await fetch(`${url}/api/rooms`, { cache: 'no-store' });
     assert.equal(restartedResponse.headers.get('cache-control'), 'no-store');
     const restartedDirectory = await restartedResponse.json();
-    assert.equal(restartedDirectory.rooms.some(room => ['p2q3', 'r5s6'].includes(room.room_code)), false);
-    assert.ok(restartedDirectory.revision.epoch > closedDirectory.revision.epoch,
+    assert.equal(restartedDirectory.rooms.filter(room => ['p2q3', 'r5s6'].includes(room.room_code)).length, 2);
+    assert.ok(restartedDirectory.revision.epoch > refreshedDirectory.revision.epoch,
       'backend restart should create a newer directory epoch');
     const verifier = await connectSocket(url);
     clients.push(verifier);
-    const closedRoomJoin = await emitAck(verifier, 'room:join', {
+    const restoredRoomJoin = await emitAck(verifier, 'room:join', {
       kind: 'ipl', code: 'p2q3', asHost: true, createIfMissing: false,
-      playerId: 'host-player', hostToken, name: 'Host'
+      playerId: 'guest-player', hostToken: guestJoin.rejoinToken, name: 'Guest'
     });
-    assert.equal(closedRoomJoin.ok, false, 'backend restart must not restore closed rooms');
+    assert.equal(restoredRoomJoin.ok, true, 'transferred host ownership must survive backend restart');
+    assert.equal(restoredRoomJoin.role, 'host');
   } catch (error) {
     error.message += `\nBackend output:\n${childOutput}`;
     throw error;
@@ -1053,6 +1047,24 @@ test('a returning guest securely reclaims their franchise and renamed auction id
     assert.equal(rooms[0].is_open, true);
     assert.equal(rooms[0].presence.players.some(player => player.id === originalPlayerId), true);
     assert.equal(rooms[0].state.engine.teams[1].pk, originalPlayerId);
+    const availableAfterLeave = await emitAck(host, 'room:recover', {
+      kind: 'ipl', code: 'r3t4', credentials: []
+    });
+    assert.equal(availableAfterLeave.ok, true);
+    assert.equal(availableAfterLeave.availableCandidates.some(candidate =>
+      candidate.playerId === originalPlayerId && candidate.franchiseIndex === 1), true,
+    'an owned offline franchise must be offered for direct rejoining');
+    const directReturn = await connectSocket(url);
+    clients.push(directReturn);
+    const directRejoined = await emitAck(directReturn, 'room:join', {
+      kind: 'ipl', code: 'r3t4', playerId: 'new-direct-tab', recoveryPlayerId: originalPlayerId,
+      rejoinToken, name: 'Arjun'
+    });
+    assert.equal(directRejoined.ok, true);
+    assert.equal(directRejoined.playerId, originalPlayerId);
+    assert.equal(directRejoined.state.teams[1].pk, originalPlayerId);
+    assert.equal(directRejoined.state.teams[1].ns[0].n, 'Arjun');
+    assert.equal((await emitAck(directReturn, 'room:leave', {})).ok, true);
     guest.disconnect();
     host.disconnect();
     const stoppedChild = child;
@@ -1090,7 +1102,7 @@ test('a returning guest securely reclaims their franchise and renamed auction id
     assert.equal(recovery[0].playerId, originalPlayerId);
     assert.equal(recovery[0].teamIndex, 1);
     assert.equal(recovery[0].franchiseIndex, 1);
-    assert.equal(recovery[0].name, 'Shannu');
+    assert.equal(recovery[0].name, 'Arjun');
     assert.equal(JSON.stringify(recovery).includes(rejoinToken), false);
     assert.equal(JSON.stringify(recovery).includes('credentialHash'), false);
     assert.equal(JSON.parse(returnedStorage.getItem('cvRoomRecoveryCredentials'))[0].rejoinToken, rejoinToken);
@@ -1136,62 +1148,308 @@ test('a returning guest securely reclaims their franchise and renamed auction id
     }));
     assert.equal((await emitAck(impostor, 'room:act', { a: 'claim', t: 2, n: 'New Player' })).ok, true);
 
-    const savedLegacyGuest = rooms[0].presence.players.find(player => player.id === originalPlayerId);
-    delete savedLegacyGuest.credentialHash;
-    const legacyStorage = createStorage();
-    legacyStorage.setItem('ipl27name', 'Arjun');
-    const legacyTab = createFrontendNet(url, legacyStorage, createStorage());
-    clients.push(legacyTab.socket);
-    const legacyCandidates = await legacyTab.net.recover('ipl-r3t4');
-    assert.equal(legacyCandidates.length, 1);
-    assert.equal(legacyCandidates[0].legacy, true);
-    assert.equal(legacyCandidates[0].playerId, originalPlayerId);
-    const approvalNotice = waitForSocketEvent(restoredHost, 'room:legacy:approval:request');
-    const legacyRecovery = legacyTab.net.requestLegacyRecovery('ipl-r3t4', originalPlayerId);
-    const approvalRequest = await approvalNotice;
-    assert.equal(approvalRequest.playerId, originalPlayerId);
-    assert.equal(approvalRequest.name, 'Arjun');
-    assert.equal(JSON.stringify(approvalRequest).includes('rejoinToken'), false);
-    assert.equal(JSON.stringify(approvalRequest).includes('credentialHash'), false);
-    const unauthorizedApproval = await emitAck(impostor, 'room:legacy:decision', {
-      requestId: approvalRequest.requestId, approved: true
-    });
-    assert.equal(unauthorizedApproval.ok, false);
-    assert.equal(unauthorizedApproval.error.code, 'not_host');
-    assert.equal((await emitAck(restoredHost, 'room:legacy:decision', {
-      requestId: approvalRequest.requestId, approved: true
-    })).ok, true);
-    const approvedRecovery = await legacyRecovery;
-    const legacyChannel = await legacyTab.net.join('ipl-r3t4', false, true, {
-      recoveryKey: approvedRecovery.recoveryKey
-    });
-    assert.equal(legacyChannel.playerId, originalPlayerId);
-    assert.equal(rooms[0].presence.players.filter(player => player.id === originalPlayerId).length, 1);
-    assert.equal(rooms[0].presence.players.find(player => player.id === originalPlayerId).name, 'Arjun');
-    const issuedCredential = JSON.parse(legacyStorage.getItem('cvRoomRecoveryCredentials'))
-      .find(entry => entry.playerId === originalPlayerId);
-    assert.equal(rooms[0].presence.players.find(player => player.id === originalPlayerId).credentialHash,
-      createHash('sha256').update(issuedCredential.rejoinToken).digest('hex'));
-
-    const savedDeniedGuest = rooms[0].presence.players.find(player => player.id === 'new-player');
-    delete savedDeniedGuest.credentialHash;
-    const deniedTab = createFrontendNet(url, createStorage(), createStorage());
-    clients.push(deniedTab.socket);
-    const deniedApprovalNotice = waitForSocketEvent(restoredHost, 'room:legacy:approval:request');
-    const deniedRecovery = deniedTab.net.requestLegacyRecovery('ipl-r3t4', 'new-player');
-    const deniedExpectation = assert.rejects(deniedRecovery, error => error.code === 'request_denied');
-    const deniedRequest = await deniedApprovalNotice;
-    assert.equal((await emitAck(restoredHost, 'room:legacy:decision', {
-      requestId: deniedRequest.requestId, approved: false
-    })).ok, true);
-    await deniedExpectation;
-    assert.equal(Object.prototype.hasOwnProperty.call(savedDeniedGuest, 'credentialHash'), false);
+    const savedGuest = rooms[0].presence.players.find(player => player.id === originalPlayerId);
+    assert.ok(savedGuest.credentialHash);
+    const directRecoveryTab = createFrontendNet(url, createStorage(), createStorage());
+    clients.push(directRecoveryTab.socket);
+    const directCandidates = await directRecoveryTab.net.recover('ipl-r3t4');
+    assert.equal(directCandidates.some(candidate =>
+      candidate.playerId === originalPlayerId && candidate.available === true), false,
+    'a franchise owned by a currently connected player must not be offered');
   } catch (error) {
     error.message += `\nBackend output:\n${childOutput}`;
     throw error;
   } finally {
     clients.forEach(socket => socket.disconnect());
     child.kill('SIGTERM');
+    await new Promise(resolveExit => {
+      if (child.exitCode != null) return resolveExit();
+      child.once('exit', resolveExit);
+      setTimeout(resolveExit, 3000);
+    });
+    await new Promise(resolveClose => supabaseStub.close(resolveClose));
+  }
+});
+
+test('host leave transfers room leadership to the next eligible online participant', async () => {
+  const { rooms, server: supabaseStub } = makeSupabaseStub();
+  const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
+  supabaseStub.listen(supabasePort, '127.0.0.1');
+  await once(supabaseStub, 'listening');
+  let child = spawn(process.execPath, ['server.js'], {
+    cwd: backendDir,
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(appPort),
+      FRONTEND_ORIGINS: 'https://cricket-verse.example',
+      SUPABASE_URL: `http://127.0.0.1:${supabasePort}`,
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let childOutput = '';
+  child.stdout.on('data', chunk => { childOutput += chunk.toString(); });
+  child.stderr.on('data', chunk => { childOutput += chunk.toString(); });
+  const clients = [];
+
+  try {
+    const url = `http://127.0.0.1:${appPort}`;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (child.exitCode != null) throw new Error(`Backend exited early:\n${childOutput}`);
+      try {
+        if ((await fetch(`${url}/health`)).ok) break;
+      } catch {}
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    }
+    const hostToken = randomBytes(32).toString('hex');
+    const host = await connectSocket(url);
+    clients.push(host);
+    assert.equal((await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 't7u8', asHost: true, playerId: 'original-host', hostToken, name: 'Original'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 5, n: 282 }
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:act', { a: 'claim', t: 0, n: 'Original' })).ok, true);
+    const offlineToken = randomBytes(32).toString('hex');
+    const offlineGuest = await connectSocket(url);
+    clients.push(offlineGuest);
+    assert.equal((await emitAck(offlineGuest, 'room:join', {
+      kind: 'ipl', code: 't7u8', playerId: 'offline-first', rejoinToken: offlineToken, name: 'Offline First'
+    })).ok, true);
+    assert.equal((await emitAck(offlineGuest, 'room:act', { a: 'claim', t: 1, n: 'Offline First' })).ok, true);
+    offlineGuest.disconnect();
+    await waitForCondition(() => rooms[0].presence.players
+      .find(player => player.id === 'offline-first')?.online === false);
+
+    const guestToken = randomBytes(32).toString('hex');
+    const guest = await connectSocket(url);
+    clients.push(guest);
+    assert.equal((await emitAck(guest, 'room:join', {
+      kind: 'ipl', code: 't7u8', playerId: 'next-host', rejoinToken: guestToken, name: 'Next'
+    })).ok, true);
+    assert.equal((await emitAck(guest, 'room:act', { a: 'claim', t: 2, n: 'Next' })).ok, true);
+    const guestLeave = await connectSocket(url);
+    clients.push(guestLeave);
+    assert.equal((await emitAck(guestLeave, 'room:join', {
+      kind: 'ipl', code: 't7u8', playerId: 'guest-leaves', name: 'Guest Leaves'
+    })).ok, true);
+    assert.equal((await emitAck(guestLeave, 'room:leave', {})).ok, true);
+    assert.equal(rooms[0].is_open, true);
+    assert.equal(rooms[0].presence.hostPlayerId, 'original-host', 'guest leave must not transfer leadership');
+    const afterToken = randomBytes(32).toString('hex');
+    const afterGuest = await connectSocket(url);
+    clients.push(afterGuest);
+    assert.equal((await emitAck(afterGuest, 'room:join', {
+      kind: 'ipl', code: 't7u8', playerId: 'after-host', rejoinToken: afterToken, name: 'After'
+    })).ok, true);
+    assert.equal((await emitAck(afterGuest, 'room:act', { a: 'claim', t: 3, n: 'After' })).ok, true);
+    const savedState = structuredClone(rooms[0].state);
+
+    const firstTransfer = waitForSocketEvent(guest, 'room:host:changed', event =>
+      event.hostPlayerId === 'next-host');
+    assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
+    assert.equal(rooms[0].is_open, true, 'host leave must not close an active room');
+    assert.equal(rooms[0].host_id, createHash('sha256').update(guestToken).digest('hex'));
+    assert.equal(rooms[0].presence.hostPlayerId, 'next-host');
+    assert.equal(rooms[0].presence.players.find(player => player.id === 'next-host').role, 'host');
+    assert.equal(rooms[0].presence.players.find(player => player.id === 'original-host').role, 'guest');
+    let directory = await (await fetch(`${url}/api/rooms`)).json();
+    assert.equal(directory.rooms.filter(room => room.room_code === 't7u8').length, 1);
+    assert.equal(directory.rooms.find(room => room.room_code === 't7u8').host_name, 'Next');
+    const transferredState = structuredClone(rooms[0].state);
+    const expectedEngine = { ...savedState.engine, hpk: 'next-host', hn: 'Next' };
+    assert.deepEqual(transferredState.engine, expectedEngine, 'host transfer must preserve the complete auction state');
+    assert.deepEqual(transferredState.clock, savedState.clock, 'host transfer must preserve auction timers');
+    assert.equal(transferredState.client.hpk, 'next-host');
+    assert.equal(transferredState.client.hn, 'Next');
+    assert.equal((await firstTransfer).previousHostId, 'original-host');
+    assert.equal((await emitAck(host, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 5, n: 282 }
+    })).error.code, 'not_host', 'the previous host must lose host permissions');
+    assert.equal((await emitAck(guest, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 5, n: 282 }
+    })).resumed, true, 'the new host must retain host permissions and resume the same auction');
+
+    const secondTransfer = waitForSocketEvent(afterGuest, 'room:host:changed', event =>
+      event.hostPlayerId === 'after-host');
+    assert.equal((await emitAck(guest, 'room:leave', {})).ok, true);
+    assert.equal(rooms[0].presence.hostPlayerId, 'after-host', 'host departure must transfer leadership repeatedly');
+    assert.equal((await secondTransfer).previousHostId, 'next-host');
+    assert.equal(rooms[0].presence.players.filter(player => player.role === 'host').length, 1);
+    assert.equal(rooms[0].is_open, true);
+    directory = await (await fetch(`${url}/api/rooms`)).json();
+    assert.equal(directory.rooms.filter(room => room.room_code === 't7u8').length, 1);
+    assert.equal(directory.rooms.find(room => room.room_code === 't7u8').host_name, 'After');
+
+    const formerHost = await connectSocket(url);
+    clients.push(formerHost);
+    const formerHostJoin = await emitAck(formerHost, 'room:join', {
+      kind: 'ipl', code: 't7u8', playerId: 'original-host',
+      rejoinToken: hostToken, name: 'Original Returned'
+    });
+    assert.equal(formerHostJoin.ok, true);
+    assert.equal(formerHostJoin.role, 'guest', 'the previous host must return as a guest');
+    assert.equal(rooms[0].presence.hostPlayerId, 'after-host');
+    formerHost.disconnect();
+
+    const stoppedChild = child;
+    stoppedChild.kill('SIGTERM');
+    await new Promise(resolveExit => {
+      if (stoppedChild.exitCode != null) return resolveExit();
+      stoppedChild.once('exit', resolveExit);
+      setTimeout(resolveExit, 3000);
+    });
+    child = spawn(process.execPath, ['server.js'], {
+      cwd: backendDir,
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        PORT: String(appPort),
+        FRONTEND_ORIGINS: 'https://cricket-verse.example',
+        SUPABASE_URL: `http://127.0.0.1:${supabasePort}`,
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key'
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    child.stdout.on('data', chunk => { childOutput += chunk.toString(); });
+    child.stderr.on('data', chunk => { childOutput += chunk.toString(); });
+    let restored = false;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (child.exitCode != null) throw new Error(`Backend exited after restart:\n${childOutput}`);
+      try {
+        if ((await fetch(`${url}/health`)).ok) { restored = true; break; }
+      } catch {}
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    }
+    assert.equal(restored, true);
+    const resumedHost = await connectSocket(url);
+    clients.push(resumedHost);
+    const resumed = await emitAck(resumedHost, 'room:join', {
+      kind: 'ipl', code: 't7u8', asHost: true, playerId: 'after-host',
+      hostToken: afterToken, name: 'After'
+    });
+    assert.equal(resumed.ok, true);
+    assert.equal(resumed.role, 'host');
+    assert.equal(resumed.state.hpk, 'after-host');
+    assert.equal((await emitAck(resumedHost, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 5, n: 282 }
+    })).resumed, true, 'the transferred host must remain authoritative after backend restart');
+    assert.equal(rooms[0].is_open, true);
+    assert.equal(rooms[0].state.engine.teams[1].pk, 'offline-first');
+    assert.equal(rooms[0].state.engine.teams[2].pk, 'next-host');
+    assert.equal(rooms[0].state.engine.teams[3].pk, 'after-host');
+    const returningPlayer = await connectSocket(url);
+    clients.push(returningPlayer);
+    const returned = await emitAck(returningPlayer, 'room:join', {
+      kind: 'ipl', code: 't7u8', playerId: 'original-host',
+      rejoinToken: hostToken, name: 'Original Returned'
+    });
+    assert.equal(returned.ok, true);
+    assert.equal(returned.role, 'guest');
+    const disconnectStarted = Date.now();
+    resumedHost.disconnect();
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 1000));
+    assert.equal(rooms[0].presence.hostPlayerId, 'after-host', 'the host remains during the five-second reconnect grace');
+    await waitForCondition(() => rooms[0].presence.hostPlayerId === 'original-host', 8000);
+    assert.ok(Date.now() - disconnectStarted >= 4500, 'disconnected host transfer must wait for the grace period');
+    assert.equal(rooms[0].host_id, createHash('sha256').update(hostToken).digest('hex'));
+    assert.equal(rooms[0].is_open, true);
+  } catch (error) {
+    error.message += `\nBackend output:\n${childOutput}`;
+    throw error;
+  } finally {
+    clients.forEach(socket => socket.disconnect());
+    if (child.exitCode == null) child.kill('SIGTERM');
+    await new Promise(resolveExit => {
+      if (child.exitCode != null) return resolveExit();
+      child.once('exit', resolveExit);
+      setTimeout(resolveExit, 3000);
+    });
+    await new Promise(resolveClose => supabaseStub.close(resolveClose));
+  }
+});
+
+test('Socket.IO adapter follows host transfer and restores the transferred host credential', async () => {
+  const { rooms, server: supabaseStub } = makeSupabaseStub();
+  const [supabasePort, appPort] = await Promise.all([unusedPort(), unusedPort()]);
+  supabaseStub.listen(supabasePort, '127.0.0.1');
+  await once(supabaseStub, 'listening');
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: backendDir,
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(appPort),
+      FRONTEND_ORIGINS: 'https://cricket-verse.example',
+      SUPABASE_URL: `http://127.0.0.1:${supabasePort}`,
+      SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let childOutput = '';
+  child.stdout.on('data', chunk => { childOutput += chunk.toString(); });
+  child.stderr.on('data', chunk => { childOutput += chunk.toString(); });
+  const clients = [];
+
+  try {
+    const url = `http://127.0.0.1:${appPort}`;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (child.exitCode != null) throw new Error(`Backend exited early:\n${childOutput}`);
+      try {
+        if ((await fetch(`${url}/health`)).ok) break;
+      } catch {}
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 100));
+    }
+    const hostToken = randomBytes(32).toString('hex');
+    const host = await connectSocket(url);
+    clients.push(host);
+    assert.equal((await emitAck(host, 'room:join', {
+      kind: 'ipl', code: 'u8v9', asHost: true, playerId: 'adapter-host',
+      hostToken, name: 'Host'
+    })).ok, true);
+    assert.equal((await emitAck(host, 'room:auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 2, n: 282 }
+    })).ok, true);
+
+    const frontend = createFrontendNet(url);
+    clients.push(frontend.socket);
+    const guest = await frontend.net.join('ipl-u8v9', false, false);
+    const promoted = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Adapter did not receive host promotion')), 5000);
+      guest.on('host:role', event => {
+        if (event.role !== 'host') return;
+        clearTimeout(timer);
+        resolve(event);
+      });
+    });
+    const rawPromotion = waitForSocketEvent(frontend.socket, 'room:host:role');
+    assert.equal(guest.role, 'guest');
+    assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
+    await waitForCondition(() => rooms[0].presence.hostPlayerId === guest.playerId);
+    const rawRoleChange = await rawPromotion;
+    assert.equal(rawRoleChange.role, 'host');
+    const roleChange = await promoted;
+    assert.equal(roleChange.hostPlayerId, guest.playerId);
+    assert.equal(guest.role, 'host');
+    assert.equal(guest.joinInput.asHost, true);
+    assert.equal(rooms[0].host_id, createHash('sha256').update(guest.joinInput.hostToken).digest('hex'));
+    assert.equal((await guest.emit('auction:create', {
+      cfg: { mode: 'real', timer: 30, gap: 3, trade: 0, aiN: 0, maxH: 2, n: 282 }
+    })).resumed, true);
+
+    await guest.leave();
+    const restoredHost = await frontend.net.join('ipl-u8v9', true, false);
+    assert.equal(restoredHost.role, 'host');
+    assert.equal(restoredHost.playerId, guest.playerId);
+    assert.equal(rooms[0].is_open, true);
+  } catch (error) {
+    error.message += `\nBackend output:\n${childOutput}`;
+    throw error;
+  } finally {
+    clients.forEach(socket => socket.disconnect());
+    if (child.exitCode == null) child.kill('SIGTERM');
     await new Promise(resolveExit => {
       if (child.exitCode != null) return resolveExit();
       child.once('exit', resolveExit);

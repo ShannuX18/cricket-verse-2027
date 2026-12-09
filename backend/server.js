@@ -11,6 +11,7 @@ import {
   createAuction,
   persistableAuction,
   renameAuctionPlayer,
+  transferAuctionHost,
   releaseAuctionPlayer,
   restoreAuction,
   tickAuction
@@ -275,7 +276,7 @@ function publishPublicRooms(target = io) {
   return queuePublicRoomSnapshot(target);
 }
 
-async function saveParticipantPresence(room, member, online, now = Date.now()) {
+async function saveParticipantPresence(room, member, online, now = Date.now(), extraPresence = {}) {
   const roster = rosterFor(room);
   const previous = roster.get(member.id);
   const timestamp = new Date(now).toISOString();
@@ -287,7 +288,7 @@ async function saveParticipantPresence(room, member, online, now = Date.now()) {
     left: member.left === true,
     lastSeenAt: timestamp,
     disconnectedAt: online ? null : previous?.disconnectedAt || timestamp,
-    ...(member.role !== 'host' && (member.credentialHash || previous?.credentialHash)
+    ...((member.credentialHash || previous?.credentialHash)
       ? { credentialHash: member.credentialHash || previous.credentialHash } : {}),
     ...(Number.isInteger(member.franchise) ? { franchise: member.franchise }
       : Number.isInteger(previous?.franchise) ? { franchise: previous.franchise } : {})
@@ -295,7 +296,9 @@ async function saveParticipantPresence(room, member, online, now = Date.now()) {
   roster.set(member.id, participant);
   const presence = {
     ...(room.presence || {}),
+    ...extraPresence,
     ...(member.role === 'host' ? { hostPlayerId: member.id } : {}),
+    ...(member.role === 'host' && online ? { hostTransferPending: false } : {}),
     players: [...roster.values()]
   };
   const update = {
@@ -452,7 +455,18 @@ io.on('connection', socket => {
         const legacyCandidates = [...roster.values()]
           .filter(player => player.role === 'guest' && !player.credentialHash)
           .map(player => ({ ...describe(player), legacy: true }));
-        return { candidates: matches, legacyCandidates };
+        const occupied = new Set([...(members.get(code)?.values() || [])]
+          .filter(member => member.connected !== false)
+          .map(member => member.id));
+        const reserving = new Set([...(members.get(code)?.values() || [])]
+          .map(member => member.id));
+        const availableCandidates = [...roster.values()]
+          .filter(player => player.role === 'guest'
+            && !occupied.has(player.id)
+            && !reserving.has(player.id)
+            && auctionTeamIndex(context?.state || room.state?.engine, player.id) >= 0)
+          .map(player => ({ ...describe(player), available: true }));
+        return { candidates: matches, legacyCandidates: [], availableCandidates };
       });
       ack?.({ ok: true, ...candidates });
     } catch (err) {
@@ -588,6 +602,8 @@ io.on('connection', socket => {
       const kind = input.kind === 'trn' ? 'trn' : 'ipl';
       const code = cleanCode(input.code);
       let playerId = String(input.playerId || '').slice(0, 80);
+      const recoveryPlayerId = typeof input.recoveryPlayerId === 'string'
+        ? input.recoveryPlayerId.slice(0, 80) : '';
       const name = safeName(input.name);
       const asHost = !!input.asHost;
       const rejoinToken = asHost ? null
@@ -637,26 +653,42 @@ io.on('connection', socket => {
         if (kind === 'ipl' && currentRoom.state && !context) context = await restoreRoomAuction(currentRoom);
         const roster = rosterFor(currentRoom);
         if (!asHost) {
-          const recovered = [...roster.values()].find(player => player.role === 'guest'
-            && hashesMatch(player.credentialHash, credentialHash));
-          if (recovered) {
-            playerId = recovered.id;
-          } else {
-            const knownIdentity = roster.has(playerId)
-              || auctionTeamIndex(context?.state || currentRoom.state?.engine, playerId) >= 0;
-            if (knownIdentity) {
+          if (recoveryPlayerId) {
+            const recoveryPlayer = roster.get(recoveryPlayerId);
+            const teamIndex = auctionTeamIndex(context?.state || currentRoom.state?.engine, recoveryPlayerId);
+            const activelyOwned = [...(members.get(code)?.values() || [])]
+              .some(member => member.id === recoveryPlayerId && member.connected !== false);
+            if (!recoveryPlayer || recoveryPlayer.role !== 'guest' || teamIndex < 0 || activelyOwned) {
               joinFailure = {
-                code: 'identity_conflict',
-                message: 'This participant is already assigned. Verify the saved recovery credential to continue.'
+                code: 'franchise_unavailable',
+                message: 'This franchise is no longer available. Choose another franchise.'
               };
               return false;
+            }
+            playerId = recoveryPlayerId;
+          } else {
+            const recovered = [...roster.values()].find(player => player.role === 'guest'
+              && hashesMatch(player.credentialHash, credentialHash));
+            if (recovered) {
+              playerId = recovered.id;
+            } else {
+              const knownIdentity = roster.has(playerId)
+                || auctionTeamIndex(context?.state || currentRoom.state?.engine, playerId) >= 0;
+              if (knownIdentity) {
+                joinFailure = {
+                  code: 'identity_conflict',
+                  message: 'This participant is already assigned. Choose their available franchise or join as a new player.'
+                };
+                return false;
+              }
             }
           }
         }
 
         const member = {
           id: playerId, name, role: asHost ? 'host' : 'guest', hostKey,
-          credentialHash: asHost ? null : credentialHash,
+          credentialHash: asHost ? hostKey : credentialHash,
+          credentialToken: asHost ? String(input.hostToken) : rejoinToken,
           franchise: roster.get(playerId)?.franchise,
           presence: {}, connected: true
         };
@@ -686,11 +718,38 @@ io.on('connection', socket => {
           joinFailure?.message || 'Room is no longer available');
       }
       const context = kind === 'ipl' ? auctions.get(code) : null;
+      let currentMembers = members.get(code);
+      const currentHostId = context?.state?.hpk || room.state?.engine?.hpk
+        || room.state?.client?.hpk || room.state?.hpk || room.presence?.hostPlayerId;
+      if (currentHostId && ![...(currentMembers?.values() || [])]
+        .some(current => current.role === 'host')) {
+        const hostPlayer = rosterFor(room).get(currentHostId);
+        const restoredHost = {
+          id: currentHostId, name: safeName(hostPlayer?.name || room.host_name),
+          role: 'host', hostKey: room.host_id, credentialHash: hostPlayer?.credentialHash || room.host_id,
+          credentialToken: null, franchise: hostPlayer?.franchise, connected: false
+        };
+        if (!currentMembers) {
+          currentMembers = new Map();
+          members.set(code, currentMembers);
+        }
+        currentMembers.set(`offline-${currentHostId}`, restoredHost);
+      }
+      const connectedHost = [...(currentMembers?.values() || [])]
+        .some(current => current.role === 'host' && current.connected !== false);
+      if (!connectedHost && room.presence?.hostTransferPending === true) {
+        const offlineHost = [...(currentMembers?.entries() || [])]
+          .find(([, current]) => current.role === 'host' && current.connected === false);
+        if (offlineHost && !disconnectTimers.has(offlineHost[0])) {
+          await transferHost(code, offlineHost[1], null, 'host_unavailable');
+        }
+      }
+      const joinedMember = [...(members.get(code)?.values() || [])].find(current => current.id === playerId);
       const savedState = context ? publicAuctionState(context) : room.state || null;
       const hostPlayerId = context?.state?.hpk || savedState?.hpk || room.state?.engine?.hpk
         || room.state?.client?.hpk || room.state?.hpk || room.presence?.hostPlayerId || null;
       ack?.({
-        ok: true, code, kind, role: asHost ? 'host' : 'guest', playerId,
+        ok: true, code, kind, role: joinedMember?.role || (asHost ? 'host' : 'guest'), playerId,
         ...(rejoinToken ? { rejoinToken } : {}),
         state: savedState, hostPlayerId, peers: peerList(code)
       });
@@ -867,8 +926,8 @@ async function disconnectSocket(socket) {
   const timer = setTimeout(() => {
     disconnectTimers.delete(socket.id);
     if (member.role === 'host') {
-      closeHostRoom(code, member, socket.id, 'host_disconnected')
-        .catch(err => console.error('host disconnect closure', err));
+      transferHost(code, member, socket.id, 'host_disconnected')
+        .catch(err => console.error('host disconnect transfer', err));
     } else {
       removeMember(code, socket.id).catch(err => console.error('disconnect cleanup', err));
     }
@@ -893,7 +952,7 @@ async function leaveSocket(socket) {
   disconnectTimers.delete(socket.id);
   const member = members.get(code)?.get(socket.id);
   if (member?.role === 'host') {
-    await closeHostRoom(code, member, socket.id, 'host_left');
+    await transferHost(code, member, socket.id, 'host_left');
     return;
   }
   await removeMember(code, socket.id, false, true);
@@ -902,9 +961,9 @@ async function leaveSocket(socket) {
   socket.leave(roomKey('trn', code));
 }
 
-async function closeHostRoom(code, member, socketId, reason) {
-  let closed = false;
+async function transferHost(code, member, socketId, reason) {
   let kind = 'ipl';
+  let transferred = false;
   await enqueueRoom(code, async () => {
     const roomMembers = members.get(code);
     if (socketId && roomMembers?.get(socketId) !== member) return;
@@ -913,45 +972,169 @@ async function closeHostRoom(code, member, socketId, reason) {
         && current.id === member.id && current.connected !== false)) return;
 
     const room = await getRoom(code);
-    if (!room || room.host_id !== member.hostKey) {
-      throw new Error('Host credential no longer matches the room');
-    }
+    if (!room || !room.is_open) return;
+    if (room.host_id !== member.hostKey) throw new Error('Host credential no longer matches the room');
     kind = room.room_kind;
-    if (room.is_open) {
-      await saveParticipantPresence(room, member, false);
-      const { data, error } = await db.from('cv_rooms').update({
-        is_open: false, updated_at: new Date().toISOString()
-      }).eq('room_code', code).eq('host_id', member.hostKey).eq('is_open', true)
-        .select('room_code').maybeSingle();
-      if (error) throw error;
-      closed = !!data;
+    const roster = rosterFor(room);
+    const nextEntry = [...roster.values()]
+      .filter(player => player.id !== member.id && player.role === 'guest' && !player.left)
+      .map(player => {
+        const entry = [...(roomMembers || [])].find(([, candidate]) =>
+          candidate.id === player.id && candidate.role === 'guest' && candidate.connected !== false
+          && validRejoinToken(candidate.credentialToken));
+        return entry ? { player, socketId: entry[0], member: entry[1] } : null;
+      })
+      .find(Boolean);
+
+    if (!nextEntry) {
+      if (member.connected !== false) {
+        await saveParticipantPresence(room, member, false, Date.now(), { hostTransferPending: true });
+      } else if (room.presence?.hostTransferPending !== true) {
+        const presence = { ...(room.presence || {}), hostTransferPending: true };
+        const { data, error } = await db.from('cv_rooms').update({
+          presence, updated_at: new Date().toISOString()
+        }).eq('room_code', code).eq('host_id', member.hostKey).select('room_code').maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error('Room disappeared before pending host transfer was saved');
+        room.presence = presence;
+      }
+      member.connected = false;
+      if (socketId) {
+        sockets.delete(socketId);
+        io.sockets.sockets.get(socketId)?.leave(roomKey(kind, code));
+        io.sockets.sockets.get(socketId)?.leave(roomKey('trn', code));
+      }
+      broadcastPeers(code);
+      return;
     }
 
-    if (!room.is_open || closed) auctions.delete(code);
-    if (closed) {
-      for (const [peerSocketId, peer] of roomMembers || []) {
-        if (peerSocketId !== socketId && peer.role === 'guest' && peer.connected !== false) {
-          io.to(peerSocketId).emit('room:closed', { code, reason });
-        }
+    const oldHostId = member.id;
+    const now = new Date().toISOString();
+    const oldHost = {
+      ...member, role: 'guest', hostKey: null, connected: false, left: false,
+      credentialHash: member.credentialHash || member.hostKey
+    };
+    const newHost = {
+      ...nextEntry.member, role: 'host',
+      hostKey: hostKeyHash(nextEntry.member.credentialToken),
+      credentialHash: nextEntry.member.credentialHash || rejoinTokenHash(nextEntry.member.credentialToken),
+      connected: true, left: false
+    };
+    const nextAuction = kind === 'ipl'
+      ? auctions.get(code) || (room.state ? await restoreRoomAuction(room) : null)
+      : null;
+    const oldAuctionHost = nextAuction ? {
+      id: nextAuction.state.hpk, name: nextAuction.state.hn
+    } : null;
+    if (nextAuction && !transferAuctionHost(nextAuction, newHost.id, newHost.name)) {
+      throw new Error('Could not transfer auction authority');
+    }
+
+    roster.set(oldHost.id, {
+      ...roster.get(oldHost.id), id: oldHost.id, name: safeName(oldHost.name),
+      role: 'guest', online: false, left: false, credentialHash: oldHost.credentialHash,
+      lastSeenAt: now, disconnectedAt: now
+    });
+    roster.set(newHost.id, {
+      ...roster.get(newHost.id), id: newHost.id, name: safeName(newHost.name),
+      role: 'host', online: true, left: false, credentialHash: newHost.credentialHash,
+      lastSeenAt: now, disconnectedAt: null
+    });
+    const previousHost = room.presence?.host || {};
+    const humanCount = nextAuction
+      ? nextAuction.state.teams.reduce((total, team) => total + (team.ns?.length || (team.pk ? 1 : 0)), 0)
+      : Math.max(0, Number(previousHost.k) || 0);
+    const presence = {
+      ...(room.presence || {}),
+      hostTransferPending: false,
+      hostPlayerId: newHost.id,
+      host: {
+        ...previousHost, c: code, n: safeName(newHost.name), k: humanCount,
+        ph: nextAuction?.state.phase || previousHost.ph || 'waiting'
+      },
+      players: [...roster.values()]
+    };
+    const update = {
+      host_id: newHost.hostKey,
+      host_name: safeName(newHost.name),
+      last_host_seen_at: now,
+      updated_at: now,
+      presence
+    };
+    if (nextAuction) update.state = persistableAuction(nextAuction);
+    const { data, error } = await db.from('cv_rooms').update(update)
+      .eq('room_code', code).eq('host_id', member.hostKey).eq('is_open', true)
+      .select('room_code').maybeSingle();
+    if (error) {
+      if (nextAuction && oldAuctionHost) {
+        transferAuctionHost(nextAuction, oldAuctionHost.id, oldAuctionHost.name);
       }
+      throw error;
     }
-    if (socketId) {
-      clearTimeout(disconnectTimers.get(socketId));
-      disconnectTimers.delete(socketId);
-      sockets.delete(socketId);
-      roomMembers?.delete(socketId);
-      if (roomMembers?.size === 0) members.delete(code);
+    if (!data) {
+      if (nextAuction && oldAuctionHost) {
+        transferAuctionHost(nextAuction, oldAuctionHost.id, oldAuctionHost.name);
+      }
+      throw new Error('Room ownership changed before host transfer was saved');
     }
+
+    if (roomMembers) {
+      member.role = 'guest';
+      member.hostKey = null;
+      member.connected = false;
+      member.credentialHash = oldHost.credentialHash;
+      nextEntry.member.role = 'host';
+      nextEntry.member.hostKey = newHost.hostKey;
+      nextEntry.member.credentialHash = newHost.credentialHash;
+      roomMembers.delete(socketId || [...roomMembers].find(([, candidate]) => candidate === member)?.[0]);
+      if (socketId) sockets.delete(socketId);
+      if (roomMembers.size === 0) members.delete(code);
+    }
+    room.presence = presence;
+    room.host_id = newHost.hostKey;
+    room.host_name = newHost.name;
+    room.updated_at = now;
+    if (nextAuction) {
+      auctions.set(code, nextAuction);
+      io.to(roomKey('ipl', code)).emit('room:host:changed', {
+        hostPlayerId: newHost.id, hostName: newHost.name, previousHostId: oldHostId
+      });
+      io.to(roomKey('ipl', code)).emit('room:state', {
+        peer: newHost.id, data: persistableAuction(nextAuction).client
+      });
+    } else {
+      io.to(roomKey(kind, code)).emit('room:host:changed', {
+        hostPlayerId: newHost.id, hostName: newHost.name, previousHostId: oldHostId
+      });
+    }
+    io.to(nextEntry.socketId).emit('room:host:role', {
+      role: 'host', hostPlayerId: newHost.id, hostName: newHost.name,
+      hostToken: nextEntry.member.credentialToken
+    });
+    const previousSocket = socketId && io.sockets.sockets.get(socketId);
+    if (previousSocket) {
+      previousSocket.emit('room:host:role', {
+        role: 'guest', hostPlayerId: newHost.id, hostName: newHost.name,
+        rejoinToken: member.credentialToken
+      });
+      previousSocket.leave(roomKey(kind, code));
+      if (kind !== 'trn') previousSocket.leave(roomKey('trn', code));
+    }
+    transferred = true;
   });
 
   if (socketId) {
-    const hostSocket = io.sockets.sockets.get(socketId);
-    hostSocket?.leave(roomKey('ipl', code));
-    hostSocket?.leave(roomKey('trn', code));
+    clearTimeout(disconnectTimers.get(socketId));
+    disconnectTimers.delete(socketId);
+    sockets.delete(socketId);
+    if (!transferred) {
+      const current = members.get(code)?.get(socketId);
+      if (current) current.connected = false;
+    }
   }
   broadcastPeers(code);
-  if (closed) await publishPublicRooms();
-  return closed;
+  await publishPublicRooms();
+  return transferred;
 }
 
 async function removeMember(code, socketId, releasePlayer = false, removeFromRoster = false) {

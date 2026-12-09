@@ -840,6 +840,14 @@ export function renameAuctionPlayer(context, playerId, name) {
   return changed;
 }
 
+export function transferAuctionHost(context, playerId, name) {
+  if (!context || typeof playerId !== 'string' || !playerId) return false;
+  const safePlayerName = String(name || 'Player').slice(0, 16);
+  context.state.hpk = playerId;
+  context.state.hn = safePlayerName;
+  return true;
+}
+
 function actBid(context, team, amount, now) {
   return doBid(context, team, amount, now);
 }

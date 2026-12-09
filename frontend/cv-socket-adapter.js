@@ -231,6 +231,27 @@
       this._chat = p => this._fire('chat', p);
       this._kick = p => this._fire('kick', p);
       this._closed = p => this._fire('closed', p);
+      this._hostChanged = p => {
+        if (p?.hostPlayerId) this.hostPlayerId = p.hostPlayerId;
+        this._fire('host:changed', p);
+      };
+      this._hostRole = p => {
+        if (!p || !['host', 'guest'].includes(p.role)) return;
+        this.role = p.role;
+        if (p.hostPlayerId) this.hostPlayerId = p.hostPlayerId;
+        if (p.role === 'host' && validToken(p.hostToken)) {
+          this.joinInput.asHost = true;
+          this.joinInput.hostToken = p.hostToken;
+          delete this.joinInput.rejoinToken;
+          saveRecoveryCredential(roomKeyFor(this.kind, this.code), this.playerId, p.hostToken);
+        } else if (p.role === 'guest' && validToken(p.rejoinToken)) {
+          this.joinInput.asHost = false;
+          this.joinInput.rejoinToken = p.rejoinToken;
+          sessionStorage.setItem(tokenStorageKey(roomKeyFor(this.kind, this.code)), p.rejoinToken);
+          saveRecoveryCredential(roomKeyFor(this.kind, this.code), this.playerId, p.rejoinToken);
+        }
+        this._fire('host:role', p);
+      };
       this._peers = list => {
         const next = Array.isArray(list) ? list : [];
         const before = new Map(this.roster.map(p => [p.peer, p]));
@@ -260,6 +281,8 @@
       socket.on('room:kick', this._kick);
       socket.on('room:closed', this._closed);
       socket.on('room:peers', this._peers);
+      socket.on('room:host:changed', this._hostChanged);
+      socket.on('room:host:role', this._hostRole);
     }
     on(event, fn) {
       const set = this.handlers.get(event) || new Set();
@@ -273,16 +296,38 @@
     }
     rejoin() {
       return new Promise((resolve, reject) => {
-        socket.emit('room:join', this.joinInput, result => {
+        const finish = result => {
           if (result?.ok) {
             if (result.playerId) {
               this.playerId = result.playerId;
               this.joinInput.playerId = result.playerId;
             }
+            if (result.hostPlayerId) this.hostPlayerId = result.hostPlayerId;
+            if (result.role && result.role !== this.role) {
+              this._hostRole({
+                role: result.role, hostPlayerId: result.hostPlayerId,
+                hostToken: result.role === 'host' ? this.joinInput.hostToken : null,
+                rejoinToken: result.role === 'guest' ? this.joinInput.rejoinToken : null
+              });
+            }
             resolve(result);
+            return;
           }
-          else reject(Object.assign(new Error(result?.error?.message || 'Could not rejoin room'), { code: result?.error?.code || 'failed' }));
-        });
+          const roomKey = roomKeyFor(this.kind, this.code);
+          const recovery = readRecoveryCredentials().find(entry =>
+            entry.roomKey === roomKey && entry.playerId === this.playerId);
+          if (result?.error?.code === 'host_conflict' && this.joinInput.asHost
+            && recovery && validToken(recovery.rejoinToken)) {
+            this.joinInput.asHost = false;
+            this.joinInput.rejoinToken = recovery.rejoinToken;
+            socket.emit('room:join', this.joinInput, finish);
+            return;
+          }
+          reject(Object.assign(new Error(result?.error?.message || 'Could not rejoin room'), {
+            code: result?.error?.code || 'failed'
+          }));
+        };
+        socket.emit('room:join', this.joinInput, finish);
       });
     }
     _fire(event, payload) { (this.handlers.get(event) || []).forEach(fn => { try { fn(payload); } catch (e) { console.error(e); } }); }
@@ -317,6 +362,8 @@
       socket.off('room:state', this._state); socket.off('room:act', this._act);
       socket.off('room:chat', this._chat); socket.off('room:kick', this._kick);
       socket.off('room:closed', this._closed); socket.off('room:peers', this._peers);
+      socket.off('room:host:changed', this._hostChanged);
+      socket.off('room:host:role', this._hostRole);
       this.handlers.clear(); this.peerHandlers.clear();
       return new Promise(resolve => socket.emit('room:leave', {}, () => resolve()));
     }
@@ -377,7 +424,12 @@
         recoveryOptions.set(recoveryKey, { ...candidate, rejoinToken: entry.rejoinToken });
         return { ...candidate, recoveryKey };
       }).filter(Boolean);
-      return [...verified, ...(result.legacyCandidates || [])];
+      const available = (result.availableCandidates || []).map(candidate => {
+        const recoveryKey = `${roomKey}:${++recoverySequence}`;
+        recoveryOptions.set(recoveryKey, { playerId: candidate.playerId, recoveryPlayerId: candidate.playerId });
+        return { ...candidate, recoveryKey };
+      }).filter(candidate => !verified.some(saved => saved.playerId === candidate.playerId));
+      return [...verified, ...available];
     },
     requestLegacyRecovery: async (roomName, id) => {
       await identityReady;
@@ -470,9 +522,14 @@
       const rejoinToken = asHost ? null : recovered?.rejoinToken
         || (!options.newPlayer && validToken(savedToken) ? savedToken : createRejoinToken());
       if (!asHost) sessionStorage.setItem(tokenStorageKey(roomKey), rejoinToken);
+      const savedHostCredential = asHost && readRecoveryCredentials().find(entry =>
+        entry.roomKey === roomKey && entry.playerId === playerId);
+      const activeHostToken = asHost && validToken(savedHostCredential?.rejoinToken)
+        ? savedHostCredential.rejoinToken : hostToken;
       const joinInput = {
-        kind, code, asHost: !!asHost, createIfMissing, playerId, hostToken,
+        kind, code, asHost: !!asHost, createIfMissing, playerId, hostToken: activeHostToken,
         ...(rejoinToken ? { rejoinToken } : {}),
+        ...(recovered?.recoveryPlayerId ? { recoveryPlayerId: recovered.recoveryPlayerId } : {}),
         name: localStorage.getItem('ipl27name') || 'Player'
       };
       await ensureSocketConnected();
@@ -485,9 +542,18 @@
       }
       if (!asHost) {
         const issuedToken = validToken(result.rejoinToken) ? result.rejoinToken : rejoinToken;
-        joinInput.rejoinToken = issuedToken;
-        sessionStorage.setItem(tokenStorageKey(roomKey), issuedToken);
-        saveRecoveryCredential(roomKey, result.playerId || playerId, issuedToken);
+        if (result.role === 'host') {
+          joinInput.asHost = true;
+          joinInput.hostToken = issuedToken;
+          delete joinInput.rejoinToken;
+          saveRecoveryCredential(roomKey, result.playerId || playerId, issuedToken);
+        } else {
+          joinInput.rejoinToken = issuedToken;
+          sessionStorage.setItem(tokenStorageKey(roomKey), issuedToken);
+          saveRecoveryCredential(roomKey, result.playerId || playerId, issuedToken);
+        }
+      } else {
+        saveRecoveryCredential(roomKey, result.playerId || playerId, activeHostToken);
       }
       if (options.recoveryKey) recoveryOptions.delete(options.recoveryKey);
       const channel = new CVSocketChannel(code, kind, result.role, result.hostPlayerId, joinInput, result.state);
