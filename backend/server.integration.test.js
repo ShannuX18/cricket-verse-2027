@@ -731,8 +731,8 @@ test('public room directory filters closed, invalid, completed, and duplicate ro
     const directoryResponse = await fetch(`http://127.0.0.1:${appPort}/api/rooms`);
     assert.equal(directoryResponse.ok, true);
     const directory = await directoryResponse.json();
-    assert.deepEqual(directory.rooms.map(entry => entry.room_code), ['a1b2', 'c3d4'],
-      'open rooms must not expire solely because of inactivity');
+    assert.deepEqual(directory.rooms.map(entry => entry.room_code), [],
+      'persisted open rooms with no real socket connections must be hidden');
     assert.equal(rooms[0].presence.players[0].online, false, 'backend restart should mark old online presence disconnected');
     assert.deepEqual(rooms.find(entry => entry.room_code === 'r4s5').presence.players.map(player => player.id),
       ['recent-player', 'online-player', 'unknown-player'], 'cleanup must retain recent, online, and undated players');
@@ -740,13 +740,10 @@ test('public room directory filters closed, invalid, completed, and duplicate ro
 
     const url = `http://127.0.0.1:${appPort}`;
     observer = connect(url, { transports: ['websocket'], reconnection: false, timeout: 5000 });
-    const initialDirectoryUpdate = waitForSocketEvent(observer, 'rooms:update', update =>
-      update.rooms?.some(entry => entry.room_code === 'a1b2'));
     await new Promise((resolve, reject) => {
       observer.once('connect', resolve);
       observer.once('connect_error', reject);
     });
-    assert.ok((await initialDirectoryUpdate).rooms.some(entry => entry.room_code === 'a1b2'));
     const createdRoomUpdate = waitForSocketEvent(observer, 'rooms:update', update =>
       update.rooms?.some(entry => entry.room_code === 'm7n8'));
     host = await connectSocket(url);
@@ -757,6 +754,12 @@ test('public room directory filters closed, invalid, completed, and duplicate ro
     assert.equal(created.ok, true);
     const roomUpdate = await createdRoomUpdate;
     assert.equal(roomUpdate.rooms.filter(entry => entry.room_code === 'm7n8').length, 1);
+    const removedRoomUpdate = waitForSocketEvent(observer, 'rooms:update', update =>
+      !update.rooms?.some(entry => entry.room_code === 'm7n8'));
+    assert.equal((await emitAck(host, 'room:leave', {})).ok, true);
+    await removedRoomUpdate;
+    assert.equal(rooms.find(entry => entry.room_code === 'm7n8')?.is_open, true,
+      'leaving Public Rooms must hide the room without deleting its database record');
 
     const completedHostToken = randomBytes(32).toString('hex');
     const completedHost = await connectSocket(url);
@@ -957,7 +960,8 @@ test('host leave and disconnect transfer leadership without closing active rooms
     const restartedResponse = await fetch(`${url}/api/rooms`, { cache: 'no-store' });
     assert.equal(restartedResponse.headers.get('cache-control'), 'no-store');
     const restartedDirectory = await restartedResponse.json();
-    assert.equal(restartedDirectory.rooms.filter(room => ['p2q3', 'r5s6'].includes(room.room_code)).length, 2);
+    assert.equal(restartedDirectory.rooms.filter(room => ['p2q3', 'r5s6'].includes(room.room_code)).length, 0,
+      'backend restart must not show rooms until real socket connections rejoin');
     assert.ok(restartedDirectory.revision.epoch > refreshedDirectory.revision.epoch,
       'backend restart should create a newer directory epoch');
     const verifier = await connectSocket(url);
@@ -1054,17 +1058,26 @@ test('a returning guest securely reclaims their franchise and renamed auction id
     assert.equal(availableAfterLeave.availableCandidates.some(candidate =>
       candidate.playerId === originalPlayerId && candidate.franchiseIndex === 1), true,
     'an owned offline franchise must be offered for direct rejoining');
-    const directReturn = await connectSocket(url);
-    clients.push(directReturn);
-    const directRejoined = await emitAck(directReturn, 'room:join', {
-      kind: 'ipl', code: 'r3t4', playerId: 'new-direct-tab', recoveryPlayerId: originalPlayerId,
-      rejoinToken, name: 'Arjun'
-    });
-    assert.equal(directRejoined.ok, true);
-    assert.equal(directRejoined.playerId, originalPlayerId);
-    assert.equal(directRejoined.state.teams[1].pk, originalPlayerId);
-    assert.equal(directRejoined.state.teams[1].ns[0].n, 'Arjun');
-    assert.equal((await emitAck(directReturn, 'room:leave', {})).ok, true);
+    const franchiseUpdate = waitForSocketEvent(host, 'room:franchise:update', update =>
+      update.availableCandidates?.some(candidate => candidate.playerId === originalPlayerId) === false);
+    const simultaneousDirectReturns = await Promise.all([connectSocket(url), connectSocket(url)]);
+    clients.push(...simultaneousDirectReturns);
+    const simultaneousReclaims = await Promise.all(simultaneousDirectReturns.map(directReturn =>
+      emitAck(directReturn, 'room:join', {
+        kind: 'ipl', code: 'r3t4', playerId: 'new-direct-tab',
+        recoveryPlayerId: originalPlayerId, rejoinToken, name: 'Arjun'
+      })));
+    const successfulReclaims = simultaneousReclaims.filter(result => result.ok);
+    assert.equal(successfulReclaims.length, 1,
+      'simultaneous selection must allow exactly one franchise owner');
+    assert.equal(simultaneousReclaims.filter(result => result.ok).every(result =>
+      result.playerId === originalPlayerId), true);
+    const ownedUpdate = await franchiseUpdate;
+    assert.equal(ownedUpdate.availableCandidates.some(candidate =>
+      candidate.playerId === originalPlayerId), false,
+    'Socket.IO must immediately remove a reclaimed franchise');
+    const winningSocket = simultaneousDirectReturns[simultaneousReclaims.findIndex(result => result.ok)];
+    assert.equal((await emitAck(winningSocket, 'room:leave', {})).ok, true);
     guest.disconnect();
     host.disconnect();
     const stoppedChild = child;

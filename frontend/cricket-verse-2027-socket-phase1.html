@@ -4053,7 +4053,7 @@ function cvRecoveryCredential(){
 function cvReturningChoice(candidates){
   const modal=document.getElementById('cvCont');
   if(!modal)return Promise.resolve('new');
-  const rows=candidates.map(candidate=>{
+  const renderRows=choices=>choices.map(candidate=>{
     const team=candidate.franchiseIndex;
     const teamIndex=candidate.teamIndex;
     const validTeam=Number.isInteger(team)&&team>=0&&team<TEAMS.length;
@@ -4074,8 +4074,13 @@ function cvReturningChoice(candidates){
     const legacyNote=legacy?'<small>This older player has no recovery code yet. The host must verify and approve you.</small>':'';
     return `<div class="cc-team" style="--c1:${validTeam?TEAMS[team][2]:'#7383a8'};--c2:${validTeam?TEAMS[team][3]:'#263047'}"><span class="cc-logo cx">${logo}</span><span class="cc-tx"><b>${esc(title)}</b><small>Welcome back, ${esc(G.name||candidate.name||'Player')} · saved as ${esc(candidate.name||'Player')}</small>${details}${presence}${legacyNote}</span>${action}</div>`;
   }).join('');
+  let unsubscribe=null;
   return new Promise(resolve=>{
-    const finish=choice=>{modal.removeEventListener('click',onClick);modal.classList.add('hide');modal.innerHTML='';resolve(choice);};
+    const finish=choice=>{
+      modal.removeEventListener('click',onClick);
+      if(unsubscribe)unsubscribe();
+      modal.classList.add('hide');modal.innerHTML='';resolve(choice);
+    };
     const onClick=event=>{
       if(event.target===modal){finish(null);return;}
       const recovery=event.target.closest('[data-cvrecovery]');
@@ -4085,7 +4090,13 @@ function cvReturningChoice(candidates){
       if(event.target.closest('[data-cvnew]'))finish('new');
       else if(event.target.closest('[data-cvcancel]'))finish(null);
     };
-    modal.innerHTML=`<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>SECURE RECOVERY</span></div><h2>Welcome Back!</h2><p class="cc-sub">Your previous franchise is waiting. Continue your auction.</p><div class="cc-list">${rows}</div><div class="cc-foot"><button type="button" class="ghost" data-cvcancel>Cancel</button><button type="button" class="primary" data-cvnew>Join as a new player</button></div></div>`;
+    modal.innerHTML=`<div class="cc-card"><div class="cc-glow"></div><div class="cc-top"><span class="cc-live"><i></i>FRANCHISE SELECT</span></div><h2>Choose Your Franchise</h2><p class="cc-sub">Your previous franchise is waiting. Continue your auction.</p><div class="cc-list">${renderRows(candidates)}</div><div class="cc-foot"><button type="button" class="ghost" data-cvcancel>Cancel</button><button type="button" class="primary" data-cvnew>Join as a new player</button></div></div>`;
+    if(R&&typeof R.onFranchiseAvailability==='function'){
+      unsubscribe=R.onFranchiseAvailability(choices=>{
+        const list=modal.querySelector('.cc-list');
+        if(list)list.innerHTML=renderRows(choices);
+      });
+    }
     modal.addEventListener('click',onClick);
     modal.classList.remove('hide');
   });
@@ -4223,6 +4234,7 @@ function renderRooms(peers){
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
   const roomDirectoryHandlers = new Set();
+  const franchiseAvailabilityHandlers = new Set();
   const legacyRecoveryHandlers = new Set();
   const legacyRecoveryWaiters = new Map();
   const earlyLegacyRecoveryResults = new Map();
@@ -4271,6 +4283,11 @@ function renderRooms(peers){
   socket.on('connect_error', () => notifyConnection());
   socket.on('rooms:update', update => {
     acceptRoomSnapshot(update?.rooms, update?.revision);
+  });
+  socket.on('room:franchise:update', update => {
+    franchiseAvailabilityHandlers.forEach(fn => {
+      try { fn(update?.availableCandidates || []); } catch (error) { console.error(error); }
+    });
   });
   socket.on('room:legacy:approval:request', request => {
     legacyRecoveryHandlers.forEach(fn => {
@@ -4514,6 +4531,10 @@ function renderRooms(peers){
         });
       }
       return () => roomDirectoryHandlers.delete(fn);
+    },
+    onFranchiseAvailability: fn => {
+      franchiseAvailabilityHandlers.add(fn);
+      return () => franchiseAvailabilityHandlers.delete(fn);
     },
     acceptRooms: acceptRoomSnapshot,
     hostCh: () => activeChannel,

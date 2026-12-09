@@ -91,6 +91,7 @@
   const socket = window.io(SERVER_URL, { transports: ['websocket', 'polling'], reconnection: true, reconnectionAttempts: Infinity });
   const connectionHandlers = new Set();
   const roomDirectoryHandlers = new Set();
+  const franchiseAvailabilityHandlers = new Set();
   const legacyRecoveryHandlers = new Set();
   const legacyRecoveryWaiters = new Map();
   const earlyLegacyRecoveryResults = new Map();
@@ -139,6 +140,11 @@
   socket.on('connect_error', () => notifyConnection());
   socket.on('rooms:update', update => {
     acceptRoomSnapshot(update?.rooms, update?.revision);
+  });
+  socket.on('room:franchise:update', update => {
+    franchiseAvailabilityHandlers.forEach(fn => {
+      try { fn(update?.availableCandidates || []); } catch (error) { console.error(error); }
+    });
   });
   socket.on('room:legacy:approval:request', request => {
     legacyRecoveryHandlers.forEach(fn => {
@@ -382,6 +388,10 @@
         });
       }
       return () => roomDirectoryHandlers.delete(fn);
+    },
+    onFranchiseAvailability: fn => {
+      franchiseAvailabilityHandlers.add(fn);
+      return () => franchiseAvailabilityHandlers.delete(fn);
     },
     acceptRooms: acceptRoomSnapshot,
     hostCh: () => activeChannel,

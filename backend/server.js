@@ -219,6 +219,35 @@ async function persistAuction(code, context) {
   if (state.phase === 'done') await publishPublicRooms();
 }
 
+async function broadcastFranchiseAvailability(code) {
+  const room = await getRoom(code);
+  if (!room?.is_open) return;
+  let context = room.room_kind === 'ipl' ? auctions.get(code) : null;
+  if (room.room_kind === 'ipl' && room.state && !context) context = await restoreRoomAuction(room);
+  if (!context) return;
+  const roster = rosterFor(room);
+  const occupied = new Set([...(members.get(code)?.values() || [])].map(member => member.id));
+  const state = publicAuctionState(context);
+  const availableCandidates = [...roster.values()]
+    .filter(player => player.role === 'guest' && !occupied.has(player.id))
+    .map(player => {
+      const teamIndex = auctionTeamIndex(context.state, player.id);
+      if (teamIndex < 0) return null;
+      return {
+        playerId: player.id,
+        name: player.name,
+        online: player.online,
+        teamIndex,
+        franchiseIndex: Number.isInteger(context.state.teams[teamIndex]?.bs)
+          ? context.state.teams[teamIndex].bs : teamIndex,
+        state,
+        available: true
+      };
+    })
+    .filter(Boolean);
+  io.to(roomKey(room.room_kind, code)).emit('room:franchise:update', { availableCandidates });
+}
+
 async function publicRooms(now = Date.now()) {
   const { data, error } = await db.from('cv_rooms')
     .select('room_code,room_kind,host_name,presence,updated_at,is_open,state')
@@ -228,10 +257,13 @@ async function publicRooms(now = Date.now()) {
   if (error) throw error;
   const unique = new Map();
   for (const room of data || []) {
+    const hasConnectedPlayer = [...(members.get(room.room_code)?.values() || [])]
+      .some(member => member.connected !== false);
     const updatedAt = Date.parse(room.updated_at);
     const host = room.presence?.host;
     const phase = room.state?.engine?.phase || room.state?.client?.phase || room.state?.phase || host?.ph;
-    if (!validCode(room.room_code) || !validRoomKinds.has(room.room_kind) || room.is_open !== true
+    if (!hasConnectedPlayer
+      || !validCode(room.room_code) || !validRoomKinds.has(room.room_kind) || room.is_open !== true
       || !Number.isFinite(updatedAt) || updatedAt > now + 5 * 60 * 1000
       || !host || host.c !== room.room_code || typeof host.n !== 'string' || !host.n.trim()
       || phase === 'done' || phase === 'completed') continue;
@@ -456,14 +488,10 @@ io.on('connection', socket => {
           .filter(player => player.role === 'guest' && !player.credentialHash)
           .map(player => ({ ...describe(player), legacy: true }));
         const occupied = new Set([...(members.get(code)?.values() || [])]
-          .filter(member => member.connected !== false)
-          .map(member => member.id));
-        const reserving = new Set([...(members.get(code)?.values() || [])]
           .map(member => member.id));
         const availableCandidates = [...roster.values()]
           .filter(player => player.role === 'guest'
             && !occupied.has(player.id)
-            && !reserving.has(player.id)
             && auctionTeamIndex(context?.state || room.state?.engine, player.id) >= 0)
           .map(player => ({ ...describe(player), available: true }));
         return { candidates: matches, legacyCandidates: [], availableCandidates };
@@ -656,9 +684,14 @@ io.on('connection', socket => {
           if (recoveryPlayerId) {
             const recoveryPlayer = roster.get(recoveryPlayerId);
             const teamIndex = auctionTeamIndex(context?.state || currentRoom.state?.engine, recoveryPlayerId);
-            const activelyOwned = [...(members.get(code)?.values() || [])]
-              .some(member => member.id === recoveryPlayerId && member.connected !== false);
-            if (!recoveryPlayer || recoveryPlayer.role !== 'guest' || teamIndex < 0 || activelyOwned) {
+            const existingMember = [...(members.get(code)?.values() || [])]
+              .find(member => member.id === recoveryPlayerId);
+            const reconnectAllowed = existingMember?.connected === false
+              && existingMember.credentialToken
+              && rejoinToken === existingMember.credentialToken;
+            if (!recoveryPlayer || recoveryPlayer.role !== 'guest' || teamIndex < 0
+              || (existingMember && existingMember.connected !== false)
+              || (existingMember?.connected === false && !reconnectAllowed)) {
               joinFailure = {
                 code: 'franchise_unavailable',
                 message: 'This franchise is no longer available. Choose another franchise.'
@@ -685,11 +718,14 @@ io.on('connection', socket => {
           }
         }
 
+        const reclaimedTeamIndex = recoveryPlayerId && context
+          ? auctionTeamIndex(context.state, recoveryPlayerId) : -1;
         const member = {
           id: playerId, name, role: asHost ? 'host' : 'guest', hostKey,
           credentialHash: asHost ? hostKey : credentialHash,
           credentialToken: asHost ? String(input.hostToken) : rejoinToken,
-          franchise: roster.get(playerId)?.franchise,
+          franchise: reclaimedTeamIndex >= 0
+            ? reclaimedTeamIndex : roster.get(playerId)?.franchise,
           presence: {}, connected: true
         };
         const renamed = !asHost && context
@@ -711,6 +747,9 @@ io.on('connection', socket => {
         roomMembers.set(socket.id, member);
         sockets.set(socket.id, code);
         room = currentRoom;
+        if (kind === 'ipl' && context) {
+          await broadcastFranchiseAvailability(code);
+        }
         return true;
       });
       if (!joined) {
@@ -828,6 +867,7 @@ io.on('connection', socket => {
           const context = restoreAuction(code, persistableAuction(current));
           if (!actAuction(context, data, member.id)) return sendError(ack, 'invalid_action', 'That auction action is not valid now');
           await persistAuction(code, context);
+          await broadcastFranchiseAvailability(code);
           ack?.({ ok: true });
           return;
         }
@@ -940,6 +980,7 @@ async function disconnectSocket(socket) {
     presenceError = err;
   }
   broadcastPeers(code);
+  if (auctions.has(code)) await broadcastFranchiseAvailability(code);
   publishPublicRooms().catch(err => console.error('rooms:update after disconnect', err));
   if (presenceError) throw presenceError;
 }
@@ -1162,6 +1203,7 @@ async function removeMember(code, socketId, releasePlayer = false, removeFromRos
     sockets.delete(socketId);
   });
   broadcastPeers(code);
+  if (auctions.has(code)) await broadcastFranchiseAvailability(code);
   publishPublicRooms().catch(err => console.error('rooms:update after member removal', err));
 }
 
