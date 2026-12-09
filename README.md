@@ -23,7 +23,7 @@ The existing Cricket Verse 2027 interface, themes, animations, player database, 
 
 ## Configure Supabase
 
-1. Run `supabase/schema.sql` in the Supabase SQL editor (rerun it on an existing project to add the atomic franchise-claim function).
+1. For a new Supabase project, run `supabase/schema.sql` in the Supabase SQL editor. For an existing project that already has `public.cv_rooms` but is missing franchise selection, run `supabase/migrations/20261209161200_add_atomic_franchise_claim.sql` instead; it installs the atomic claim function without modifying saved auction rows.
 2. Copy the project URL and the **service-role** key into `backend/.env`. Keep this secret on the backend only; never put it in frontend code or a public hosting variable.
 
 ```env
