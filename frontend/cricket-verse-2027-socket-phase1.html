@@ -1724,7 +1724,7 @@ body::before,body[data-cvteam]::before{display:none!important}
 .intro .iload{display:none!important}
 .itag{animation:rise .5s 2.4s var(--ease) both!important}
 .ienter{animation:rise .5s 2.7s var(--ease) both,enterPulse 2s 3.6s ease-out infinite!important}
-body:has(#intro:not(.out))>*:not(#intro):not(script):not(style){visibility:hidden!important}
+body.cv-intro-on>*:not(#intro):not(script):not(style){visibility:hidden!important}
 
 .ia{position:relative;display:flex;flex-direction:column;align-items:center;gap:.04em;font:800 clamp(62.1px,19.55vw,147.2px)/.95 Sora,Manrope,system-ui,sans-serif;letter-spacing:-.03em;color:#fff;margin-top:-6vh}
 .ia-w,.ia-l{display:flex;flex-direction:column;align-items:center}
@@ -2349,6 +2349,7 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
 
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="jsh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs></svg>
+<script>document.body.classList.add('cv-intro-on')</script>
 <div id="intro" class="intro pre" role="dialog" aria-label="Cricket Verse 2027">
   <div class="ibeams" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="ifield" aria-hidden="true"></div>
@@ -5186,7 +5187,7 @@ function renderArena(S,st,my){
   let out=null;if(newLot){clearTimeout(G.enterT);pc.classList.remove('bidpulse','enter','unsold','freeze');pc.style.transform='';$$('.pghost').forEach(n=>n.remove());
     if(!reduce&&pc.offsetWidth){const lot=$('#lot'),a=pc.getBoundingClientRect(),b=lot.getBoundingClientRect();out=document.createElement('div');out.className='pghost';out.setAttribute('aria-hidden','true');out.innerHTML='<b><b class="cvm" aria-label="Cricket Verse 2027"><b class="cmw"><b class="cm cmC">C</b><b class="cm ">R</b><b class="cm "><svg class="cmbat" viewBox="0 0 28 66" aria-hidden="true"><circle cx="14" cy="6" r="5.6" fill="#d8212a"/><path d="M9.6 3.4Q14 7 18.4 3.4M9.6 8.6Q14 5 18.4 8.6" stroke="#fff" stroke-width=".9" fill="none" stroke-dasharray="1.4 1"/><rect x="12" y="15" width="4" height="15" rx="1.6" fill="#1b1b1b"/><path d="M12 19h4M12 22h4M12 25h4" stroke="#ffd21f" stroke-width=".8"/><path d="M12 30h4l9 9v21q0 5-5 5H8q-5 0-5-5V39z" fill="#e0aa62"/><path d="M12 30h2v35H8q-5 0-5-5V39l9-9z" fill="#f3d49a"/></svg></b><b class="cm ">C</b><b class="cm ">K</b><b class="cm ">E</b><b class="cm ">T</b></b> <b class="cmw"><b class="cm cmV">V</b><b class="cm ">E</b><b class="cm ">R</b><b class="cm ">S</b><b class="cm ">E</b></b> <b class="cmw"><b class="cm cmR" style="--fd:0s;--fp:2.4s">2</b><b class="cm cmR" style="--fd:0.4s;--fp:3.1s"><svg class="cmball" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#e0201f"/><circle cx="36" cy="32" r="16" fill="#ff6a5a" opacity=".55"/><path d="M26 14Q56 50 26 86M74 14Q44 50 74 86" stroke="#fff" stroke-width="3.5" fill="none" stroke-dasharray="5 4"/></svg></b><b class="cm cmR" style="--fd:0.2s;--fp:2.7s">2</b><b class="cm cmR" style="--fd:0.6s;--fp:3.5s">7</b></b></b><small>NEXT LOT</small></b>';
       out.style.cssText=`left:${a.left-b.left}px;top:${a.top-b.top}px;width:${a.width}px;height:${a.height}px;--tc:${lot.style.getPropertyValue('--tc')||'#605267'}`;}}
-  const nxPos=new Map([...$$('#next .nc')].map(n=>[n.dataset.p,n.offsetLeft]));
+  const nxPos=newLot&&!reduce?new Map([...$$('#next .nc')].map(n=>[n.dataset.p,n.offsetLeft])):new Map();
   let nxArt=null,nxR=null;
   if(newLot&&!reduce){try{const f=$$('#next .nc').find(n=>n.dataset.p===String(pi))||$('#next .nc'),a=f&&f.querySelector('.art');if(a){const q=a.getBoundingClientRect();if(q.width>10&&q.height>10){nxR=q;nxArt=a.cloneNode(true);}}}catch(e){}}
   renderArena0(S,st,my);
@@ -5746,7 +5747,7 @@ const roleIn=t=>Object.keys(ROLE).find(k=>t.includes(ROLE[k]));
 const card=$('#pcard'),mono=$('#mono');
 if(card&&mono){const fx=document.createElement('div');fx.className='pfx';fx.setAttribute('aria-hidden','true');/* orbit/halo/bat/ball animation around the photo removed */let key='';
   const place=()=>{const s=fx.style;s.left=mono.offsetLeft+'px';s.top=mono.offsetTop+'px';s.width=mono.offsetWidth+'px';s.height=mono.offsetHeight+'px';};
-  const update=()=>{const role=roleIn($('#ptags').textContent)||'ANY',k=$('#lotNo').textContent+'|'+$('#pname').textContent+'|'+role;place();if(k===key)return;key=k;
+  const update=()=>{const role=roleIn($('#ptags').textContent)||'ANY',k=$('#lotNo').textContent+'|'+$('#pname').textContent+'|'+role;if(k===key)return;key=k;place();
     fx.dataset.fx=role;fx.innerHTML='<i class="halo"></i><i class="orbit"><i></i><i></i></i><i class="boom"></i>'+ART[role];};
   const mo=new MutationObserver(update);['#ptags','#pname','#lotNo'].forEach(s=>mo.observe($(s),{childList:true,characterData:true,subtree:true}));
   if(window.ResizeObserver)new ResizeObserver(place).observe(mono);}
@@ -6782,13 +6783,13 @@ const SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 let flashBoost=0;
 if(!reduce){
   const cv=document.createElement('canvas');cv.id='stadiumFx';cv.setAttribute('aria-hidden','true');document.body.prepend(cv);
-  const cx=cv.getContext('2d');let W=0,H=0,dpr=1,parts=[],flashes=[],last=0,run=true;
+  const cx=cv.getContext('2d');let W=0,H=0,dpr=1,parts=[],flashes=[],last=0,run=true,halfFrame=false;
   const size=()=>{dpr=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr|0;cv.height=H*dpr|0;cx.setTransform(dpr,0,0,dpr,0,0);
     const n=lowPower?18:Math.min(70,Math.round(W*H/26000));parts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:.6+Math.random()*1.8,v:.08+Math.random()*.35,a:Math.random()*6.28,c:Math.random()<.18?'255,200,87':Math.random()<.5?'76,195,255':'255,255,255'}));};
   size();addEventListener('resize',size,{passive:true});
   document.addEventListener('visibilitychange',()=>{run=!document.hidden;if(run)requestAnimationFrame(loop);});
   function lamp(x,y,col,t,ph){const k=.75+.25*Math.sin(t/1400+ph),g=cx.createRadialGradient(x,y,0,x,y,Math.max(W,H)*.55);g.addColorStop(0,`rgba(${col},${.16*k})`);g.addColorStop(.35,`rgba(${col},${.05*k})`);g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);}
-  function loop(t){if(!run)return;requestAnimationFrame(loop);const k=last?Math.min(3,Math.max(.25,(t-last)/16.667)):1;last=t;
+  function loop(t){if(!run)return;requestAnimationFrame(loop);if(document.documentElement.classList.contains('cv-smooth')&&(halfFrame=!halfFrame))return;const k=last?Math.min(3,Math.max(.25,(t-last)/16.667)):1;last=t;
     cx.clearRect(0,0,W,H);cx.globalCompositeOperation='lighter';
     lamp(W*.08,-40,'76,195,255',t,0);lamp(W*.92,-40,'255,120,80',t,2);lamp(W*.5,H+120,'40,110,255',t,4);
     for(const p of parts){p.y-=p.v*k*.5;p.a+=.02*k*.5;p.x+=Math.sin(p.a)*.25*k*.5;if(p.y<-10){p.y=H+10;p.x=Math.random()*W;}
@@ -7070,9 +7071,8 @@ const _ra2=renderArena;
 renderArena=function(S,st,my){
   _ra2(S,st,my);
   try{const pi=S.order[S.i],p=PL[pi];if(!p)return;const k=pi+':'+p.role;
-    if(k!==sKey){sKey=k;stage.innerHTML=SC[p.role]||'';}
+    if(k!==sKey){sKey=k;stage.innerHTML=SC[p.role]||'';place();}
     stage.classList.toggle('paused',!((S.phase==='live'||S.phase==='rtm')&&!S.paused));
-    place();
   }catch(e){}
 };
 }
@@ -7238,16 +7238,16 @@ function cvContRender(S){
   if(pc)pc.addEventListener('keydown',e=>{if(e.key==='Enter')e.stopImmediatePropagation();},true);
   if(pc){pc.removeAttribute('role');pc.removeAttribute('tabindex');pc.setAttribute('aria-label','Player card');}
   /* countdown mirror */
-  let lastTxt='';
+  let lastTxt='',lastF=-1,lastUrgent=null;
   setInterval(()=>{if(av.classList.contains('hide'))return;
     const S=G.S;const sc=$('#secs'),pr=$('#prog'),n=$('#cvClockN'),p=$('#cvClockP'),bar=$('#cvClockBar'),ck=$('#cvClock');if(!n||!sc)return;
     const m=String(sc.textContent||'').match(/(\d+)\s*s/),live=S&&S.phase==='live';
     const v=m&&live?m[1]:(S&&S.phase==='sold'?'✓':S&&S.phase==='rtm'?'RTM':'–');
     if(v!==lastTxt){lastTxt=v;n.textContent=v;}
-    let f=1;try{const off=parseFloat(getComputedStyle(pr).strokeDashoffset)||0;f=Math.max(0,Math.min(1,1-off/339.3));}catch(e){}
+    let f=1;try{const off=parseFloat(pr.style.strokeDashoffset||getComputedStyle(pr).strokeDashoffset)||0;f=Math.max(0,Math.min(1,1-off/339.3));}catch(e){}
     if(!live)f=S&&S.phase==='sold'?0:1;
-    p.style.strokeDashoffset=String(119.4*(1-f));bar.style.transform=`scaleX(${f})`;
-    const urgent=live&&m&&+m[1]<=3;ck.classList.toggle('urgent',!!urgent);bar.parentElement.classList.toggle('urgent',!!urgent);
+    if(f!==lastF){lastF=f;p.style.strokeDashoffset=String(119.4*(1-f));bar.style.transform=`scaleX(${f})`;}
+    const urgent=!!(live&&m&&+m[1]<=3);if(urgent!==lastUrgent){lastUrgent=urgent;ck.classList.toggle('urgent',urgent);bar.parentElement.classList.toggle('urgent',urgent);}
     const cl=$('#cvConLot'),ln=$('#lotNo');if(cl&&ln&&cl.textContent!==ln.textContent)cl.textContent=ln.textContent;
   },180);
 }catch(e){console.error('cvpro arena',e);}})();
@@ -7693,7 +7693,7 @@ document.addEventListener('visibilitychange',()=>anims.forEach(a=>document.hidde
 </script>
 
 
-<style id="cv-drawerfix">main#game:has(.arena>.open){transform:none!important;animation:none!important;filter:none!important}</style>
+<style id="cv-drawerfix">main#game.cv-drawer-open{transform:none!important;animation:none!important;filter:none!important}</style>
 <style id="cvswcss">#cvsw{position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;align-items:center;gap:8px;padding:6px 8px;background:#000d;border:1px solid #ffffff44;font:700 17.5px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff}
 #cvsw select{font:700 18.75px system-ui,sans-serif;background:#111;color:#fff;border:1px solid #ffffff55;padding:6px 8px;min-height:0;width:auto;border-radius:0;box-shadow:none;letter-spacing:.04em}</style>
 <script>(function(){document.querySelectorAll("style[data-skin]").forEach(function(s){s.media=s.dataset.skin==="glass"?"all":"not all"});
@@ -8291,15 +8291,16 @@ if(pcd)new MutationObserver(()=>{
 <style id="cv-bgl-css">
 body{isolation:isolate}
 #cvWall{visibility:hidden!important}
-#cvbgl{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#cvbgl{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;will-change:transform}
 #cvbgl .c{position:absolute;left:var(--x);top:var(--y);width:var(--sz);height:var(--sz);transform:rotate(var(--rot,0deg));animation:cvbFloat var(--fd,14s) ease-in-out var(--dl,0s) infinite alternate}
 #cvbgl .b,#cvbgl .s{position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:contain;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;-webkit-mask-size:contain;mask-position:center;mask-repeat:no-repeat;mask-size:contain}
 #cvbgl .b{background-image:var(--u);opacity:.12;filter:saturate(.85)}
-#cvbgl .s{-webkit-mask-image:var(--u);mask-image:var(--u);background-image:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%);background-size:260% 100%;background-position:130% 0;background-repeat:no-repeat;opacity:.38;mix-blend-mode:screen;animation:cvbShine var(--sd,7s) ease-in-out var(--sl,0s) infinite}
+#cvbgl .s{-webkit-mask-image:var(--u);mask-image:var(--u);background-image:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%);background-size:260% 100%;background-position:130% 0;background-repeat:no-repeat;opacity:.38;animation:cvbShine var(--sd,7s) ease-in-out var(--sl,0s) infinite}
 @keyframes cvbShine{0%{background-position:130% 0}55%,100%{background-position:-30% 0}}
 @keyframes cvbFloat{from{transform:rotate(var(--rot,0deg)) translateY(-1.2vmin)}to{transform:rotate(var(--rot,0deg)) translateY(1.2vmin)}}
 #cvbgl.team .b{opacity:.13}
 @media(prefers-reduced-motion:reduce){#cvbgl .c,#cvbgl .s{animation:none}}
+html.cv-smooth #cvbgl .c,html.cv-smooth #cvbgl .s{animation:none}
 </style>
 <script id="cv-bgl-js">
 (()=>{
@@ -8775,7 +8776,7 @@ window.CVChat={bind:bind,unbind:unbind,setHost:function(host){if(st.o)st.o.host=
 /* 2) "Enter your name" tab: fixed, never scrolls (inner wall is clipped, page behind is locked) */
 .cvg,.cvg.cvnm{overflow:hidden!important;overscroll-behavior:contain;touch-action:none}
 .cvg.cvnm .cvg-box{touch-action:auto}
-html:has(.cvg.cvnm),html:has(.cvg.cvnm) body{overflow:hidden!important;height:100%}
+html.cv-name-open,html.cv-name-open body{overflow:hidden!important;height:100%}
 </style>
 <style id="cvBidCenter">
 /* Auction room: Hammer down / Custom bid / Bid buttons sit in the middle */
@@ -9997,5 +9998,29 @@ body.cvdug #pickV{padding:0!important;max-width:none!important}
 
 #arenaV.cvpro .dtabs.cvdock button kbd{display:none!important}
 </style>
+<script id="cv-perf-classes">
+/* Performance: replaces three page-wide :has() selectors with classes that track the same conditions. */
+(()=>{const html=document.documentElement,body=document.body;
+  const intro=()=>{const el=document.getElementById('intro');body.classList.toggle('cv-intro-on',!!el&&!el.classList.contains('out'));};
+  const name=()=>html.classList.toggle('cv-name-open',!!document.querySelector('.cvg.cvnm'));
+  const drawer=()=>{const g=document.getElementById('game');if(g)g.classList.toggle('cv-drawer-open',!!g.querySelector('.arena>.open'));};
+  const sync=()=>{intro();name();drawer();};
+  new MutationObserver(sync).observe(body,{childList:true});
+  const el=document.getElementById('intro');if(el)new MutationObserver(intro).observe(el,{attributes:true,attributeFilter:['class']});
+  document.querySelectorAll('#game .arena').forEach(a=>new MutationObserver(drawer).observe(a,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}));
+  sync();})();
+/* Smooth mode: if this device sustains a low frame rate, hold the background logos still (they stay
+   visible). Everything else keeps animating. Remembered on this device for later visits. */
+(()=>{const html=document.documentElement,KEY='cvSmooth';
+  try{if(localStorage.getItem(KEY)==='1'){html.classList.add('cv-smooth');return;}}catch(e){}
+  let frames=0,since=0,slow=0,last=0;const start=performance.now()+4000;
+  const tick=t=>{if(html.classList.contains('cv-smooth'))return;
+    if(document.hidden||t<start||t-last>3000){last=t;frames=0;since=t;requestAnimationFrame(tick);return;}
+    last=t;frames++;
+    if(t-since>=1000){const fps=frames*1000/(t-since);frames=0;since=t;slow=fps<40?slow+1:0;
+      if(slow>=3){html.classList.add('cv-smooth');try{localStorage.setItem(KEY,'1');}catch(e){}return;}}
+    requestAnimationFrame(tick);};
+  requestAnimationFrame(tick);})();
+</script>
 </body>
 </html>
