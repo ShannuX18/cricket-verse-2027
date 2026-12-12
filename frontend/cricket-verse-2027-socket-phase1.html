@@ -5759,7 +5759,7 @@ const RICON={
  WK:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21v-6.5L4.6 11a1.6 1.6 0 0 1 2.6-1.8L9 11V5a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v6V5.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6z"/></svg>'};
 const ricon=r=>`<span class="ricon" aria-hidden="true">${RICON[r]}</span>`;
 const GAVEL='<svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-40 16 16)"><rect x="7" y="5" width="16" height="9" rx="2.5" fill="#fff"/><rect x="5" y="6.5" width="3" height="6" rx="1" fill="#ffd2c7"/><rect x="22" y="6.5" width="3" height="6" rx="1" fill="#ffd2c7"/><rect x="13.5" y="13" width="3" height="15" rx="1.5" fill="#ffe3dc"/></g><rect x="17" y="27" width="13" height="3" rx="1.5" fill="#fff" opacity=".7"/></svg>';
-window.__cv={act:a=>act(a),tOf:tOf,stats:stats,canTake:canTake,ubPrice:ubPrice,ROLE:ROLE,get G(){return G},PL:PL,poolNo:poolNo,poolName:poolName,TEAMS:TEAMS,TI:TI,money:money,esc:esc,GAVEL:GAVEL};
+window.__cv={act:a=>act(a),tOf:tOf,stats:stats,canTake:canTake,ubPrice:ubPrice,ROLE:ROLE,get G(){return G},PL:PL,poolNo:poolNo,poolName:poolName,TEAMS:TEAMS,TI:TI,money:money,esc:esc,GAVEL:GAVEL,get cardFig(){return cardFig},get RICON(){return RICON},get PLANE(){return PLANE},get tcol(){return tcol},get cvFl(){return cvFl},get blind(){return blind},get MYSTERY(){return MYSTERY}};
 const ROLE_SEC=[['BAT','Batters'],['WK','Wicketkeepers'],['AR','All-rounders'],['BOWL','Bowlers']];
 const ownedOf=(S,st,t)=>{const c=retCost(retIdx(S,t));return[...retIdx(S,t).map((q,k)=>({p:q,a:c[k],ret:1})),...st[t].pl.map(([q,a,r])=>({p:q,a,rtm:r}))];};
 const ownedHTML=(list,t)=>ROLE_SEC.map(([r,label])=>{const l=list.filter(x=>PL[x.p].role===r).sort((a,b)=>PL[b.p].r-PL[a.p].r);if(!l.length)return '';return `<div class="orole"><h5>${label} <small>${l.length}</small></h5><div class="sq">${l.map(x=>{const p=PL[x.p];return `<div class="pc2 ${x.ret?'':'buy'}" style="--tc:${TEAMS[t]?TEAMS[t][2]:'#605267'}"><div class="art"><span class="pr">${money(x.a)}</span>${cardFig(p,TEAMS[t]?t:0)}</div><b title="${esc(p.n)}">${esc(p.n)}</b><small>${x.rtm?'RTM, ':''}\u2605 ${p.r}</small></div>`;}).join('')}</div></div>`;}).join('')||'<span class="mute">No players yet.</span>';
@@ -8518,11 +8518,12 @@ function paint(){
   $('#dtUns').dataset.n=list.length;
   if(k===sig)return;sig=k;
   $('#unNote').textContent=list.length+' left';
-  const row=(i,n)=>{const p=C.PL[i],pr=C.ubPrice(i),ok=my>=0&&live&&C.canTake(S,pur,my,p,pr);
-    return `<div class="un-row"><span class="un-n">P${C.poolNo(p)}</span><div class="un-i"><b>${C.esc(p.n)}</b><small>${C.esc(C.ROLE[p.role]||'')}${p.os?' · Overseas':''} · Base ${C.money(p.b0!=null?p.b0:p.b)}</small></div><button class="un-buy" type="button" data-u="${i}"${ok?'':' disabled'}>Buy ${C.money(pr)}</button></div>`;};
+  const card=(i,mode)=>{const p=C.PL[i],tm=C.TI[p.team]??-1,col=tm>=0?C.TEAMS[tm][2]:'#605267',os=!!p.os;
+    let foot;if(mode==='mine')foot=`<span class="un-rt">Rating ${p.r}</span>`;else{const pr=C.ubPrice(i),ok=my>=0&&live&&C.canTake(S,pur,my,p,pr);foot=`<button class="un-buy" type="button" data-u="${i}"${ok?'':' disabled'}>Buy ${C.money(pr)}</button>`;}
+    return `<div class="un-card" style="--tc:${col}"><div class="art"><span class="upk">${mode==='mine'?'★':'P'+C.poolNo(p)}</span><span class="upr" title="${C.ROLE[p.role]}">${C.RICON[p.role]}</span>${os?`<span class="upo" title="Overseas">${C.PLANE}</span>`:''}${C.cardFig(p,tm>=0?tm:1,false)}</div><b title="${C.esc(p.n)}">${C.esc(p.n)}</b><div class="upt"><i>${C.ROLE[p.role]}</i><i class="${os?'os':'in'}">${os?'Overseas':'Indian'}</i></div><small>${C.cvFl(p.c)} · ${mode==='mine'?'Bought '+C.money(C.ubPrice(i)):'Base '+C.money(p.b0!=null?p.b0:p.b)}</small>${foot}</div>`;};
   let h='<p class="un-note">Players nobody bid on. Buy any of them at half (50% off) of their base price. Ratings stay hidden; only the team that buys a player gets to see the rating. Grouped pool by pool, best first.</p>';
-  h+=list.length?list.map((i,n)=>{const pn=C.poolNo(C.PL[i]),hd=n===0||C.poolNo(C.PL[list[n-1]])!==pn?`<h5>Pool ${pn} · ${C.esc(C.poolName(C.PL[i]))}</h5>`:'';return hd+row(i,n+1);}).join(''):'<div class="un-empty">No unsold players right now.</div>';
-  if(mine.length)h+='<h5>Your unsold buys</h5>'+mine.map(i=>{const p=C.PL[i];return `<div class="un-row"><span class="un-n">★</span><div class="un-i"><b>${C.esc(p.n)}</b><small>${C.esc(C.ROLE[p.role]||'')} · Bought ${C.money(C.ubPrice(i))}</small></div><span class="un-rt">Rating ${p.r}</span></div>`;}).join('');
+  h+=list.length?'<div class="un-grid">'+list.map((i,n)=>{const pn=C.poolNo(C.PL[i]),hd=n===0||C.poolNo(C.PL[list[n-1]])!==pn?`<h5>Pool ${pn} · ${C.esc(C.poolName(C.PL[i]))}</h5>`:'';return hd+card(i,'buy');}).join('')+'</div>':'<div class="un-empty">No unsold players right now.</div>';
+  if(mine.length)h+='<h5>Your unsold buys</h5><div class="un-grid">'+mine.map(i=>card(i,'mine')).join('')+'</div>';
   $('#unBody').innerHTML=h;
 }
 $('#unBody').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b||b.disabled)return;b.disabled=true;try{window.__cv.act({a:'buyu',p:+b.dataset.u});}catch(x){}});
@@ -10242,6 +10243,90 @@ body.cvdug #pickV{padding:0!important;max-width:none!important}
 .cvg.cvnm .cvg-box::before{will-change:transform}
 /* page behind the opaque name screen is not painted */
 html.cv-name-solid body>*:not(.cvg):not(script):not(style){visibility:hidden!important}
+</style>
+<style id="cv-upcoming-css">
+#upM{position:fixed;inset:0;z-index:2147482700;display:none;background:#000c;padding:max(10px,env(safe-area-inset-top)) 10px 10px}
+#upM.open{display:block}
+#upM .upbox{position:relative;height:100%;max-width:1280px;margin:0 auto;display:flex;flex-direction:column;border-radius:20px;background:#131014;border:1px solid #ffffff22;box-shadow:0 20px 60px #000c;overflow:hidden}
+#upM .uphd{flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 64px 12px 20px;border-bottom:1px solid #ffffff1c}
+#upM .uphd h3{margin:0;font:800 26px Sora,system-ui,sans-serif}
+#upM .uphd small{font-size:19px;color:var(--ink3,#a5a39f)}
+#upM .upx{position:absolute;top:12px;right:14px;min-height:0!important;width:40px;height:40px;padding:0!important;border-radius:50%!important;font-size:30px;line-height:1;background:var(--surface3,#423a46)!important}
+#upM .upbody{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 18px 24px;-webkit-overflow-scrolling:touch}
+#upM .upgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px 14px}
+#upM h5{grid-column:1/-1;margin:10px 0 0;font-size:20px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold,#ffc857)}
+#upM .upc{display:grid;gap:6px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 300px}
+#upM .upc .art{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--tc);background-image:radial-gradient(90% 60% at 50% 105%,rgba(255,255,255,.22),transparent 70%),linear-gradient(180deg,rgba(18,15,19,.55),rgba(18,15,19,.25));border:1px solid color-mix(in srgb,var(--tc) 55%,#fff);box-shadow:0 8px 20px -10px var(--tc)}
+#upM .upc .art>svg,#upM .upc .art>div,#upM .upc .art>img{max-width:100%}
+#upM .upc.first .art{box-shadow:0 0 0 2px var(--gold,#ffc857),0 0 22px #ffc85799}
+#upM .upk{position:absolute;left:8px;top:8px;z-index:3;padding:3px 9px;border-radius:99px;background:#120f13d9;font:800 16px Sora,sans-serif;color:#fff}
+#upM .upc.first .upk{background:var(--gold,#ffc857);color:#1a1000}
+#upM .upr{position:absolute;left:8px;bottom:8px;z-index:3;width:30px;height:30px;border-radius:50%;background:#120f13d9;display:grid;place-items:center}
+#upM .upo{position:absolute;right:8px;top:8px;z-index:3;width:32px;height:32px;border-radius:50%;background:#120f13d9;display:grid;place-items:center}
+#upM .upo svg{width:18px;height:18px}
+#upM .upc b{font:800 21px/1.2 Sora,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#upM .upc small{font-size:17.5px;line-height:1.3;color:var(--ink3,#a5a39f)}
+#upM .upt{display:flex;gap:6px;flex-wrap:wrap}
+#upM .upt i{font-style:normal;font:800 16px Sora,sans-serif;padding:2px 9px;border-radius:99px;background:#ffffff1a;color:#fff}
+#upM .upt i.os{background:#2a6df4;color:#fff}
+#upM .upt i.in{background:#1f8a4c;color:#fff}
+#upM .upempty{text-align:center;color:var(--ink3,#a5a39f);font-size:22px;padding:40px 10px}
+#arenaV.cvpro .dtabs.cvdock #dtUp{order:5!important;grid-column:1/-1;background:linear-gradient(160deg,#4aa3ff33,#ffffff0a)!important}
+@media(max-width:560px){#upM{padding:0}#upM .upbox{border-radius:0}#upM .upgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}#upM .uphd h3{font-size:22px}}
+</style>
+<script id="cv-upcoming-js">
+(()=>{
+const $=s=>document.querySelector(s);
+const dt=document.querySelector('#arenaV .dtabs');if(!dt)return;
+const btn=document.createElement('button');btn.type='button';btn.id='dtUp';btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','upM');
+btn.innerHTML='<span class="dk-t">Upcoming players</span><small>Every next lot as a full player card</small>';
+dt.appendChild(btn);
+const M=document.createElement('div');M.id='upM';M.setAttribute('role','dialog');M.setAttribute('aria-label','Upcoming players');
+M.innerHTML='<div class="upbox"><div class="uphd"><h3>Upcoming players</h3><small id="upNote"></small></div><button class="upx" type="button" aria-label="Close">×</button><div class="upbody" id="upBody"></div></div>';
+document.body.appendChild(M);
+let sig='';
+function close(){M.classList.remove('open');btn.setAttribute('aria-expanded','false');}
+function open(){sig='';M.classList.add('open');btn.setAttribute('aria-expanded','true');paint();}
+btn.addEventListener('click',()=>M.classList.contains('open')?close():open());
+M.querySelector('.upx').onclick=close;
+M.addEventListener('click',e=>{if(e.target===M)close();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&M.classList.contains('open'))close();});
+function paint(){
+  if(!M.classList.contains('open'))return;
+  const C=window.__cv;if(!C||!C.G||!C.G.S||!C.G.S.order)return;const S=C.G.S;
+  const bl=C.blind(S),up=S.order.slice(S.i+1);
+  const k=S.i+':'+up.length+':'+(bl?1:0)+':'+up.slice(0,3).join(',');
+  if(k===sig)return;sig=k;
+  $('#upNote').textContent=up.length?up.length+' players still to come':'';
+  if(!up.length){$('#upBody').innerHTML='<div class="upempty">This is the last lot.</div>';return;}
+  let h='<div class="upgrid">',prev=null;
+  up.forEach((q,n)=>{
+    const P=C.PL[q],tm=C.TI[P.team]??-1,col=tm>=0?C.TEAMS[tm][2]:'#605267',pn=C.poolNo(P);
+    if(!bl&&pn!==prev){h+=`<h5>Pool ${pn} · ${C.esc(C.poolName(P))}</h5>`;prev=pn;}
+    const nm=bl?C.MYSTERY:C.esc(P.n),os=!!P.os;
+    h+=`<div class="upc${n===0?' first':''}" style="--tc:${col}"><div class="art"><span class="upk">${n===0?'NEXT':'#'+(S.i+2+n)}</span><span class="upr" title="${C.ROLE[P.role]}">${C.RICON[P.role]}</span>${os?`<span class="upo" title="Overseas">${C.PLANE}</span>`:''}${C.cardFig(P,tm>=0?tm:1,bl)}</div><b title="${nm}">${nm}</b><div class="upt"><i>${C.ROLE[P.role]}</i><i class="${os?'os':'in'}">${os?'Overseas':'Indian'}</i></div><small>${bl?'Base '+C.money(P.b):C.cvFl(P.c)+' · Base '+C.money(P.b)}</small></div>`;
+  });
+  $('#upBody').innerHTML=h+'</div>';
+}
+setInterval(()=>{try{paint();}catch(e){}},400);
+})();
+</script>
+<style id="cv-unsold-cards">
+.arena>#unsP{width:min(780px,96vw)!important}
+#unsP .un-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px 12px}
+#unsP .un-grid h5{grid-column:1/-1;margin:8px 0 0}
+#unsP .un-card{display:grid;gap:6px;min-width:0;align-content:start}
+#unsP .un-card .art{position:relative;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:var(--tc);background-image:radial-gradient(90% 60% at 50% 105%,rgba(255,255,255,.22),transparent 70%),linear-gradient(180deg,rgba(18,15,19,.55),rgba(18,15,19,.25));border:1px solid color-mix(in srgb,var(--tc) 55%,#fff);box-shadow:0 8px 20px -10px var(--tc)}
+#unsP .upk{position:absolute;left:8px;top:8px;z-index:3;padding:3px 9px;border-radius:99px;background:#120f13d9;font:800 16px Sora,sans-serif;color:#fff}
+#unsP .upr{position:absolute;left:8px;bottom:8px;z-index:3;width:30px;height:30px;border-radius:50%;background:#120f13d9;display:grid;place-items:center}
+#unsP .upo{position:absolute;right:8px;top:8px;z-index:3;width:32px;height:32px;border-radius:50%;background:#120f13d9;display:grid;place-items:center}
+#unsP .upo svg{width:18px;height:18px}
+#unsP .un-card>b{font:800 21px/1.2 Sora,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#unsP .un-card>small{font-size:17.5px;line-height:1.3;color:var(--ink3,#a5a39f)}
+#unsP .upt{display:flex;gap:6px;flex-wrap:wrap}
+#unsP .upt i{font-style:normal;font:800 16px Sora,sans-serif;padding:2px 9px;border-radius:99px;background:#ffffff1a;color:#fff}
+#unsP .upt i.os{background:#2a6df4}#unsP .upt i.in{background:#1f8a4c}
+#unsP .un-card .un-buy{width:100%}
 </style>
 </body>
 </html>
