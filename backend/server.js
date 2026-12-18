@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import express from 'express';
@@ -267,7 +268,7 @@ async function persistAuction(code, context, claim = null, { broadcast = true } 
   persistedSignatures.set(code, { signature: auctionSignature(context), savedAt: Date.now() });
   if (broadcast) {
     io.to(roomKey('ipl', code)).emit('room:state', {
-      peer: context.state.hpk,
+      peer: state.hpk,
       data: snapshot.client
     });
   }
@@ -1349,26 +1350,43 @@ setInterval(() => {
   }
 }, 200);
 
-async function startServer() {
+// Start listening immediately so Render's health check does not wait for Supabase initialization.
+async function initializeDatabaseState() {
   try {
     await cleanupClosedRoomPresence();
   } catch (err) {
     console.error('Could not clean expired offline room presence', err);
   }
+
   try {
     await restoreRoomPresence();
   } catch (err) {
     console.error('Could not mark restored room participants offline', err);
   }
+
   setInterval(() => {
-    cleanupClosedRoomPresence().catch(err => console.error('Offline room presence cleanup failed', err));
+    cleanupClosedRoomPresence().catch(err =>
+      console.error('Offline room presence cleanup failed', err)
+    );
   }, 24 * 60 * 60 * 1000).unref();
+
   try {
     await restoreOpenAuctions();
   } catch (err) {
     console.error('Could not restore saved auctions; room joins will attempt recovery from Supabase', err);
   }
-  server.listen(PORT, () => console.log(`Cricket Verse Socket.IO server listening on ${PORT}`));
+
+  console.log('Database initialization completed');
+}
+
+function startServer() {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Cricket Verse Socket.IO server listening on ${PORT}`);
+
+    initializeDatabaseState().catch(err => {
+      console.error('Database initialization failed', err);
+    });
+  });
 }
 
 startServer();
