@@ -1,5 +1,5 @@
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,4 +47,8 @@ if (builtHtml.includes('http://localhost:3001')) {
 
 await mkdir(outputDir, { recursive: true });
 await writeFile(join(outputDir, 'index.html'), builtHtml);
+// Static asset folders referenced by the HTML (player photos, logos, flags, images, sounds).
+for (const dir of ['players', 'logos', 'flags', 'images', 'sounds']) {
+  await cp(join(frontendDir, dir), join(outputDir, dir), { recursive: true });
+}
 console.log('Production frontend built with its Socket.IO endpoint configured.');
