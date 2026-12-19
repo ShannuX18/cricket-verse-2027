@@ -5039,7 +5039,7 @@ async function hostRoom(solo){
   for(let i=0;i<5&&!opened;i++){code=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');G.code=code;
     try{await joinRoom(code,true);opened=true;}catch(e){lastErr=(e&&e.code)||'error';if(!['id-taken','room_exists'].includes(lastErr))break;}}
   if(!opened){toast(lastErr==='timeout'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t open a room ('+lastErr+')');G.isHost=false;return;}
-  try{const result=await NR.emit('auction:create',{cfg});const state=clean(result.state);if(!state)throw new Error('The server returned an invalid auction state');onState(state);showGame();return true;}
+  try{const result=await NR.emit('auction:create',{cfg});const state=clean(result.state);if(!state)throw new Error('The server returned an invalid auction state');showGame(true);try{onState(state);}catch(err){$('#game').classList.add('hide');$('#lobby').classList.remove('hide');['#leaveBtn','#codePill','#online'].forEach(s=>$(s).classList.add('hide'));throw err;}return true;}
   catch(e){toast('Could not start the auction room ('+(e&&e.code||'server-error')+'). Try again.');if(NR){NR.leave().catch(()=>{});NR=null;}G.isHost=false;return false;}}
 async function resumeHostRoom(){
   const name=getName();if(!name)return;const code=String($('#hostResumeCode').value||'').toLowerCase().trim();
@@ -5085,7 +5085,7 @@ function leave(){cvClearActiveRoom();HC.hidePanel();$('#squadsV').classList.add(
   if(H){clearInterval(H.timer);H=null;if(R&&!G.solo)R.presence({host:null}).catch(()=>{});}
   G.S=null;G.roomKind=null;trimSlots();G.isHost=false;$('#ucRecovery').classList.add('hide');$('#game').classList.add('hide');$('#lobby').classList.remove('hide');
   ['#codePill','#online','#startBtn','#openBtn','#pauseBtn','#skipBtn','#endBtn','#leaveBtn'].forEach(s=>$(s).classList.add('hide'));window.scrollTo(0,0);}
-function showGame(){HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';$('#lobby').classList.add('hide');$('#game').classList.remove('hide');['#leaveBtn','#codePill','#online'].forEach(s=>$(s).classList.remove('hide'));$('#ucRecovery').classList.toggle('hide',!(G.roomKind==='ipl'&&!G.isHost&&!G.solo));window.scrollTo(0,0);render();}
+function showGame(noRender){HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';$('#lobby').classList.add('hide');$('#game').classList.remove('hide');['#leaveBtn','#codePill','#online'].forEach(s=>$(s).classList.remove('hide'));$('#ucRecovery').classList.toggle('hide',!(G.roomKind==='ipl'&&!G.isHost&&!G.solo));window.scrollTo(0,0);if(!noRender)render();}
 $('#ucRecovery').addEventListener('click',async()=>{
   $('#ucMenu').classList.add('hide');
   try{await R.copyRecovery('ipl-'+G.code);toast('Recovery code copied. Keep it private; anyone with it can resume this player.');}
@@ -5954,7 +5954,7 @@ $$('[data-step]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.clo
 syncSteps();
 $$('[data-seg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));G.opts[g.dataset.seg]=+b.dataset.v;}));
 $('#soloBtn').addEventListener('click',()=>hostRoom(true));
-$('#hostBtn').addEventListener('click',()=>{const b=$('#hostBtn'),tk=($('#nm').value.trim()&&window.CVChat&&!b.disabled)?CVChat.fly(b):null;hostRoom(false).then(ok=>{if(tk)CVChat.done(tk,!!ok);},()=>{if(tk)CVChat.done(tk,false);});});
+$('#hostBtn').addEventListener('click',()=>{const b=$('#hostBtn'),want=!!($('#nm').value.trim()&&window.CVChat&&!b.disabled),pr=hostRoom(false),tk=want?CVChat.fly(b):null;pr.then(ok=>{if(tk)CVChat.done(tk,!!ok);},()=>{if(tk)CVChat.done(tk,false);});});
 $('#resumeHostBtn').addEventListener('click',()=>resumeHostRoom());
 $('#joinBtn').addEventListener('click',()=>joinCode($('#code').value));
 async function homeJoin(){
@@ -6774,7 +6774,7 @@ function sync(){const o=TO;o.humans=clamp(o.humans,1,10);o.ai=clamp(o.ai,0,10-o.
 $$('[data-tstep]').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;TO[s.dataset.tstep]+=+b.dataset.d;sync();}));
 $$('[data-tseg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));TO[g.dataset.tseg]=g.dataset.tseg==='style'?b.dataset.v:+b.dataset.v;sync();}));
 sync();
-$('#tHostBtn').addEventListener('click',()=>{const b=$('#tHostBtn'),tk=($('#nm').value.trim()&&window.CVChat&&!b.disabled)?CVChat.fly(b):null;create(false).then(ok=>{if(tk)CVChat.done(tk,!!ok);},()=>{if(tk)CVChat.done(tk,false);});});$('#tSoloBtn').addEventListener('click',()=>create(true));
+$('#tHostBtn').addEventListener('click',()=>{const b=$('#tHostBtn'),want=!!($('#nm').value.trim()&&window.CVChat&&!b.disabled),pr=create(false),tk=want?CVChat.fly(b):null;pr.then(ok=>{if(tk)CVChat.done(tk,!!ok);},()=>{if(tk)CVChat.done(tk,false);});});$('#tSoloBtn').addEventListener('click',()=>create(true));
 $('#tJoinBtn').addEventListener('click',()=>join($('#tcode').value));$('#tcode').addEventListener('keydown',e=>{if(e.key==='Enter')join($('#tcode').value);});
 $('#tRooms').addEventListener('click',e=>{const b=e.target.closest('[data-tcode]');if(b)join(b.dataset.tcode);});
 $('#trmV').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b||b.disabled||!S&&b.dataset.tr!=='leave')return;const k=b.dataset.tr,id=+b.dataset.id;
