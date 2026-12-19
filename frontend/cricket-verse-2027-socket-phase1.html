@@ -1981,8 +1981,6 @@ body[data-cvteam]{--box:color-mix(in srgb,var(--cvt) 24%,#212121)}
 .namebox{display:flex;align-items:center;gap:14px}
 .namebox label{flex:none;white-space:nowrap;font-weight:700;color:var(--ink2)}
 .namebox input{flex:1 1 auto}
-#cvpb{left:auto!important;right:calc(12px + env(safe-area-inset-right,0px))!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;width:40px!important;height:40px!important;font-size:23.6px!important;opacity:.55;transition:opacity .15s}
-#cvpb:hover,#cvpb:focus-visible{opacity:1}
 :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--sky,#b1a99e);outline-offset:2px}
 .hcard:active,.smode:active{transform:scale(.99)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
@@ -7003,90 +7001,6 @@ async function shareRoom(code,kind){const url=inviteUrl(code),txt=`Join my Crick
     if(!resuming)setTimeout(go,400);else window.__cvInvite=null;}}
 })();
 
-/* ===== PHOTO MANAGER (stored in this browser, IndexedDB) ===== */
-(function(){
- const DB='cvphotos',ST='p';let db=null;
- const rating=n=>{const p=PL.find(p=>p.n===n);return p?p.r:0;};
- const names=()=>{const a=new Set();try{PL.forEach(p=>a.add(p.n));}catch(e){}try{AUC.split('\n').forEach(l=>a.add(l.split('|')[0]));}catch(e){}return [...a].filter(Boolean).sort((x,y)=>rating(y)-rating(x)||x.localeCompare(y));};
- const norm=x=>x.toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9]/g,'');
- const open=()=>new Promise(r=>{try{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore(ST);q.onsuccess=()=>{db=q.result;r(db)};q.onerror=()=>r(null);}catch(e){r(null);}});
- const tx=(m)=>db.transaction(ST,m).objectStore(ST);
- const put=(k,v)=>db&&new Promise(r=>{const q=tx('readwrite').put(v,k);q.onsuccess=q.onerror=()=>r();});
- const del=k=>db&&new Promise(r=>{const q=tx('readwrite').delete(k);q.onsuccess=q.onerror=()=>r();});
- const all=()=>new Promise(r=>{if(!db)return r([]);const o={},q=tx('readonly').openCursor();q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue();}else r(o);};q.onerror=()=>r({});});
- /* keep the alpha channel: WebP (PNG where WebP can't be encoded), never JPEG */
- const enc=c=>{const w=c.toDataURL('image/webp',.92);return w.indexOf('data:image/webp')===0?w:c.toDataURL('image/png');};
- /* Make a solid backdrop (black, white, any flat colour) transparent. Works from the picture edge inwards, so
-    dark hair or a dark shirt inside the player is kept. Returns true if the canvas was changed. */
- const keyCanvas=c=>{try{
-  const w=c.width,h=c.height,N=w*h,x=c.getContext('2d',{willReadFrequently:true}),im=x.getImageData(0,0,w,h),d=im.data;
-  let tr=0;for(let k=3;k<d.length;k+=4)if(d[k]<250&&++tr>N*.002)return false;      /* already a cut-out */
-  const bp=[],add=(px,py)=>{const o=(py*w+px)*4;bp.push([d[o],d[o+1],d[o+2]]);};
-  for(let px=0;px<w;px++){add(px,0);add(px,h-1);}for(let py=1;py<h-1;py++){add(0,py);add(w-1,py);}
-  const med=ch=>{const a=bp.map(p=>p[ch]).sort((p,q)=>p-q);return a[a.length>>1];},bg=[med(0),med(1),med(2)];
-  let ok=0;for(const p of bp)if(Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2])<40)ok++;
-  if(ok<bp.length*.8)return false;                                                    /* busy backdrop: leave it */
-  const dk=Math.max(bg[0],bg[1],bg[2])<40,T0=dk?9:22,T1=dk?34:64,seen=new Uint8Array(N),st=new Int32Array(N);let sp=0,cut=0;
-  const dist=q=>{const o=q*4;return Math.hypot(d[o]-bg[0],d[o+1]-bg[1],d[o+2]-bg[2]);};
-  const push=(px,py)=>{if(px<0||py<0||px>=w||py>=h)return;const q=py*w+px;if(seen[q]||dist(q)>T1)return;seen[q]=1;st[sp++]=q;};
-  for(let px=0;px<w;px++){push(px,0);push(px,h-1);}for(let py=0;py<h;py++){push(0,py);push(w-1,py);}
-  while(sp){const q=st[--sp],o=q*4,dd=dist(q),a=dd<=T0?0:(dd-T0)/(T1-T0);
-   if(a<1){for(let ch=0;ch<3;ch++){const v=a>0?(d[o+ch]-bg[ch]*(1-a))/a:d[o+ch];d[o+ch]=v<0?0:v>255?255:v;}d[o+3]=Math.round(255*a);cut++;}
-   const px=q%w,py=(q/w)|0;push(px+1,py);push(px-1,py);push(px,py+1);push(px,py-1);}
-  if(cut<N*.04||cut>N*.85)return false;                                              /* implausible result: keep original */
-  x.putImageData(im,0,0);return true;}catch(e){return false;}};
- const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const m=360,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);keyCanvas(c);res(enc(c));};i.onerror=()=>rej();i.src=u;});
- const set=async(n,f)=>{const d=await shrink(f);CVIMG.players[n]=d;await put(n,d);};
- open().then(async()=>{const o=await all();Object.assign(CVIMG.players,o);
-  /* photos saved earlier as JPEG have a solid black box: strip it once and store the transparent version */
-  for(const n of Object.keys(o)){const v=o[n];if(typeof v!=='string'||v.indexOf('data:image/jpeg')!==0)continue;
-   try{const i=new Image();await new Promise((r,j)=>{i.onload=r;i.onerror=j;i.src=v;});
-    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0);
-    if(keyCanvas(c)){const d=enc(c);CVIMG.players[n]=d;await put(n,d);}}catch(e){}}});
-
- const css=document.createElement('style');css.textContent=`
- #cvpb{position:fixed;left:12px;bottom:12px;z-index:2147482000;width:44px;height:44px;border-radius:50%;border:0;background:#ff5a1f;color:#fff;font-size:27.14px;box-shadow:0 4px 14px #0008;cursor:pointer}
- #cvpo{position:fixed;inset:0;z-index:2147483000;background:#141215;overflow:hidden;display:none;flex-direction:column;padding:14px;gap:10px;color:#fff;font-family:Inter,system-ui,sans-serif}
- #cvpo.on{display:flex}
- #cvpo .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
- #cvpo h3{margin:0;font-size:27.14px;flex:1}
- #cvpo input[type=search]{flex:1;min-width:140px;padding:10px 12px;border-radius:10px;border:1px solid #fff3;background:#242025;color:#fff;font-size:21.24px}
- #cvpo .cvbt{white-space:nowrap;display:inline-flex;align-items:center;min-height:0;height:auto;width:auto;margin:0;padding:10px 14px;border-radius:10px;border:0;background:#4d4551;color:#fff;font-weight:700;cursor:pointer;font-size:21.25px}
- #cvpo .cvbt.cvpri{background:#ff5a1f}
- #cvpl{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
- .cvpi{background:#2b262d;border-radius:12px;padding:8px;display:grid;gap:6px;justify-items:center;text-align:center;font-size:20px}
- .cvpi .im{width:84px;height:84px;border-radius:10px;background:#39343c center bottom/contain no-repeat;display:grid;place-items:center;font-size:33px;color:#ffffff55}
- .cvpi b{font-size:20px;line-height:1.2}
- .cvpi label,.cvpi button{display:inline-block;width:auto;min-height:0;margin:0;padding:6px 10px;border-radius:8px;background:#4d4551;color:#fff;font-size:18.75px;font-weight:700;cursor:pointer;border:0}
- #cvpo input[type=file]{display:none!important}
- #cvpm{font-size:20px;color:#c7c3be;min-height:18px}`;document.head.appendChild(css);
- const btn=document.createElement('button');btn.id='cvpb';btn.title='Player photos';btn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';btn.setAttribute('aria-label','Player photos');
- const ov=document.createElement('div');ov.id='cvpo';
- ov.innerHTML='<div class="top"><h3>Player photos</h3><input type="search" id="cvps" placeholder="Search player"><label class="cvbt cvpri">Add many<input type="file" id="cvpbulk" accept="image/*" multiple hidden></label><button class="cvbt" id="cvpnl">Name list</button><button class="cvbt" id="cvpx">Close</button></div><div id="cvpm">251 real player photos included. Highest ratings first. Missing photos keep the existing illustrated placeholder. “Add many” matches filenames to player names; custom uploads are saved on this device.</div><div id="cvpl"></div>';
- const mount=()=>{document.body.append(btn,ov);};
- if(document.body)mount();else addEventListener('DOMContentLoaded',mount);
- const msg=t=>ov.querySelector('#cvpm').textContent=t;
- function draw(){const q=norm(ov.querySelector('#cvps').value||''),L=ov.querySelector('#cvpl');
-  L.innerHTML=names().filter(n=>!q||norm(n).includes(q)).map(n=>{const d=CVIMG.players[n];const e=n.replace(/"/g,'&quot;');
-   return `<div class="cvpi"><div class="im" ${d?`style="background-image:url('${d}')"`:''}>${d?'':(n.trim()[0]||'')}</div><b>${n.replace(/</g,'&lt;')}</b><span class="photo-rating">Rating ${rating(n)} · ${rating(n)>=90?'Legendary':rating(n)>=84?'Epic':rating(n)>=76?'Rare':'Standard'}</span><label>${d?'Change':'Choose'}<input type="file" accept="image/*" hidden data-n="${e}"></label>${d?`<button data-d="${e}">Remove</button>`:`<button data-st="${e}">Style face</button>`}</div>`;}).join('');}
- btn.onclick=()=>{(window.__cvGate||function(f){f();})(()=>{ov.classList.add('on');draw();});};
- ov.querySelector('#cvpx').onclick=()=>ov.classList.remove('on');
- ov.querySelector('#cvps').oninput=draw;
- ov.addEventListener('change',async e=>{const t=e.target;if(t.dataset&&t.dataset.n&&t.files[0]){try{await set(t.dataset.n,t.files[0]);msg('Saved '+t.dataset.n);}catch(x){msg('Could not read that image');}draw();}});
- ov.addEventListener('click',async e=>{const n=e.target.dataset&&e.target.dataset.d;if(n){delete CVIMG.players[n];await del(n);draw();}});
-
- const AO={s:['Skin 1','2','3','4','5','6'],h:['Bald','Short','Buzz','Curly','Long','Spiky'],c:['Black','Brown','Auburn','Blond','Grey'],b:['Clean','Stubble','Full beard'],w:['No cap','Team cap','Helmet']};
- ov.addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.st;if(!n)return;const pl=PL.find(q=>q.n===n)||{n,c:'IND',role:'BAT',r:70};const k=Object.assign({},cvTraits(pl));
-  const bx=document.createElement('div');bx.style.cssText='position:fixed;inset:0;z-index:2147483100;background:#000c;display:grid;place-items:center';
-  const rd=()=>{bx.innerHTML=`<div style="background:#2b262d;border-radius:16px;padding:16px;width:min(340px,92vw);display:grid;gap:10px;color:#fff;font-family:inherit"><b>${n}</b><div style="width:160px;height:140px;margin:auto;background:#39343c;border-radius:12px;overflow:hidden;display:grid">${cvAvatar(pl,0).replace('class="fig"','style="width:100%;height:100%"')}</div>`+Object.keys(AO).map(f=>`<label style="display:flex;justify-content:space-between;align-items:center;margin:0;color:#fff;font-size:20px">${{s:'Skin',h:'Hair',c:'Hair colour',b:'Beard',w:'Headwear'}[f]}<select data-f="${f}" style="padding:6px;border-radius:8px;background:#39343c;color:#fff;border:1px solid #fff3">${AO[f].map((o,i)=>`<option value="${i}"${k[f]===i?' selected':''}>${o}</option>`).join('')}</select></label>`).join('')+`<div style="display:flex;gap:8px"><button class="cvbt cvpri" data-ok style="flex:1;justify-content:center">Save</button><button class="cvbt" data-rs>Reset</button><button class="cvbt" data-no>Cancel</button></div></div>`;};
-  rd();ov.appendChild(bx);
-  bx.onchange=ev=>{const f=ev.target.dataset.f;if(f){k[f]=+ev.target.value;pl._k=k;CVAV[n]=k;rd();}};
-  bx.onclick=ev=>{const d=ev.target.dataset;if('ok' in d){CVAV[n]=k;try{localStorage.setItem('cvav',JSON.stringify(CVAV));}catch(x){}bx.remove();draw();}else if('no' in d){try{CVAV=JSON.parse(localStorage.getItem('cvav')||'{}');}catch(x){CVAV={};}bx.remove();}else if('rs' in d){delete CVAV[n];try{localStorage.setItem('cvav',JSON.stringify(CVAV));}catch(x){}bx.remove();}};});
- ov.querySelector('#cvpbulk').onchange=async e=>{const m={};names().forEach(n=>m[norm(n)]=n);let ok=0,miss=[];
-  for(const f of e.target.files){const n=m[norm(f.name)];if(!n){miss.push(f.name);continue;}try{await set(n,f);ok++;}catch(x){miss.push(f.name);}}
-  msg('Matched '+ok+' photo'+(ok==1?'':'s')+(miss.length?'. Not matched: '+miss.slice(0,6).join(', ')+(miss.length>6?' …':''):''));e.target.value='';draw();};
- ov.querySelector('#cvpnl').onclick=()=>{const b=new Blob([names().map(n=>n+'.jpg').join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Player photo names.txt';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);};
-})();
 
 /* ===== auction room: flip player card (front = player information, back = stats) + purse board / hammer log tabs ===== */
 {
@@ -8242,7 +8156,7 @@ requestAnimationFrame(f)})();
 
 <script id="cv-profile-gate-js">
 (()=>{
-const NK='ipl27name',PW='shannu18',LK='cvpwLock',MAXTRY=3,LOCKMS=18*60*1000;
+const NK='ipl27name';
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
@@ -8306,29 +8220,6 @@ function showSquad(){
   d.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.getAttribute('data-del');const l=saved().filter(x=>String(x.id)!==id);try{localStorage.setItem('ipl27saved',JSON.stringify(l));}catch(_){}d.querySelector('#sqL').innerHTML=draw();try{document.dispatchEvent(new Event('cvsaved'));}catch(_){}});
 }
 
-/* ---------- camera password gate: 3 tries, then 18 minute lock ---------- */
-let gateOpen=false;
-const lockLeft=()=>{const u=+ls.get(LK)||0;return Math.max(0,u-Date.now());};
-const fmt=ms=>{const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-window.__cvGate=function(onOk){
-  if(gateOpen)return;gateOpen=true;let tries=+ls.get('cvpwTry')||0,tm=0;
-  const d=mk('',`<div class="cvg-ic">${LOCK}</div><h2>${letters('Enter password')}</h2><p id="gmsg">This area is locked.</p><div id="gbody"></div><div class="ghint">Hint: ask admin</div><button class="gbtn gsec" id="gcx" type="button">Cancel</button>`);
-  const box=d.querySelector('.cvg-box'),body=d.querySelector('#gbody'),msg=d.querySelector('#gmsg');
-  const close=()=>{clearInterval(tm);closeG(d);gateOpen=false;};
-  d.querySelector('#gcx').onclick=close;
-  const form=()=>{body.innerHTML='<input type="password" id="gpw" placeholder="Password" autocomplete="off"><div class="gerr" id="gerr"></div><button class="gbtn" id="gok" type="button">Unlock</button>';
-    const inp=body.querySelector('#gpw'),err=body.querySelector('#gerr');setTimeout(()=>{try{inp.focus();}catch(e){}},600);
-    const go=()=>{if(inp.value===PW){ls.del('cvpwTry');ls.del(LK);confetti(box);setTimeout(()=>{close();onOk();},500);return;}
-      tries++;ls.set('cvpwTry',String(tries));shake(box);inp.value='';
-      if(tries>=MAXTRY){ls.set(LK,String(Date.now()+LOCKMS));ls.del('cvpwTry');tries=0;timer();return;}
-      err.textContent='Wrong password. '+(MAXTRY-tries)+' '+(MAXTRY-tries===1?'try':'tries')+' left.';};
-    body.querySelector('#gok').onclick=go;inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();go();}});};
-  const timer=()=>{msg.textContent='Too many wrong tries. Try again after the timer ends.';
-    body.innerHTML='<div class="gtimer" id="gt">--:--</div><div class="gerr">Locked for 18 minutes</div>';
-    const tick=()=>{const l=lockLeft();if(l<=0){clearInterval(tm);msg.textContent='This area is locked.';form();return;}body.querySelector('#gt')&&(body.querySelector('#gt').textContent=fmt(l));};
-    clearInterval(tm);tick();tm=setInterval(tick,500);};
-  if(lockLeft()>0)timer();else form();
-};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const g=document.querySelector('.cvg.squad');if(g)g.remove();}});
 })();
 </script>
