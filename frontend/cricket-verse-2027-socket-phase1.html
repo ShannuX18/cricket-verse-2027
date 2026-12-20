@@ -4285,7 +4285,7 @@ function cvLegacyApprovalPrompt(request){
     modal.classList.remove('hide');
   });
 }
-function act(a){if(G.isHost){hostAct(a,G.me);return;}if(!NR){toast('The auction room is not connected. Reconnect and try again.');return;}
+function act(a){if(G.pending){if(a&&a.a==='claim'){G.pendClaim=a;toast('Opening your room… your team locks in a moment.');}return;}if(G.isHost){hostAct(a,G.me);return;}if(!NR){toast('The auction room is not connected. Reconnect and try again.');return;}
   NR.emit('act',a).catch(e=>toast(auctionActionErrorMessage(e,a)));}
 function setNet(rejoinError){const on=!!R,c=on&&R.connected();$('#net').classList.toggle('on',c);
   $('#netTxt').textContent=rejoinError?'Could not rejoin the room. Leave and join again, or resume as host.':!R?'Multiplayer couldn’t connect. Check your internet and reload; solo practice still works.':c?'Multiplayer online':'Reconnecting to multiplayer…';
@@ -5035,12 +5035,24 @@ async function hostRoom(solo){
   Object.assign(G,{isHost:true,solo,S:null,hostPeer:null,stampKey:'',rk:{},lastLead:-2,tr:null,ow:null,names:{},pings:{}});$('#chat').innerHTML='';
   if(solo){G.me='me';cfg.maxH=1;cfg.aiN=Math.min(9,cfg.aiN)||9;cfg.ai=cfg.aiN>0;G.code='solo';newHost(cfg,name,'me','solo');showGame();return;}
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
-  let code='',opened=false,lastErr='';
-  for(let i=0;i<5&&!opened;i++){code=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');G.code=code;
-    try{await joinRoom(code,true);opened=true;}catch(e){lastErr=(e&&e.code)||'error';if(!['id-taken','room_exists'].includes(lastErr))break;}}
-  if(!opened){toast(lastErr==='timeout'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t open a room ('+lastErr+')');G.isHost=false;return;}
-  try{const result=await NR.emit('auction:create',{cfg});const state=clean(result.state);if(!state)throw new Error('The server returned an invalid auction state');showGame(true);try{onState(state);}catch(err){$('#game').classList.add('hide');$('#lobby').classList.remove('hide');['#leaveBtn','#codePill','#online'].forEach(s=>$(s).classList.add('hide'));throw err;}return true;}
-  catch(e){toast('Could not start the auction room ('+(e&&e.code||'server-error')+'). Try again.');if(NR){NR.leave().catch(()=>{});NR=null;}G.isHost=false;return false;}}
+  const genCode=()=>Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
+  let code=genCode(),opened=false,lastErr='';G.code=code;
+  /* Open the team-selection screen straight away from a local copy of the empty room the server will create.
+     The room join and auction creation then run in the background; the server's answer replaces this preview. */
+  const tok=G.pendTok={};G.pending=1;G.pendClaim=null;
+  try{const pv=clean({v:0,code,phase:'wait',cfg,order:[],i:0,bid:0,lead:-1,hist:[],teams:TEAMS.map(()=>({o:null,pk:null,ns:[]})),sold:[],uns:[],res:null,hn:name,hpk:G.me,paused:0,left:0,rtm:null,
+    rtmLeft:TEAMS.map(()=>cfg.mode==='mega'?6:0),ret:TEAMS.map((_,t)=>cfg.mode==='mega'?AI_PICK[t].slice():SQUAD[t].slice()),ready:TEAMS.map(()=>0),bots:[]});
+    if(pv){pv.code=code;G.S=pv;showGame();}else G.pending=0;}catch(e){G.S=null;G.pending=0;}
+  const gone=()=>G.pendTok!==tok;
+  const abandon=()=>{try{if(window.CVChat)CVChat.unbind();}catch(e){}if(NR){NR.leave().catch(()=>{});NR=null;}try{cvClearActiveRoom();}catch(e){}};
+  for(let i=0;i<5&&!opened;i++){if(i){code=genCode();G.code=code;if(G.S)G.S.code=code;try{render();}catch(e){}}
+    try{await joinRoom(code,true);opened=true;}catch(e){lastErr=(e&&e.code)||'error';if(gone())return false;if(!['id-taken','room_exists'].includes(lastErr))break;}}
+  if(gone()){abandon();return false;}
+  if(!opened){toast(lastErr==='timeout'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t open a room ('+lastErr+')');if(G.pending)leave();G.isHost=false;return;}
+  try{const result=await NR.emit('auction:create',{cfg});if(gone()){abandon();return false;}const state=clean(result.state);if(!state)throw new Error('The server returned an invalid auction state');
+    G.pending=0;G.pendTok=null;showGame(true);onState(state);
+    const q=G.pendClaim;G.pendClaim=null;if(q)act(q);return true;}
+  catch(e){if(gone())return false;toast('Could not start the auction room ('+(e&&e.code||'server-error')+'). Try again.');if(NR){NR.leave().catch(()=>{});NR=null;}if(G.pending||G.S)leave();G.isHost=false;return false;}}
 async function resumeHostRoom(){
   const name=getName();if(!name)return;const code=String($('#hostResumeCode').value||'').toLowerCase().trim();
   if(!/^[a-z0-9]{4}$/.test(code)){toast('Room codes are four letters or numbers');return;}
@@ -5081,7 +5093,7 @@ async function joinCode(code,recoveryCredential=null,resume=false){
   showGame();
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Room found. Connecting to the host…';},4000);
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Waiting for the host to initialize or resume the auction. The room will update automatically when they reconnect.';},16000);}
-function leave(){cvClearActiveRoom();HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';if(window.CVChat)CVChat.unbind();if(NR){NR.leave().catch(()=>{});NR=null;}
+function leave(){G.pendTok=null;G.pending=0;G.pendClaim=null;cvClearActiveRoom();HC.hidePanel();$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$('#squadsBtn').textContent='Squads';if(window.CVChat)CVChat.unbind();if(NR){NR.leave().catch(()=>{});NR=null;}
   if(H){clearInterval(H.timer);H=null;if(R&&!G.solo)R.presence({host:null}).catch(()=>{});}
   G.S=null;G.roomKind=null;trimSlots();G.isHost=false;$('#ucRecovery').classList.add('hide');$('#game').classList.add('hide');$('#lobby').classList.remove('hide');
   ['#codePill','#online','#startBtn','#openBtn','#pauseBtn','#skipBtn','#endBtn','#leaveBtn'].forEach(s=>$(s).classList.add('hide'));window.scrollTo(0,0);}
