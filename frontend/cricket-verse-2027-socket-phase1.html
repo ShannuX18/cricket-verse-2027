@@ -2410,6 +2410,12 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
 .hlogos .hlg.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.hlogos .hlg{transition:none}}
 @media(max-width:560px){.hlogos{width:min(94%,430px)}#starBan .sbp{height:54%!important;right:2%!important}.homehead{padding-bottom:16px}}
+.homehead>button.sbnav{position:absolute!important;z-index:5!important;top:50%;transform:translateY(-50%);width:36px!important;min-width:0!important;height:36px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.35)!important;background:rgba(10,8,14,.5)!important;color:#fff!important;box-shadow:0 2px 10px rgba(0,0,0,.4)!important;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.75;transition:opacity .2s,background .2s,transform .2s;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.homehead>button.sbnav:hover,.homehead>button.sbnav:focus-visible{opacity:1;background:rgba(10,8,14,.78)!important}
+.homehead>button.sbnav:active{transform:translateY(-50%) scale(.92)}
+.homehead>button.sbnav svg{width:18px;height:18px;display:block}
+.homehead>button.sbprev{left:8px}.homehead>button.sbnext{right:8px}
+@media(max-width:560px){.homehead>button.sbnav{width:28px!important;height:28px!important}.homehead>button.sbnav svg{width:14px;height:14px}.homehead>button.sbprev{left:4px}.homehead>button.sbnext{right:4px}}
 #starBan .sbdots{position:absolute;z-index:3;right:clamp(12px,2vw,22px);bottom:4px;display:flex;gap:6px;pointer-events:auto}
 #starBan .sbdots button{width:22px!important;min-width:0!important;height:16px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background-color:transparent!important;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)) center/100% 4px no-repeat!important}
 #starBan .sbdots button[aria-current="true"]{background:linear-gradient(#fff,#fff) center/100% 4px no-repeat!important}
@@ -2429,6 +2435,9 @@ if(HL){try{
  s.forEach(e=>{const im=new Image();im.className='hlg';im.alt='';im.decoding='async';im.width=1344;im.height=756;const u='images/logo/'+(IMG[e.dataset.t]||'team-rcb')+'.png';if(LG.length<1)im.src=u;else setTimeout(()=>{im.src=u},2500);HL.appendChild(im);LG.push(im)});
 }catch(x){LG=[]}}
 const _go=go;go=function(n){_go(n);LG.forEach((e,j)=>e.classList.toggle('on',j===n))};
+{const hh=r.parentElement,mk=(c,l,pt)=>{const b=document.createElement('button');b.type='button';b.className='sbnav '+c;b.setAttribute('aria-label',l);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+pt+'"/></svg>';return b};
+const pv=mk('sbprev','Previous banner','M15 5l-7 7 7 7'),nx=mk('sbnext','Next banner','M9 5l7 7-7 7');
+pv.onclick=()=>go((i-1+s.length)%s.length);nx.onclick=()=>go((i+1)%s.length);hh.appendChild(pv);hh.appendChild(nx)}
 s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>go(0)));
 });
 </script>
