@@ -2355,7 +2355,7 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
   <button id="ivskip" type="button">Skip</button>
 </div>
 <header class="bar"><div class="in">
-  <div class="brand" aria-label="Cricket Verse 2027"><img class="brandlogo" src="images/logo/logo-wordmark.webp" alt="Cricket Verse 2027" width="900" height="240"></div>
+  <div class="brand" aria-label="Cricket Verse 2027"><span class="brandlogo"><img src="images/logo/logo-topbar.png" alt="Cricket Verse 2027" width="1344" height="756"></span></div>
   <button class="ghost libtab" data-lib="all" type="button">All players</button>
   
   <button class="ghost libtab" data-lib="teams" type="button">Team squads</button>
@@ -2401,7 +2401,8 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
 #starBan .sbtxt span{font-size:clamp(11px,1.2vw,13px);font-weight:600;opacity:.9}
 #starBan .on .sbp,#starBan .on .sbtxt,#starBan .on .sblogo{transform:none;opacity:1}
 /* logos: top bar, banner (team-tinted) */
-.brand .brandlogo{display:block;height:52px;width:auto;max-width:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+.brand .brandlogo{display:block;position:relative;overflow:hidden;height:52px;aspect-ratio:1262/320;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+.brand .brandlogo img{position:absolute;left:-3.17%;top:-78.125%;width:106.5%;height:auto;max-width:none}
 @media(max-width:560px){.brand .brandlogo{height:40px}}
 .hsr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0!important;padding:0!important}
 .hlogos{position:relative;overflow:hidden;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.55)) drop-shadow(0 0 16px rgba(255,255,255,.28)) drop-shadow(0 6px 16px rgba(0,0,0,.45));width:clamp(320px,58vw,820px);aspect-ratio:1200/242;max-width:100%;animation:rise .9s cubic-bezier(.22,1,.36,1) both}
