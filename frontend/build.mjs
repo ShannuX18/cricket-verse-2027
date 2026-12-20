@@ -1,4 +1,5 @@
 
+import { listAssets } from './make-assets.mjs';
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,6 +52,7 @@ await writeFile(join(outputDir, 'index.html'), builtHtml);
 for (const dir of ['players', 'logos', 'flags', 'images', 'sounds']) {
   await cp(join(frontendDir, dir), join(outputDir, dir), { recursive: true });
 }
+await writeFile(join(outputDir, 'assets.json'), JSON.stringify(await listAssets(outputDir)));
 await cp(join(frontendDir, 'intro.html'), join(outputDir, 'intro.html'));
 await cp(join(frontendDir, '_headers'), join(outputDir, '_headers'));
 console.log('Production frontend built with its Socket.IO endpoint configured.');

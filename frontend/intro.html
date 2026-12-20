@@ -36,21 +36,12 @@ html,body{height:100%;background:#000;overflow:hidden;color:#fff;font-family:'Se
   background:linear-gradient(90deg,rgba(255,236,170,0),rgba(255,236,170,.55) 30%,rgba(255,250,225,.95) 50%,rgba(255,236,170,.55) 70%,rgba(255,236,170,0))}
 #wavesImg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.6s ease;pointer-events:none;display:none}
 #wavesImg.show{opacity:1}
-#gate{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#000;cursor:pointer;transition:opacity .7s ease}
-#gate.off{opacity:0;pointer-events:none}
-#gate .ring{width:104px;height:104px;border-radius:50%;border:2px solid rgba(255,213,74,.9);display:flex;align-items:center;justify-content:center;
-  box-shadow:0 0 30px rgba(255,190,60,.35),inset 0 0 24px rgba(255,190,60,.18);animation:pulse 2s ease-in-out infinite}
-#gate .ring svg{width:38px;height:38px;fill:var(--gold);margin-left:5px}
-@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 46px rgba(255,190,60,.55),inset 0 0 30px rgba(255,190,60,.3)}}
-#gate p{letter-spacing:.42em;padding-left:.42em;font-size:13px;color:#cdd6ea;font-weight:600}
-#gate small{font-size:11px;letter-spacing:.2em;color:#6f7d99}
-.btn{position:fixed;z-index:20;border:1px solid rgba(255,255,255,.22);background:rgba(10,16,30,.55);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:600 12px/1 inherit;letter-spacing:.18em;transition:opacity .5s,background .2s,transform .2s}
-.btn:hover{background:rgba(40,56,92,.7)}
-#cta{left:50%;bottom:max(3.5vh,env(safe-area-inset-bottom));transform:translate(-50%,14px);padding:16px 40px;border-radius:50px;font-size:14px;color:#1a1100;
-  background:linear-gradient(135deg,#ffe27a,#ffb300 55%,#ff8f00);border:0;letter-spacing:.28em;padding-left:calc(40px + .28em);
-  box-shadow:0 8px 30px rgba(255,160,0,.4),0 0 0 1px rgba(255,255,255,.3) inset;opacity:0;pointer-events:none}
-#cta.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-#cta:hover{transform:translate(-50%,-2px) scale(1.03)}
+#ld{position:fixed;z-index:20;left:50%;bottom:max(4vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(260px,70vw);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transition:opacity .8s ease}
+#ld.show{opacity:1}
+#ld.done #ldt{color:var(--gold)}
+#ldt{font:600 12px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:.34em;padding-left:.34em;color:#cdd6ea}
+#ldb{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+#ldf{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ffe27a,#ffb300 60%,#ff8f00);box-shadow:0 0 12px rgba(255,180,40,.6);transition:width .25s ease-out}
 @media (prefers-reduced-motion:reduce){#float.idle,#cam.dolly{animation:none}}
 </style>
 </head>
@@ -66,12 +57,10 @@ html,body{height:100%;background:#000;overflow:hidden;color:#fff;font-family:'Se
   <div class="shnbox" id="shineBox"><div class="shnmask"><div class="bar"></div></div></div>
 </div></div></div></div>
 
-<div id="gate"><div class="ring"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><p>TAP TO START</p><small>SOUND ON FOR THE BEST EXPERIENCE</small></div>
-<button class="btn" id="cta">ENTER</button>
+<div id="ld" aria-live="polite"><div id="ldt">LOADING 0%</div><div id="ldb"><div id="ldf"></div></div></div>
 
 <script>
 /* ===================== SETTINGS ===================== */
-var CTA_TEXT = "ENTER";
 var ENTRY_MS = 1400;      // every letter's entrance lasts exactly this long (ms)
 var STEP_ENTRY = 230;     // ms between one letter starting and the next
 var SHINE_MS = 1800;       // how long one glow-sweep takes (left to right)
@@ -94,12 +83,12 @@ var AC=null,master=null,noiseBuf=null,muted=false;
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   master=AC.createGain();master.gain.value=.9;master.connect(AC.destination)}
 function gain(t,a,pk,d){var g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(master);return g}
-function tone(f,pk,d,type){if(!AC)return;var t=AC.currentTime,o=AC.createOscillator();o.type=type||'triangle';o.frequency.value=f;var g=gain(t,.01,pk,d);o.connect(g);o.start(t);o.stop(t+d+.1)}
-function sHit(){if(!AC)return;var t=AC.currentTime,o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.5);
+function tone(f,pk,d,type){if(!AC||AC.state!=='running')return;var t=AC.currentTime,o=AC.createOscillator();o.type=type||'triangle';o.frequency.value=f;var g=gain(t,.01,pk,d);o.connect(g);o.start(t);o.stop(t+d+.1)}
+function sHit(){if(!AC||AC.state!=='running')return;var t=AC.currentTime,o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+.5);
   var g=gain(t,.01,.6,.6);o.connect(g);o.start(t);o.stop(t+.8);[523.25,783.99,1046.5].forEach(function(f,i){tone(f,.07/(i+1),1.4)})}
 var SCALE=[392,440,493.9,587.3,659.3,784,880,987.8,1174.7];
 function sTick(i){tone(SCALE[i%SCALE.length],.06,.45)}
-function sSwell(){if(!AC)return;var t=AC.currentTime,f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(2600,t+1.2);
+function sSwell(){if(!AC||AC.state!=='running')return;var t=AC.currentTime,f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(2600,t+1.2);
   var g=gain(t,1.2,.06,1.6);f.connect(g);[110,164.8,220,277.2].forEach(function(fr){var o=AC.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(f);o.start(t);o.stop(t+2.8)})}
 function setMuted(m){muted=m;if(master)master.gain.value=m?0:.9}
 setMuted(false);
@@ -167,7 +156,7 @@ function reset(){runId++;timers.forEach(clearTimeout);timers=[];finished=false;
   anims.forEach(function(a){a.cancel()});anims=[];fxStop();
   Object.keys(EL).forEach(function(k){EL[k].style.opacity=0;EL[k].style.zIndex=1});
   lettersEl.classList.remove('off');$('tiS').classList.remove('show');$('wavesImg').classList.remove('show');revealStart=-1;shT0=-1;
-  floatEl.classList.remove('idle');$('cta').classList.remove('show');cam.classList.remove('dolly');void cam.offsetWidth}
+  floatEl.classList.remove('idle');cam.classList.remove('dolly');void cam.offsetWidth}
 /* ---------- team-theme letter entrances (every letter: own path, own colours, same length) ---------- */
 var CW=2300,CH=1256,CX0=-400,CY0=-250,MAXP=260;
 var fx=$('fx'),fctx=fx.getContext('2d'),fq=1,fxRun=false,fxLast=0,parts=[],acts=[],fxo=[],glows=[],SPR={};
@@ -326,16 +315,34 @@ function start(){
   at(tEnd+250,function(){$('tiS').classList.add('show');startWaves();lettersEl.classList.add('off');sSwell();cam.classList.add('dolly')});
   at(tEnd+1400,function(){floatEl.classList.add('idle')});
   at(tEnd+2200,showCTA)}
-function showCTA(){finished=true;$('cta').textContent=CTA_TEXT;$('cta').classList.add('show')}
+function showCTA(){finished=true;animDone=true;tryEnter()}
 
-/* every picture is a file in images/intro/ now: wait until all are loaded before the first letter flies in */
+/* every picture is a file in images/intro/: wait until all are loaded before the first letter flies in */
 var READY=Promise.all(Object.keys(IMG).map(function(k){return IMG[k]}).concat([TS,WV]).map(function(u){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=u})}));
-$('gate').addEventListener('click',function(){initAudio();if(AC&&AC.state==='suspended')AC.resume();setMuted(muted);$('gate').classList.add('off');READY.then(function(){setTimeout(start,350)})});
-/* ENTER hands over to the game page that embeds this intro */
 function post(t){try{parent.postMessage({cricketverse:t},'*')}catch(e){}}
-$('cta').addEventListener('click',function(){if(window.parent&&window.parent!==window){post('intro-enter')}else{if(AC&&AC.state==='suspended')AC.resume();start()}});
+
+/* ---------- loading screen: pulls every picture and sound of the website into the browser while the intro plays ---------- */
+var animDone=false,loadDone=false,entered=false,LD={total:0,done:0},ld=$('ld'),ldt=$('ldt'),ldf=$('ldf');
+function ldShow(){var p=LD.total?Math.min(100,Math.round(LD.done/LD.total*100)):(loadDone?100:0);ldf.style.width=p+'%';ldt.textContent=(loadDone?'READY':'LOADING '+p+'%')}
+function tryEnter(){if(entered||!animDone||!loadDone)return;entered=true;ld.classList.add('done');ldShow();setTimeout(function(){post('intro-enter')},600)}
+function loadAssets(list){
+  LD.total=list.length;var i=0,active=0,CONC=8,finished=false;
+  function fin(){if(finished)return;finished=true;LD.done=LD.total;loadDone=true;ldShow();tryEnter()}
+  function one(u,cb){
+    if(/\.(mp3|ogg|wav)$/i.test(u)){fetch(u).then(function(r){return r.arrayBuffer()}).then(cb,cb)}
+    else{var im=new Image();im.onload=im.onerror=cb;im.src=u}}
+  function pump(){
+    if(finished)return;
+    if(LD.done>=LD.total&&active===0){fin();return}
+    while(active<CONC&&i<list.length){active++;(function(u){one(u,function(){active--;LD.done++;ldShow();pump()})})(list[i++])}}
+  setTimeout(fin,30000);  /* never keep the player waiting more than 30 s */
+  if(!list.length)fin();else pump()}
+fetch('assets.json',{cache:'no-cache'}).then(function(r){return r.json()}).catch(function(){return[]}).then(function(l){loadAssets(Array.isArray(l)?l:[])});
+/* the intro starts by itself; sound switches on at the first tap or key press (browsers do not allow it earlier) */
+function wake(){initAudio();if(AC&&AC.state==='suspended')AC.resume()}
+['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,wake,{once:true,passive:true})});
+READY.then(function(){ld.classList.add('show');initAudio();if(AC&&AC.state==='suspended')AC.resume().catch(function(){});setTimeout(start,250)});
 post('intro-ready');
-document.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){var g=$('gate');if(!g.classList.contains('off'))g.click()}});
 document.addEventListener('visibilitychange',function(){if(AC){document.hidden?AC.suspend():AC.resume()}});
 </script>
 </body>
