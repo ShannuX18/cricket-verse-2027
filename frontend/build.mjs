@@ -51,4 +51,5 @@ await writeFile(join(outputDir, 'index.html'), builtHtml);
 for (const dir of ['players', 'logos', 'flags', 'images', 'sounds']) {
   await cp(join(frontendDir, dir), join(outputDir, dir), { recursive: true });
 }
+await cp(join(frontendDir, '_headers'), join(outputDir, '_headers'));
 console.log('Production frontend built with its Socket.IO endpoint configured.');
