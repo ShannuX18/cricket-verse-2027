@@ -10,10 +10,14 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;background:#000;overflow:hidden;color:#fff;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
 #scene{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#0a0f26 0%,#03040c 55%,#000 100%);overflow:hidden}
-#stage{position:absolute;left:50%;top:50%;width:min(104vw,185vh);aspect-ratio:1344/756;transform:translate(-50%,-50%)}
-#logo{position:absolute;inset:0;filter:drop-shadow(0 0 14px rgba(80,190,255,.30)) drop-shadow(0 0 34px rgba(190,80,255,.22))}
+#stage{position:absolute;left:50%;top:50%;width:min(90vw,187vh);aspect-ratio:1262/473;transform:translate(-50%,-50%)}
+#logo{position:absolute;inset:0}
+/* glow and shine only start once the whole title is on screen */
 #logo.glow{animation:breathe 3.2s ease-in-out infinite alternate}
-@keyframes breathe{from{filter:drop-shadow(0 0 12px rgba(80,190,255,.26)) drop-shadow(0 0 28px rgba(190,80,255,.16))}to{filter:drop-shadow(0 0 22px rgba(90,210,255,.55)) drop-shadow(0 0 52px rgba(200,90,255,.38))}}
+@keyframes breathe{from{filter:drop-shadow(0 0 10px rgba(80,190,255,.20)) drop-shadow(0 0 24px rgba(190,80,255,.12))}to{filter:drop-shadow(0 0 20px rgba(90,210,255,.50)) drop-shadow(0 0 46px rgba(200,90,255,.34))}}
+#shine{position:absolute;inset:0;opacity:0;pointer-events:none;-webkit-mask:url(images/intro/full.webp) 0 0/100% 100% no-repeat;mask:url(images/intro/full.webp) 0 0/100% 100% no-repeat;background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%) 0 0/260% 100% no-repeat;background-position:160% 0}
+#shine.on{opacity:.9;animation:sweep 3s ease-in-out infinite}
+@keyframes sweep{0%{background-position:160% 0}65%,100%{background-position:-60% 0}}
 #logo img{position:absolute;opacity:0;will-change:transform,opacity,filter;pointer-events:none}
 #ld{position:fixed;z-index:20;left:50%;bottom:max(4vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(260px,70vw);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transition:opacity .8s ease}
 #ld.show{opacity:1}
@@ -24,11 +28,11 @@ html.armed,html.armed body{cursor:pointer}
 #ldt{white-space:nowrap;text-align:center;font:600 12px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:.34em;padding-left:.34em;color:#cdd6ea}
 #ldb{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
 #ldf{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ffe27a,#ffb300 60%,#ff8f00);box-shadow:0 0 12px rgba(255,180,40,.6);transition:width .25s ease-out}
-@media (prefers-reduced-motion:reduce){#logo.glow{animation:none}}
+@media (prefers-reduced-motion:reduce){#logo.glow,#shine.on{animation:none}}
 </style>
 </head>
 <body>
-<div id="scene"><div id="stage"><div id="logo"></div></div></div>
+<div id="scene"><div id="stage"><div id="logo"></div><div id="shine"></div></div></div>
 
 <div id="ld" aria-live="polite"><div id="ldt">LOADING 0%</div><div id="ldb"><div id="ldf"></div></div></div>
 
@@ -36,8 +40,8 @@ html.armed,html.armed body{cursor:pointer}
 var $=function(i){return document.getElementById(i)};
 var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* the logo is cut into 12 pieces that sit exactly where they are in the finished picture (1344 x 756) */
-var P={"arc": {"x": 131, "y": 197, "w": 232, "h": 411}, "bat": {"x": 191, "y": 320, "w": 141, "h": 292}, "r0": {"x": 346, "y": 223, "w": 186, "h": 152}, "r1": {"x": 516, "y": 223, "w": 87, "h": 152}, "r2": {"x": 589, "y": 221, "w": 183, "h": 154}, "r3": {"x": 755, "y": 223, "w": 194, "h": 152}, "r4": {"x": 917, "y": 223, "w": 184, "h": 152}, "r5": {"x": 1099, "y": 223, "w": 163, "h": 152}, "e0": {"x": 301, "y": 395, "w": 183, "h": 152}, "e1": {"x": 460, "y": 395, "w": 182, "h": 152}, "e2": {"x": 628, "y": 394, "w": 174, "h": 154}, "e3": {"x": 787, "y": 395, "w": 183, "h": 152}, "full": {"x": 131, "y": 197, "w": 1131, "h": 415}}, SW=1344, SH=756, ROW1=['r0','r1','r2','r3','r4','r5'], ROW2=['e0','e1','e2','e3'], EL={}, logo=$('logo');
-['arc','bat'].concat(ROW1,ROW2,['full']).forEach(function(k){
+var P={"W": 1262, "H": 473, "r0": {"x": 264.0, "y": 64.0, "w": 186.0, "h": 152.0}, "r1": {"x": 434.0, "y": 64.0, "w": 87.0, "h": 152.0}, "r2": {"x": 507.0, "y": 62.0, "w": 183.0, "h": 154.0}, "r3": {"x": 673.0, "y": 64.0, "w": 194.0, "h": 152.0}, "r4": {"x": 835.0, "y": 64.0, "w": 184.0, "h": 152.0}, "r5": {"x": 1017.0, "y": 64.0, "w": 163.0, "h": 152.0}, "e0": {"x": 219.0, "y": 236.0, "w": 183.0, "h": 152.0}, "e1": {"x": 378.0, "y": 236.0, "w": 183.0, "h": 152.0}, "e2": {"x": 546.0, "y": 235.0, "w": 174.0, "h": 154.0}, "e3": {"x": 705.0, "y": 236.0, "w": 183.0, "h": 152.0}, "arc": {"x": 49.67185289957567, "y": 38.67185289957567, "w": 232.65629420084866, "h": 339.3041018387553}, "bat": {"x": 107.76, "y": 161.0, "w": 142.79999999999998, "h": 291.36}}, SW=P.W, SH=P.H, ROW1=['r0','r1','r2','r3','r4','r5'], ROW2=['e0','e1','e2','e3'], EL={}, logo=$('logo');
+['arc','bat'].concat(ROW1,ROW2).forEach(function(k){
   var p=P[k],e=document.createElement('img');e.src='images/intro/'+k+'.webp';e.alt='';e.draggable=false;
   e.style.left=p.x/SW*100+'%';e.style.top=p.y/SH*100+'%';e.style.width=p.w/SW*100+'%';logo.appendChild(e);EL[k]=e});
 /* ---------- audio (synth) ---------- */
@@ -75,7 +79,7 @@ function start(){
     {opacity:1,transform:'translate(-3%,3%) rotate(-5deg) scale(1.03)',filter:'blur(0px) brightness(1.15)',offset:.86},
     {opacity:1,transform:'none',filter:'blur(0px) brightness(1)',offset:1}
   ],{duration:1500,delay:1500,easing:'cubic-bezier(.3,.6,.25,1)',fill:'forwards'}));
-  at(REDUCED?0:2950,function(){flash(['arc','bat']);sHit()});
+  at(REDUCED?0:2950,function(){sHit()});
   /* 3) R I C K E T fade in one after another */
   var b1=REDUCED?0:3250;
   ROW1.forEach(function(k,i){show(k,{opacity:0,transform:'translate(-2.5%%,7%%) scale(.95)',filter:'blur(9px) brightness(1.25)'},850,b1+i*130);at(REDUCED?0:b1+i*130+120,function(){sTick(i)})});
@@ -83,11 +87,12 @@ function start(){
   var b2=REDUCED?0:b1+6*130+150;
   ROW2.forEach(function(k,i){show(k,{opacity:0,transform:'translate(-2.5%%,7%%) scale(.95)',filter:'blur(9px) brightness(1.25)'},850,b2+i*140);at(REDUCED?0:b2+i*140+120,function(){sTick(6+i)})});
   var tEnd=REDUCED?200:b2+3*140+850;
-  /* the finished title (one picture, identical to the pieces) fades in on top, so the complete logo always shows, then the glow starts */
-  at(tEnd-250,function(){sSwell();EL.full.style.transition='opacity .6s ease';EL.full.style.opacity=1;logo.classList.add('glow')});
+  /* only after the whole title is on screen: glow + shine, until the player clicks */
+  at(tEnd-150,function(){sSwell()});
+  at(tEnd+100,function(){logo.classList.add('glow');$('shine').classList.add('on')});
   at(tEnd+400,function(){Object.keys(EL).forEach(function(k){EL[k].style.opacity=1;EL[k].style.transform='none';EL[k].style.filter='none'});anims.forEach(function(x){try{x.cancel()}catch(e){}})});
   at(tEnd+500,function(){animDone=true;tryEnter()})}
-var READY=Promise.all(Object.keys(EL).map(function(k){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=EL[k].src})}));
+var READY=Promise.all(Object.keys(EL).map(function(k){return EL[k].src}).concat(['images/intro/full.webp']).map(function(u){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=u})}));
 function post(t){try{parent.postMessage({cricketverse:t},'*')}catch(e){}}
 
 /* ---------- loading screen: pulls every picture and sound of the website into the browser while the intro plays ---------- */
