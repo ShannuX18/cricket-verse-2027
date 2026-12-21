@@ -68,11 +68,16 @@ function start(){
   var t=REDUCED?0:1;
   /* 1) the big C sweeps in from the left */
   show('arc',{opacity:0,transform:'translateX(-9%%) rotate(-8deg) scale(.94)',filter:'blur(12px) brightness(1.3)'},1300,300);
-  /* 2) the bat slides in from below and locks into the C */
-  show('bat',{opacity:0,transform:'translate(-3%%,16%%) rotate(-14deg) scale(.96)',filter:'blur(10px) brightness(1.3)'},1200,1000,'cubic-bezier(.16,.9,.28,1.08)');
-  at(REDUCED?0:2150,function(){flash(['arc','bat']);sHit()});
+  /* 2) the bat flies in from a different spot (top right, spinning) and attaches to the C */
+  if(REDUCED)EL.bat.style.opacity=1;else anims.push(EL.bat.animate([
+    {opacity:0,transform:'translate(430%,-120%) rotate(200deg) scale(.8)',filter:'blur(6px) brightness(1.4)',offset:0},
+    {opacity:1,offset:.22},
+    {opacity:1,transform:'translate(-3%,3%) rotate(-5deg) scale(1.03)',filter:'blur(0px) brightness(1.15)',offset:.86},
+    {opacity:1,transform:'none',filter:'blur(0px) brightness(1)',offset:1}
+  ],{duration:1500,delay:1500,easing:'cubic-bezier(.3,.6,.25,1)',fill:'forwards'}));
+  at(REDUCED?0:2950,function(){flash(['arc','bat']);sHit()});
   /* 3) R I C K E T fade in one after another */
-  var b1=REDUCED?0:2500;
+  var b1=REDUCED?0:3250;
   ROW1.forEach(function(k,i){show(k,{opacity:0,transform:'translate(-2.5%%,7%%) scale(.95)',filter:'blur(9px) brightness(1.25)'},850,b1+i*130);at(REDUCED?0:b1+i*130+120,function(){sTick(i)})});
   /* 4) E R S E follow underneath */
   var b2=REDUCED?0:b1+6*130+150;
