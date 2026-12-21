@@ -110,7 +110,7 @@ label,.lab{display:block;font-size:20px;color:var(--ink3);margin:0 0 6px;font-we
 .cvdot{animation:cvBob 1.6s 2.6s ease-in-out infinite;transform-box:fill-box}
 @keyframes cvBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .cvI{animation:cvFly 1.1s var(--d) cubic-bezier(.16,1,.3,1) both}
-@media(prefers-reduced-motion:reduce){.intro{display:none}}
+
 .hero h1 span+span{background:linear-gradient(100deg,#b1a99e 0%,#fff 45%,#b1a99e 55%,#928a7d 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(177,169,158,.45));animation:rise .7s .08s var(--ease) both,shine 3s 1s linear infinite}
 .hero h1{font-size:clamp(64.4px,8.51vw,128.8px)}
 
@@ -6939,7 +6939,7 @@ document.addEventListener('click',e=>{
     const h4=[...tb.querySelectorAll('h4')].some(x=>x.textContent==='Champions');if(h4&&!champ){champ=1;lock=0;boom('CHAMPIONS','#ffc857',60);try{navigator.vibrate&&navigator.vibrate([60,40,60,40,120]);}catch(e){}}if(!h4)champ=0;});}).observe(tb,{childList:true,subtree:true});
 })();
 
-(()=>{const el=document.getElementById('intro');if(!el)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();addEventListener('DOMContentLoaded',()=>window.__cvAskName&&window.__cvAskName(true));return;}
+(()=>{const el=document.getElementById('intro');if(!el)return;/* reduced-motion devices (many Windows laptops) still get the intro; intro.html shows it without movement */
   /* the intro is its own page (intro.html) shown in a frame; its ENTER button tells us to open the game */
   const fr=document.getElementById('introFrame');let done=false,ready=false;
   const go=()=>{if(done)return;done=true;try{SFX.hammer(true);}catch(e){}el.classList.add('out');setTimeout(()=>{el.remove();window.__cvAskName&&window.__cvAskName(true);},650);};
