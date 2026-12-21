@@ -15,7 +15,7 @@ html,body{height:100%;background:#000;overflow:hidden;color:#fff;font-family:'Se
 /* glow and shine only start once the whole title is on screen */
 #logo.glow{animation:breathe 3.2s ease-in-out infinite alternate}
 @keyframes breathe{from{filter:drop-shadow(0 0 10px rgba(80,190,255,.20)) drop-shadow(0 0 24px rgba(190,80,255,.12))}to{filter:drop-shadow(0 0 20px rgba(90,210,255,.50)) drop-shadow(0 0 46px rgba(200,90,255,.34))}}
-#shine{position:absolute;inset:0;opacity:0;pointer-events:none;-webkit-mask:url(images/intro/full.webp) 0 0/100% 100% no-repeat;mask:url(images/intro/full.webp) 0 0/100% 100% no-repeat;background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%) 0 0/260% 100% no-repeat;background-position:160% 0}
+#shine{position:absolute;inset:0;opacity:0;pointer-events:none;-webkit-mask:url(images/title/full.webp) 0 0/100% 100% no-repeat;mask:url(images/title/full.webp) 0 0/100% 100% no-repeat;background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%) 0 0/260% 100% no-repeat;background-position:160% 0}
 #shine.on{opacity:.9;animation:sweep 3s ease-in-out infinite}
 @keyframes sweep{0%{background-position:160% 0}65%,100%{background-position:-60% 0}}
 #logo img{position:absolute;opacity:0;will-change:transform,opacity,filter;pointer-events:none}
@@ -42,7 +42,7 @@ var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').mat
 /* the logo is cut into 12 pieces that sit exactly where they are in the finished picture (1344 x 756) */
 var P={"W": 1262, "H": 473, "r0": {"x": 264.0, "y": 64.0, "w": 186.0, "h": 152.0}, "r1": {"x": 434.0, "y": 64.0, "w": 87.0, "h": 152.0}, "r2": {"x": 507.0, "y": 62.0, "w": 183.0, "h": 154.0}, "r3": {"x": 673.0, "y": 64.0, "w": 194.0, "h": 152.0}, "r4": {"x": 835.0, "y": 64.0, "w": 184.0, "h": 152.0}, "r5": {"x": 1017.0, "y": 64.0, "w": 163.0, "h": 152.0}, "e0": {"x": 219.0, "y": 236.0, "w": 183.0, "h": 152.0}, "e1": {"x": 378.0, "y": 236.0, "w": 183.0, "h": 152.0}, "e2": {"x": 546.0, "y": 235.0, "w": 174.0, "h": 154.0}, "e3": {"x": 705.0, "y": 236.0, "w": 183.0, "h": 152.0}, "arc": {"x": 49.67185289957567, "y": 38.67185289957567, "w": 232.65629420084866, "h": 339.3041018387553}, "bat": {"x": 107.76, "y": 161.0, "w": 142.79999999999998, "h": 291.36}}, SW=P.W, SH=P.H, ROW1=['r0','r1','r2','r3','r4','r5'], ROW2=['e0','e1','e2','e3'], EL={}, logo=$('logo');
 ['arc','bat'].concat(ROW1,ROW2).forEach(function(k){
-  var p=P[k],e=document.createElement('img');e.src='images/intro/'+k+'.webp';e.alt='';e.draggable=false;
+  var p=P[k],e=document.createElement('img');e.src='images/title/'+k+'.webp';e.alt='';e.draggable=false;
   e.style.left=p.x/SW*100+'%';e.style.top=p.y/SH*100+'%';e.style.width=p.w/SW*100+'%';logo.appendChild(e);EL[k]=e});
 /* ---------- audio (synth) ---------- */
 var AC=null,master=null,noiseBuf=null,muted=false;
@@ -92,7 +92,7 @@ function start(){
   at(tEnd+100,function(){logo.classList.add('glow');$('shine').classList.add('on')});
   at(tEnd+400,function(){Object.keys(EL).forEach(function(k){EL[k].style.opacity=1;EL[k].style.transform='none';EL[k].style.filter='none'});anims.forEach(function(x){try{x.cancel()}catch(e){}})});
   at(tEnd+500,function(){animDone=true;tryEnter()})}
-var READY=Promise.all(Object.keys(EL).map(function(k){return EL[k].src}).concat(['images/intro/full.webp']).map(function(u){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=u})}));
+var READY=Promise.all(Object.keys(EL).map(function(k){return EL[k].src}).concat(['images/title/full.webp']).map(function(u){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=u})}));
 function post(t){try{parent.postMessage({cricketverse:t},'*')}catch(e){}}
 
 /* ---------- loading screen: pulls every picture and sound of the website into the browser while the intro plays ---------- */
