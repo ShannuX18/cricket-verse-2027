@@ -2448,7 +2448,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
         </button>
       </div>
       <section class="section hide" id="savedSec"><div class="card"><h3>My saved teams</h3><p>Teams you saved after an auction, kept on this device.</p><div id="savedLobby" class="hcstack"></div></div></section>
-      <p class="fine">Fan-made game. Squads, purses and released players follow the IPL 2027 retention lists of 17 November 2026. MS Dhoni and Ajinkya Rahane have retired; the mini auction uses the official 282-player list of 3 December 2026. Player ratings are this game's own estimates.</p>
+      <p class="fine">Fan-made game. Squads and purses follow the real IPL 2027 auction held on 16 December 2026; unsold and released players form the pool. MS Dhoni and Ajinkya Rahane have retired, and Mitchell Marsh and Mitchell Starc are not playing IPL 2027. Ratings follow IPL 2026 form. Player ratings are this game's own estimates.</p>
     </section>
 
     <!-- AUCTION: choose Normal or Blind -->
@@ -2477,7 +2477,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
         <button class="mode" role="radio" data-mode="mega" aria-pressed="false" aria-checked="false">
           <span class="top"><span class="when">Option 1 · Full reset</span></span>
           <h3>Mega auction</h3>
-          <span class="desc">Keep up to six of your 2026 squad at their real prices. Everyone else goes back in the pool.</span>
+          <span class="desc">Keep up to six of your 2027 squad at their real prices. Everyone else goes back in the pool.</span>
           <span class="facts"><span><b>₹120 Cr</b><span>purse</span></span><span><b>6</b><span>retentions max</span></span><span><b>6</b><span>RTM cards</span></span></span>
         </button>
         <button class="mode" role="radio" data-mode="real" aria-pressed="true" aria-checked="true">
@@ -2492,7 +2492,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
         <table class="dt"><tbody><tr><td>Under ₹1 Cr</td><td>+₹5 L</td></tr><tr><td>₹1 Cr to ₹2 Cr</td><td>+₹10 L</td></tr><tr><td>₹2 Cr to ₹5 Cr</td><td>+₹20 L</td></tr><tr><td>Above ₹5 Cr</td><td>+₹25 L</td></tr><tr><td>Auction order</td><td>Pool by pool</td></tr><tr><td>Squad limits</td><td>25 players, 8 overseas</td></tr><tr><td>Minimum squad</td><td>23 players, or ranked last</td></tr></tbody></table>
         <p class="mute" style="margin:12px 0 0">Each bid restarts the clock. Press B to bid from the keyboard.</p></div>
       <div class="card"><h3>Retentions</h3>
-        <table class="dt"><tbody><tr><td>Retention price</td><td>Player's 2026 salary</td></tr><tr><td>Mini auction</td><td>Any number, within ₹130 Cr</td></tr><tr><td>Mega auction</td><td>Up to 6, within ₹120 Cr</td></tr><tr><td>RTM cards</td><td>Mega only, 6 per team</td></tr></tbody></table>
+        <table class="dt"><tbody><tr><td>Retention price</td><td>Player's 2027 salary</td></tr><tr><td>Mini auction</td><td>Any number, within ₹130 Cr</td></tr><tr><td>Mega auction</td><td>Up to 6, within ₹120 Cr</td></tr><tr><td>RTM cards</td><td>Mega only, 6 per team</td></tr></tbody></table>
         <p class="mute" style="margin:12px 0 0">RTM: if a player's 2026 team is outbid it can match; the winner gets one final raise, then the old team matches or lets him go.</p></div>
     </section>
     </section>
@@ -2671,7 +2671,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
 
 
 <main id="squadsV" class="hide"><div class="page">
-  <div class="phead"><div><h2>2026 squads</h2><p>All ten franchises with each player's 2026 salary, the price a team pays to retain him.</p></div><button class="ghost" id="sqClose">Back</button></div>
+  <div class="phead"><div><h2>2027 squads</h2><p>All ten franchises with each player's 2027 salary, the price a team pays to retain him.</p></div><button class="ghost" id="sqClose">Back</button></div>
   <div class="sqhead" id="teamSeg" role="tablist" aria-label="Franchise"></div>
   <div id="sqSum"></div><div class="sqroles" id="sqBody"></div>
 </div></main>
@@ -2758,7 +2758,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- data ---------- */
-const TEAMS=[['CSK','Chennai Super Kings','#f9cd05','#29262b',2805],['MI','Mumbai Indians','#53465a','#fff',3260],['RCB','Royal Challengers Bengaluru','#d1171b','#fff',1415],['KKR','Kolkata Knight Riders','#3a225d','#f2c94c',4165],['SRH','Sunrisers Hyderabad','#f26522','#111',4015],['RR','Rajasthan Royals','#ea1a85','#fff',2705],['DC','Delhi Capitals','#5c5161','#fff',3950],['PBKS','Punjab Kings','#dd1f2d','#fff',1860],['GT','Gujarat Titans','#282628','#d4b26a',875],['LSG','Lucknow Super Giants','#796682','#1c191d',4745]];
+const TEAMS=[['CSK','Chennai Super Kings','#f9cd05','#29262b',1335],['MI','Mumbai Indians','#53465a','#fff',250],['RCB','Royal Challengers Bengaluru','#d1171b','#fff',965],['KKR','Kolkata Knight Riders','#3a225d','#f2c94c',1025],['SRH','Sunrisers Hyderabad','#f26522','#111',1060],['RR','Rajasthan Royals','#ea1a85','#fff',135],['DC','Delhi Capitals','#5c5161','#fff',270],['PBKS','Punjab Kings','#dd1f2d','#fff',595],['GT','Gujarat Titans','#282628','#d4b26a',495],['LSG','Lucknow Super Giants','#796682','#1c191d',1340]];
 
 /* ===== CRICKETVERSE VISUAL PACK ===== */
 const CVIMG={logos:{"CSK":"logos/CSK.svg","DC":"logos/DC.svg","GT":"logos/GT.svg","KKR":"logos/KKR.svg","LSG":"logos/LSG.svg","MI":"logos/MI.svg","PBKS":"logos/PBKS.svg","RR":"logos/RR.svg","RCB":"logos/RCB.svg","SRH":"logos/SRH.svg"},players:{"MS Dhoni":"players/MS%20Dhoni.webp","Virat Kohli":"players/Virat%20Kohli.webp","Jasprit Bumrah":"players/Jasprit%20Bumrah.webp","Shubman Gill":"players/Shubman%20Gill.webp","Abhishek Sharma":"players/Abhishek%20Sharma.webp","Heinrich Klaasen":"players/Heinrich%20Klaasen.webp","Kagiso Rabada":"players/Kagiso%20Rabada.webp","Sai Sudharsan":"players/Sai%20Sudharsan.webp","Vaibhav Sooryavanshi":"players/Vaibhav%20Sooryavanshi.webp","KL Rahul":"players/KL%20Rahul.webp","Nicholas Pooran":"players/Nicholas%20Pooran.webp","Rashid Khan":"players/Rashid%20Khan.webp","Bhuvneshwar Kumar":"players/Bhuvneshwar%20Kumar.webp","Pat Cummins":"players/Pat%20Cummins.webp","Rohit Sharma":"players/Rohit%20Sharma.webp","Shreyas Iyer":"players/Shreyas%20Iyer.webp","Varun Chakaravarthy":"players/Varun%20Chakaravarthy.webp","Yashasvi Jaiswal":"players/Yashasvi%20Jaiswal.webp","Ishan Kishan":"players/Ishan%20Kishan.webp","Jofra Archer":"players/Jofra%20Archer.webp","Jos Buttler":"players/Jos%20Buttler.webp","Josh Hazlewood":"players/Josh%20Hazlewood.webp","Kuldeep Yadav":"players/Kuldeep%20Yadav.webp","Rajat Patidar":"players/Rajat%20Patidar.webp","Ravindra Jadeja":"players/Ravindra%20Jadeja.webp","Sanju Samson":"players/Sanju%20Samson.webp","Axar Patel":"players/Axar%20Patel.webp","Mitchell Marsh":"players/Mitchell%20Marsh.webp","Phil Salt":"players/Phil%20Salt.webp","Sunil Narine":"players/Sunil%20Narine.webp","Tilak Varma":"players/Tilak%20Varma.webp","Yuzvendra Chahal":"players/Yuzvendra%20Chahal.webp","Arshdeep Singh":"players/Arshdeep%20Singh.webp","Finn Allen":"players/Finn%20Allen.webp","Jason Holder":"players/Jason%20Holder.webp","Mitchell Starc":"players/Mitchell%20Starc.webp","Noor Ahmad":"players/Noor%20Ahmad.webp","Prasidh Krishna":"players/Prasidh%20Krishna.webp","Ruturaj Gaikwad":"players/Ruturaj%20Gaikwad.webp","Ryan Rickelton":"players/Ryan%20Rickelton.webp","Suryakumar Yadav":"players/Suryakumar%20Yadav.webp","Travis Head":"players/Travis%20Head.webp","Aiden Markram":"players/Aiden%20Markram.webp","Anshul Kamboj":"players/Anshul%20Kamboj.webp","Eshan Malinga":"players/Eshan%20Malinga.webp","Hardik Pandya":"players/Hardik%20Pandya.webp","Marco Jansen":"players/Marco%20Jansen.webp","Mohammed Shami":"players/Mohammed%20Shami.webp","Mohammed Siraj":"players/Mohammed%20Siraj.webp","Prabhsimran Singh":"players/Prabhsimran%20Singh.webp","Rinku Singh":"players/Rinku%20Singh.webp","Shivam Dube":"players/Shivam%20Dube.webp","Tim David":"players/Tim%20David.webp","Nitish Kumar Reddy":"players/Nitish%20Kumar%20Reddy.webp","Riyan Parag":"players/Riyan%20Parag.webp","Tristan Stubbs":"players/Tristan%20Stubbs.webp","Dewald Brevis":"players/Dewald%20Brevis.webp","Jacob Bethell":"players/Jacob%20Bethell.webp","Krunal Pandya":"players/Krunal%20Pandya.webp","Mitchell Santner":"players/Mitchell%20Santner.webp","Quinton de Kock":"players/Quinton%20de%20Kock.webp","Rasikh Dar":"players/Rasikh%20Dar.webp","Ravi Bishnoi":"players/Ravi%20Bishnoi.webp","Rishabh Pant":"players/Rishabh%20Pant.webp","Washington Sundar":"players/Washington%20Sundar.webp","Will Jacks":"players/Will%20Jacks.webp","Azmatullah Omarzai":"players/Azmatullah%20Omarzai.webp","Josh Inglis":"players/Josh%20Inglis.webp","Kartik Tyagi":"players/Kartik%20Tyagi.webp","Lockie Ferguson":"players/Lockie%20Ferguson.webp","Matt Henry":"players/Matt%20Henry.webp","Priyansh Arya":"players/Priyansh%20Arya.webp","Angkrish Raghuvanshi":"players/Angkrish%20Raghuvanshi.webp","Avesh Khan":"players/Avesh%20Khan.webp","Cameron Green":"players/Cameron%20Green.webp","David Miller":"players/David%20Miller.webp","Deepak Chahar":"players/Deepak%20Chahar.webp","Dhruv Jurel":"players/Dhruv%20Jurel.webp","Harshal Patel":"players/Harshal%20Patel.webp","Liam Livingstone":"players/Liam%20Livingstone.webp","Marcus Stoinis":"players/Marcus%20Stoinis.webp","Prince Yadav":"players/Prince%20Yadav.webp","Shimron Hetmyer":"players/Shimron%20Hetmyer.webp","AM Ghazanfar":"players/AM%20Ghazanfar.webp","Jitesh Sharma":"players/Jitesh%20Sharma.webp","Khaleel Ahmed":"players/Khaleel%20Ahmed.webp","Lungi Ngidi":"players/Lungi%20Ngidi.webp","Matthew Breetzke":"players/Matthew%20Breetzke.webp","Mayank Yadav":"players/Mayank%20Yadav.webp","Romario Shepherd":"players/Romario%20Shepherd.webp","Shashank Singh":"players/Shashank%20Singh.webp","Spencer Johnson":"players/Spencer%20Johnson.webp","Trent Boult":"players/Trent%20Boult.webp","Venkatesh Iyer":"players/Venkatesh%20Iyer.webp","Adam Milne":"players/Adam%20Milne.webp","Akeal Hosein":"players/Akeal%20Hosein.webp","Anrich Nortje":"players/Anrich%20Nortje.webp","Ayush Badoni":"players/Ayush%20Badoni.webp","Ayush Mhatre":"players/Ayush%20Mhatre.webp","Devdutt Padikkal":"players/Devdutt%20Padikkal.webp","Gerald Coetzee":"players/Gerald%20Coetzee.webp","Kamindu Mendis":"players/Kamindu%20Mendis.webp","Kyle Jamieson":"players/Kyle%20Jamieson.webp","Matheesha Pathirana":"players/Matheesha%20Pathirana.webp","Matthew Short":"players/Matthew%20Short.webp","R Sai Kishore":"players/R%20Sai%20Kishore.webp","Rachin Ravindra":"players/Rachin%20Ravindra.webp","Sandeep Sharma":"players/Sandeep%20Sharma.webp","Sherfane Rutherford":"players/Sherfane%20Rutherford.webp","T Natarajan":"players/T%20Natarajan.webp","Wanindu Hasaranga":"players/Wanindu%20Hasaranga.webp","Xavier Bartlett":"players/Xavier%20Bartlett.webp","Ashutosh Sharma":"players/Ashutosh%20Sharma.webp","Jacob Duffy":"players/Jacob%20Duffy.webp","Jamie Overton":"players/Jamie%20Overton.webp","Mitch Owen":"players/Mitch%20Owen.webp","Rovman Powell":"players/Rovman%20Powell.webp","Abdul Samad":"players/Abdul%20Samad.webp","Cooper Connolly":"players/Cooper%20Connolly.webp","Digvesh Rathi":"players/Digvesh%20Rathi.webp","Mukesh Kumar":"players/Mukesh%20Kumar.webp","Naman Dhir":"players/Naman%20Dhir.webp","Nandre Burger":"players/Nandre%20Burger.webp","Nuwan Thushara":"players/Nuwan%20Thushara.webp","Rahul Tewatia":"players/Rahul%20Tewatia.webp","Shardul Thakur":"players/Shardul%20Thakur.webp","Tim Seifert":"players/Tim%20Seifert.webp","Tushar Deshpande":"players/Tushar%20Deshpande.webp","Yash Dayal":"players/Yash%20Dayal.webp","Ben Dwarshuis":"players/Ben%20Dwarshuis.webp","Glenn Phillips":"players/Glenn%20Phillips.webp","Jaydev Unadkat":"players/Jaydev%20Unadkat.webp","Pathum Nissanka":"players/Pathum%20Nissanka.webp","Suyash Sharma":"players/Suyash%20Sharma.webp","Vaibhav Arora":"players/Vaibhav%20Arora.webp","Aniket Verma":"players/Aniket%20Verma.webp","Corbin Bosch":"players/Corbin%20Bosch.webp","Donovan Ferreira":"players/Donovan%20Ferreira.webp","Dushmantha Chameera":"players/Dushmantha%20Chameera.webp","George Linde":"players/George%20Linde.webp","Harpreet Brar":"players/Harpreet%20Brar.webp","Jordan Cox":"players/Jordan%20Cox.webp","Lhuan-dre Pretorius":"players/Lhuan-dre%20Pretorius.webp","Luke Wood":"players/Luke%20Wood.webp","Mohsin Khan":"players/Mohsin%20Khan.webp","Rahul Chahar":"players/Rahul%20Chahar.webp","Ramandeep Singh":"players/Ramandeep%20Singh.webp","Rehan Ahmed":"players/Rehan%20Ahmed.webp","Sameer Rizvi":"players/Sameer%20Rizvi.webp","Sarfaraz Khan":"players/Sarfaraz%20Khan.webp","Tom Banton":"players/Tom%20Banton.webp","Urvil Patel":"players/Urvil%20Patel.webp","Vyshak Vijaykumar":"players/Vyshak%20Vijaykumar.webp","Zak Foulkes":"players/Zak%20Foulkes.webp","Navdeep Saini":"players/Navdeep%20Saini.webp","Nitish Rana":"players/Nitish%20Rana.webp","Vipraj Nigam":"players/Vipraj%20Nigam.webp","Akash Madhwal":"players/Akash%20Madhwal.webp","Ashwani Kumar":"players/Ashwani%20Kumar.webp","Blessing Muzarabani":"players/Blessing%20Muzarabani.webp","Connor Esterhuizen":"players/Connor%20Esterhuizen.webp","David Payne":"players/David%20Payne.webp","Dilshan Madushanka":"players/Dilshan%20Madushanka.webp","Harsh Dubey":"players/Harsh%20Dubey.webp","Karun Nair":"players/Karun%20Nair.webp","Kuldeep Sen":"players/Kuldeep%20Sen.webp","Kwena Maphaka":"players/Kwena%20Maphaka.webp","Manish Pandey":"players/Manish%20Pandey.webp","Mukesh Choudhary":"players/Mukesh%20Choudhary.webp","Prithvi Shaw":"players/Prithvi%20Shaw.webp","Rahul Tripathi":"players/Rahul%20Tripathi.webp","Shahbaz Ahmed":"players/Shahbaz%20Ahmed.webp","Shivam Mavi":"players/Shivam%20Mavi.webp","Umran Malik":"players/Umran%20Malik.webp","Yash Thakur":"players/Yash%20Thakur.webp","Zeeshan Ansari":"players/Zeeshan%20Ansari.webp","Gurjapneet Singh":"players/Gurjapneet%20Singh.webp","Ishant Sharma":"players/Ishant%20Sharma.webp","Kartik Sharma":"players/Kartik%20Sharma.webp","Manimaran Siddharth":"players/Manimaran%20Siddharth.webp","Shreyas Gopal":"players/Shreyas%20Gopal.webp","Shubham Dubey":"players/Shubham%20Dubey.webp","Abishek Porel":"players/Abishek%20Porel.webp","Anukul Roy":"players/Anukul%20Roy.webp","Arshin Kulkarni":"players/Arshin%20Kulkarni.webp","Akash Singh":"players/Akash%20Singh.webp","Anuj Rawat":"players/Anuj%20Rawat.webp","Arshad Khan":"players/Arshad%20Khan.webp","Gurnoor Brar":"players/Gurnoor%20Brar.webp","Jayant Yadav":"players/Jayant%20Yadav.webp","Manav Suthar":"players/Manav%20Suthar.webp","Musheer Khan":"players/Musheer%20Khan.webp","Nishant Sindhu":"players/Nishant%20Sindhu.webp","Raj Angad Bawa":"players/Raj%20Angad%20Bawa.webp","Ramakrishna Ghosh":"players/Ramakrishna%20Ghosh.webp","Shahrukh Khan":"players/Shahrukh%20Khan.webp","Smaran Ravichandran":"players/Smaran%20Ravichandran.webp","Suryansh Shedge":"players/Suryansh%20Shedge.webp","Vishnu Vinod":"players/Vishnu%20Vinod.webp","Himmat Singh":"players/Himmat%20Singh.webp","Kulwant Khejroliya":"players/Kulwant%20Khejroliya.webp","Kumar Kushagra":"players/Kumar%20Kushagra.webp","Nehal Wadhera":"players/Nehal%20Wadhera.webp","Prashant Veer":"players/Prashant%20Veer.webp","Vicky Ostwal":"players/Vicky%20Ostwal.webp","Abhinandan Singh":"players/Abhinandan%20Singh.webp","Akshat Raghuwanshi":"players/Akshat%20Raghuwanshi.webp","Aman Rao Perala":"players/Aman%20Rao%20Perala.webp","Arjun Tendulkar":"players/Arjun%20Tendulkar.webp","Ashok Sharma":"players/Ashok%20Sharma.webp","Harnoor Pannu":"players/Harnoor%20Pannu.webp","Kanishk Chouhan":"players/Kanishk%20Chouhan.webp","Krish Bhagat":"players/Krish%20Bhagat.webp","Madhav Tiwari":"players/Madhav%20Tiwari.webp","Mayank Markande":"players/Mayank%20Markande.webp","Praful Hinge":"players/Praful%20Hinge.webp","Prashant Solanki":"players/Prashant%20Solanki.webp","Pyla Avinash":"players/Pyla%20Avinash.webp","Raghu Sharma":"players/Raghu%20Sharma.webp","Sahil Parakh":"players/Sahil%20Parakh.webp","Sakib Hussain":"players/Sakib%20Hussain.webp","Salil Arora":"players/Salil%20Arora.webp","Sarthak Ranjan":"players/Sarthak%20Ranjan.webp","Saurabh Dubey":"players/Saurabh%20Dubey.webp","Sushant Mishra":"players/Sushant%20Mishra.webp","Ajay Mandal":"players/Ajay%20Mandal.webp","Aman Khan":"players/Aman%20Khan.webp","Amit Kumar":"players/Amit%20Kumar.webp","Atharva Ankolekar":"players/Atharva%20Ankolekar.webp","Brijesh Sharma":"players/Brijesh%20Sharma.webp","Daksh Kamra":"players/Daksh%20Kamra.webp","Danish Malewar":"players/Danish%20Malewar.webp","Krains Fuletra":"players/Krains%20Fuletra.webp","Mangesh Yadav":"players/Mangesh%20Yadav.webp","Mayank Rawat":"players/Mayank%20Rawat.webp","Mohammed Izhar":"players/Mohammed%20Izhar.webp","Mukul Choudhary":"players/Mukul%20Choudhary.webp","Naman Tiwari":"players/Naman%20Tiwari.webp","Onkar Tarmale":"players/Onkar%20Tarmale.webp","Praveen Dubey":"players/Praveen%20Dubey.webp","Ravi Singh":"players/Ravi%20Singh.webp","Robin Minz":"players/Robin%20Minz.webp","Satwik Deswal":"players/Satwik%20Deswal.webp","Shivang Kumar":"players/Shivang%20Kumar.webp","Swapnil Singh":"players/Swapnil%20Singh.webp","Tejasvi Dahiya":"players/Tejasvi%20Dahiya.webp","Tripurana Vijay":"players/Tripurana%20Vijay.webp","Vignesh Puthur":"players/Vignesh%20Puthur.webp","Vihaan Malhotra":"players/Vihaan%20Malhotra.webp","Vishal Nishad":"players/Vishal%20Nishad.webp","Yash Raj Punja":"players/Yash%20Raj%20Punja.webp","Yudhvir Singh":"players/Yudhvir%20Singh.webp"}};
@@ -3104,207 +3104,262 @@ function cvFigWrap(p,svg,noKit,mode){
  const img=emb?`<img${ia} class="cvp${kit&&!kit.url&&!kit.bad?' kitp':''}"${kit?` data-kit="${esc(kit.key)}"`:''} alt="${esc(p.n)}" src="${kit&&kit.url?kit.url:emb}" onerror="this.remove()">`:`<img${ia} class="cvp" alt="" src="${f}.jpg" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='${f}.png'}else this.remove()">`;
  return (emb?'':svg)+img+`${emb?`<span class="cvk">${cvNum(p.n)}</span>`:''}<span class="cvf">${cvFl(p.c)}${p.os?CVPL:''}</span><i class="cvr ${cvRar(p.r)}"></i>`;}
 const TI=Object.fromEntries(TEAMS.map((t,i)=>[t[0],i]));
-const RET=`CSK|Ruturaj Gaikwad|IND|BAT|84|1800
-CSK|Sanju Samson|IND|WK|86|1800
-CSK|Shivam Dube|IND|AR|81|1200
-CSK|Noor Ahmad|AFG|BOWL|80|1000
-CSK|Dewald Brevis|RSA|BAT|80|220
-CSK|Liam Livingstone|ENG|AR|80|600
-CSK|Jamie Overton|ENG|AR|80|150
-CSK|Akeal Hosein|WI|BOWL|78|200
-CSK|Jack Edwards|AUS|AR|72|300
-CSK|Ayush Mhatre|IND|BAT|81|30
-CSK|Anshul Kamboj|IND|BOWL|75|340
-CSK|Sarfaraz Khan|IND|BAT|78|75
-CSK|Rahul Chahar|IND|BOWL|75|520
-CSK|Mukesh Choudhary|IND|BOWL|78|30
-CSK|Urvil Patel|IND|WK|79|30
-CSK|Shreyas Gopal|IND|BOWL|69|30
-CSK|Gurjapneet Singh|IND|BOWL|72|220
-CSK|Ramakrishna Ghosh|IND|AR|67|30
+const RET=`CSK|Sanju Samson|IND|WK|86|1800
+CSK|Ruturaj Gaikwad|IND|BAT|81|1800
 CSK|Kartik Sharma|IND|WK|72|1420
-MI|Rohit Sharma|IND|BAT|94|1630
-MI|Suryakumar Yadav|IND|BAT|90|1635
-MI|Jasprit Bumrah|IND|BOWL|96|1800
-MI|Tilak Varma|IND|BAT|88|800
+CSK|Shivam Dube|IND|AR|78|1200
+CSK|Noor Ahmad|AFG|BOWL|80|1000
+CSK|Samant Jakhar|IND|AR|76|520
+CSK|Rahul Chahar|IND|BOWL|75|520
+CSK|Anshul Kamboj|IND|BOWL|82|340
+CSK|Avesh Khan|IND|BOWL|79|320
+CSK|Tushar Deshpande|IND|BOWL|76|320
+CSK|Jack Edwards|AUS|AR|72|300
+CSK|Dewald Brevis|RSA|BAT|80|220
+CSK|Gurjapneet Singh|IND|BOWL|72|220
+CSK|Akeal Hosein|WI|BOWL|78|200
+CSK|Nathan Smith|NZ|AR|72|200
+CSK|Jamie Overton|ENG|AR|80|150
+CSK|Sarfaraz Khan|IND|BAT|78|75
+CSK|Nitish Rana|IND|BAT|80|50
+CSK|Ayush Mhatre|IND|BAT|81|30
+CSK|Prashant Veer|IND|AR|80|30
+CSK|Urvil Patel|IND|WK|79|30
+CSK|Mukesh Choudhary|IND|BOWL|78|30
+CSK|Shreyas Gopal|IND|BOWL|69|30
+CSK|Daksh Kamra|IND|AR|68|30
+CSK|Ramakrishna Ghosh|IND|AR|67|30
+MI|Matheesha Pathirana|SL|BOWL|82|2800
+MI|Jasprit Bumrah|IND|BOWL|92|1800
 MI|Arshdeep Singh|IND|BOWL|88|1800
+MI|Suryakumar Yadav|IND|BAT|86|1635
+MI|Rohit Sharma|IND|BAT|94|1630
+MI|Tilak Varma|IND|BAT|88|800
+MI|Will Jacks|ENG|AR|82|525
+MI|Naman Dhir|IND|AR|77|525
+MI|Sherfane Rutherford|WI|BAT|74|260
+MI|Mitchell Santner|NZ|AR|81|200
+MI|Shardul Thakur|IND|AR|79|200
 MI|Quinton de Kock|RSA|WK|85|100
 MI|Ryan Rickelton|RSA|WK|80|100
-MI|Will Jacks|ENG|AR|82|525
-MI|Mitchell Santner|NZ|AR|81|200
-MI|Sherfane Rutherford|WI|BAT|74|260
 MI|Corbin Bosch|RSA|AR|78|75
-MI|Shardul Thakur|IND|AR|79|200
-MI|Naman Dhir|IND|AR|77|525
+MI|SDNV Prasad|IND|WK|72|30
 MI|Ashwani Kumar|IND|BOWL|68|30
-MI|Raj Angad Bawa|IND|AR|64|30
+MI|Krish Bhagat|IND|AR|68|30
+MI|Jhathavedh Subramanyan|IND|BOWL|67|30
+MI|Rahul Kumar|IND|BAT|67|30
+MI|Divyansh Joshi|IND|AR|67|30
+MI|Kartik Yadav|IND|AR|67|30
+MI|Navpreet Singh|IND|BOWL|67|30
 MI|Raghu Sharma|IND|BOWL|65|30
-RCB|Virat Kohli|IND|BAT|96|2100
-RCB|Rajat Patidar|IND|BAT|88|1100
-RCB|Phil Salt|ENG|WK|87|1150
+MI|Raj Angad Bawa|IND|AR|64|30
+RCB|Virat Kohli|IND|BAT|97|2100
 RCB|Josh Hazlewood|AUS|BOWL|86|1250
-RCB|Tim David|AUS|BAT|85|300
-RCB|Romario Shepherd|WI|AR|78|150
-RCB|Jacob Duffy|NZ|BOWL|79|200
-RCB|Jordan Cox|ENG|WK|76|75
-RCB|Nuwan Thushara|SL|BOWL|72|160
-RCB|Bhuvneshwar Kumar|IND|BOWL|92|1075
-RCB|Krunal Pandya|IND|AR|84|575
-RCB|Jitesh Sharma|IND|WK|78|100
+RCB|Phil Salt|ENG|WK|87|1150
+RCB|Rajat Patidar|IND|BAT|89|1100
+RCB|Bhuvneshwar Kumar|IND|BOWL|93|1075
 RCB|Venkatesh Iyer|IND|AR|79|700
-RCB|Devdutt Padikkal|IND|BAT|80|200
+RCB|Rasikh Dar|IND|BOWL|82|600
+RCB|Krunal Pandya|IND|AR|84|575
 RCB|Yash Dayal|IND|BOWL|76|500
+RCB|Tim David|AUS|BAT|85|300
 RCB|Suyash Sharma|IND|BOWL|75|260
-RCB|Rasikh Dar|IND|BOWL|79|600
+RCB|Devdutt Padikkal|IND|BAT|80|200
+RCB|Jacob Duffy|NZ|BOWL|79|200
+RCB|Tom Curran|ENG|AR|70|200
+RCB|Nuwan Thushara|SL|BOWL|72|160
+RCB|Shahrukh Khan|IND|BAT|69|160
+RCB|Romario Shepherd|WI|AR|78|150
+RCB|Jitesh Sharma|IND|WK|78|100
+RCB|Jordan Cox|ENG|WK|76|75
+RCB|Manvanth Kumar|IND|AR|67|30
+RCB|Badal Rawat|IND|BOWL|67|30
+RCB|Pratyush Kumar|IND|BOWL|67|30
 RCB|Abhinandan Singh|IND|BOWL|65|30
 RCB|Kanishk Chouhan|IND|AR|65|30
 RCB|Vicky Ostwal|IND|BOWL|65|30
-KKR|Cameron Green|AUS|AR|81|2520
+KKR|Cameron Green|AUS|AR|78|2520
+KKR|Ben Stokes|ENG|AR|89|1400
+KKR|Rinku Singh|IND|BAT|86|1300
 KKR|Sunil Narine|WI|AR|90|1200
+KKR|Varun Chakaravarthy|IND|BOWL|84|1200
+KKR|Dan Lawrence|ENG|AR|70|900
+KKR|Nehal Wadhera|IND|BAT|79|600
+KKR|Harshit Rana|IND|BOWL|81|400
+KKR|Ramandeep Singh|IND|AR|70|400
+KKR|Angkrish Raghuvanshi|IND|BAT|83|300
 KKR|Finn Allen|NZ|BAT|84|200
+KKR|Vaibhav Arora|IND|BOWL|72|180
 KKR|Rovman Powell|WI|BAT|79|150
 KKR|Tim Seifert|NZ|WK|79|150
-KKR|Varun Chakaravarthy|IND|BOWL|84|1200
-KKR|Rinku Singh|IND|BAT|86|1300
-KKR|Harshit Rana|IND|BOWL|81|400
-KKR|Angkrish Raghuvanshi|IND|BAT|79|300
-KKR|Ramandeep Singh|IND|AR|70|400
-KKR|Vaibhav Arora|IND|BOWL|72|180
+KKR|Shamar Joseph|WI|BOWL|75|75
+KKR|Rahul Tripathi|IND|BAT|73|75
 KKR|Manish Pandey|IND|BAT|70|75
 KKR|Anukul Roy|IND|AR|68|40
-KKR|Kartik Tyagi|IND|BOWL|79|30
+KKR|Kartik Tyagi|IND|BOWL|83|30
+KKR|Yudhvir Singh|IND|AR|72|30
+KKR|Onkar Tarmale|IND|BOWL|69|30
+KKR|Sairaj Patil|IND|AR|67|30
 KKR|Prashant Solanki|IND|BOWL|64|30
 KKR|Sarthak Ranjan|IND|BAT|64|30
 KKR|Saurabh Dubey|IND|BOWL|64|30
+SRH|Heinrich Klaasen|RSA|WK|91|2300
 SRH|Pat Cummins|AUS|BOWL|88|1800
-SRH|Heinrich Klaasen|RSA|WK|90|2300
-SRH|Brydon Carse|ENG|BOWL|77|100
-SRH|Nathan Ellis|AUS|BOWL|80|200
-SRH|Eshan Malinga|SL|BOWL|80|120
+SRH|Bailapudi Yeswanth|IND|BOWL|80|1525
 SRH|Abhishek Sharma|IND|AR|93|1400
-SRH|Ishan Kishan|IND|WK|90|1125
+SRH|Ishan Kishan|IND|WK|92|1125
 SRH|Nitish Kumar Reddy|IND|AR|85|600
-SRH|Khaleel Ahmed|IND|BOWL|79|480
 SRH|T Natarajan|IND|BOWL|79|500
+SRH|Khaleel Ahmed|IND|BOWL|79|480
+SRH|Shai Hope|WI|WK|79|380
+SRH|Ravi Singh|IND|WK|75|320
+SRH|Abishek Porel|IND|WK|79|300
+SRH|Rachin Ravindra|NZ|AR|81|200
+SRH|Nathan Ellis|AUS|BOWL|80|200
+SRH|Shimron Hetmyer|WI|BAT|76|200
+SRH|Salil Arora|IND|WK|76|150
+SRH|Eshan Malinga|SL|BOWL|84|120
+SRH|Brydon Carse|ENG|BOWL|77|100
+SRH|Sakib Hussain|IND|BOWL|80|30
 SRH|Aniket Verma|IND|BAT|79|30
 SRH|Harsh Dubey|IND|AR|75|30
-SRH|Krains Fuletra|IND|BOWL|73|30
-SRH|Praful Hinge|IND|BOWL|68|30
-SRH|Sakib Hussain|IND|BOWL|76|30
-SRH|Salil Arora|IND|WK|76|150
 SRH|Shivang Kumar|IND|AR|74|30
+SRH|Krains Fuletra|IND|BOWL|73|30
 SRH|Smaran Ravichandran|IND|BAT|68|30
+SRH|Praful Hinge|IND|BOWL|68|30
+SRH|Abhilash Shetty|IND|BOWL|68|30
 RR|Yashasvi Jaiswal|IND|BAT|91|1800
+RR|Nahid Rana|BAN|BOWL|72|1500
 RR|Ravindra Jadeja|IND|AR|87|1400
-RR|Riyan Parag|IND|AR|82|1400
-RR|Dhruv Jurel|IND|WK|83|1400
-RR|Jofra Archer|ENG|BOWL|89|1250
-RR|Dasun Shanaka|SL|AR|79|200
-RR|Donovan Ferreira|RSA|AR|80|100
-RR|Lhuan-dre Pretorius|RSA|WK|80|30
-RR|Nandre Burger|RSA|BOWL|76|350
+RR|Dhruv Jurel|IND|WK|86|1400
+RR|Riyan Parag|IND|AR|79|1400
+RR|Jofra Archer|ENG|BOWL|91|1250
 RR|Mohammed Shami|IND|BOWL|89|800
 RR|Ravi Bishnoi|IND|BOWL|83|720
+RR|James Coles|ENG|AR|70|720
 RR|Sandeep Sharma|IND|BOWL|80|400
-RR|Vaibhav Sooryavanshi|IND|BAT|94|110
-RR|Manimaran Siddharth|IND|BOWL|69|75
-RR|Shubham Dubey|IND|BAT|68|80
-RR|Yash Raj Punja|IND|BOWL|65|30
+RR|Nandre Burger|RSA|BOWL|76|350
+RR|Vikalp Tiwari|IND|AR|74|260
+RR|Dasun Shanaka|SL|AR|79|200
+RR|Vaibhav Sooryavanshi|IND|BAT|96|110
+RR|Donovan Ferreira|RSA|AR|80|100
 RR|Sushant Mishra|IND|BOWL|65|90
+RR|Shubham Dubey|IND|BAT|68|80
+RR|Manimaran Siddharth|IND|BOWL|69|75
+RR|Lhuan-dre Pretorius|RSA|WK|80|30
 RR|Brijesh Sharma|IND|BOWL|75|30
 RR|Aman Rao Perala|IND|BAT|70|30
-DC|Rishabh Pant|IND|WK|89|1500
-DC|KL Rahul|IND|WK|90|1400
-DC|Axar Patel|IND|AR|85|1650
+RR|Kodimela Himateja|IND|BAT|67|30
+RR|Pukhraj Mann|IND|BAT|67|30
+RR|Yash Raj Punja|IND|BOWL|65|30
+RR|JJ Basson|RSA|BOWL|63|30
+DC|Sonny Baker|ENG|BOWL|71|2400
+DC|Axar Patel|IND|AR|82|1650
+DC|Rishabh Pant|IND|WK|84|1500
+DC|KL Rahul|IND|WK|92|1400
 DC|Tristan Stubbs|RSA|BAT|85|1000
-DC|David Miller|RSA|BAT|88|200
-DC|Lungi Ngidi|RSA|BOWL|82|200
-DC|Kyle Jamieson|NZ|BOWL|82|200
-DC|Ashutosh Sharma|IND|BAT|78|380
-DC|Prithvi Shaw|IND|BAT|72|75
+DC|Auqib Dar|IND|BOWL|73|840
 DC|Mukesh Kumar|IND|BOWL|76|800
+DC|Paul Walter|ENG|BAT|76|520
+DC|Mahli Beardman|AUS|BOWL|68|440
+DC|Ashutosh Sharma|IND|BAT|78|380
+DC|David Miller|RSA|BAT|88|200
+DC|Kyle Jamieson|NZ|BOWL|82|200
+DC|Lungi Ngidi|RSA|BOWL|82|200
+DC|Jaydev Unadkat|IND|BOWL|71|100
+DC|Sukhdeep Singh Bajwa|IND|AR|70|100
 DC|Sameer Rizvi|IND|BAT|74|95
+DC|Prithvi Shaw|IND|BAT|72|75
 DC|Vipraj Nigam|IND|AR|76|50
 DC|Zeeshan Ansari|IND|BOWL|72|40
-DC|Auqib Dar|IND|BOWL|73|840
 DC|Madhav Tiwari|IND|AR|68|40
+DC|Ashwin Hebbar|IND|BAT|73|30
+DC|Sahil Parakh|IND|BAT|68|30
+DC|Aryaman Singh|IND|AR|68|30
+DC|Vivek Shelar|IND|BOWL|67|30
 DC|Tripurana Vijay|IND|AR|64|30
 PBKS|Shreyas Iyer|IND|BAT|88|2675
-PBKS|Hardik Pandya|IND|AR|91|1800
-PBKS|Yuzvendra Chahal|IND|BOWL|88|1800
-PBKS|Marco Jansen|RSA|AR|87|700
+PBKS|Yuzvendra Chahal|IND|BOWL|86|1800
+PBKS|Hardik Pandya|IND|AR|86|1800
 PBKS|Marcus Stoinis|AUS|AR|83|1100
-PBKS|Azmatullah Omarzai|AFG|AR|82|240
-PBKS|Xavier Bartlett|AUS|BOWL|80|80
-PBKS|Cooper Connolly|AUS|AR|80|300
-PBKS|Ben Dwarshuis|AUS|BOWL|79|440
-PBKS|Prabhsimran Singh|IND|WK|85|400
-PBKS|Priyansh Arya|IND|BAT|83|380
 PBKS|Shashank Singh|IND|BAT|81|550
-PBKS|Harpreet Brar|IND|BOWL|77|150
+PBKS|Trent Boult|NZ|BOWL|78|520
+PBKS|Ben Dwarshuis|AUS|BOWL|79|440
+PBKS|Prabhsimran Singh|IND|WK|88|400
+PBKS|Priyansh Arya|IND|BAT|87|380
+PBKS|Akash Deep|IND|BOWL|79|320
+PBKS|Cooper Connolly|AUS|AR|80|300
+PBKS|Azmatullah Omarzai|AFG|AR|82|240
 PBKS|Vyshak Vijaykumar|IND|BOWL|78|180
 PBKS|Yash Thakur|IND|BOWL|75|160
+PBKS|Harpreet Brar|IND|BOWL|77|150
+PBKS|Richard Gleeson|ENG|BOWL|72|150
+PBKS|Gurnoor Brar|IND|BOWL|67|130
+PBKS|Nikhil Chaudhary|AUS|AR|75|100
+PBKS|Vishnu Vinod|IND|WK|70|95
+PBKS|Xavier Bartlett|AUS|BOWL|80|80
+PBKS|Tejasvi Dahiya|IND|WK|70|80
+PBKS|Kartik Chadha|IND|BOWL|70|65
+PBKS|Aman Khan|IND|AR|72|30
 PBKS|Musheer Khan|IND|AR|70|30
 PBKS|Harnoor Pannu|IND|BAT|67|30
-PBKS|Suryansh Shedge|IND|AR|77|30
-PBKS|Vishnu Vinod|IND|WK|70|95
-GT|Shubman Gill|IND|BAT|94|1650
-GT|Sai Sudharsan|IND|BAT|90|850
 GT|Rashid Khan|AFG|BOWL|91|1800
-GT|Jos Buttler|ENG|WK|89|1575
-GT|Kagiso Rabada|RSA|BOWL|89|1075
-GT|Glenn Phillips|NZ|AR|79|200
-GT|Jason Holder|WI|AR|87|700
-GT|Tom Banton|ENG|WK|74|200
-GT|Mohammed Siraj|IND|BOWL|88|1225
-GT|Prasidh Krishna|IND|BOWL|84|950
-GT|Washington Sundar|IND|AR|80|320
+GT|Shubman Gill|IND|BAT|95|1650
+GT|Jos Buttler|ENG|WK|90|1575
+GT|Mohammed Siraj|IND|BOWL|89|1225
+GT|Kagiso Rabada|RSA|BOWL|92|1075
+GT|Prasidh Krishna|IND|BOWL|85|950
+GT|Sai Sudharsan|IND|BAT|92|850
+GT|Jason Holder|WI|AR|88|700
 GT|Harshal Patel|IND|BOWL|77|400
 GT|Rahul Tewatia|IND|AR|73|400
+GT|Washington Sundar|IND|AR|80|320
+GT|Anrich Nortje|RSA|BOWL|78|320
+GT|Glenn Phillips|NZ|AR|79|200
+GT|Tom Banton|ENG|WK|74|200
 GT|R Sai Kishore|IND|BOWL|73|200
-GT|Jayant Yadav|IND|AR|65|75
-GT|Anuj Rawat|IND|WK|65|30
-GT|Kumar Kushagra|IND|WK|69|65
-GT|Manav Suthar|IND|BOWL|67|30
-GT|Nishant Sindhu|IND|AR|65|30
-GT|Gurnoor Brar|IND|BOWL|67|130
 GT|Arshad Khan|IND|AR|65|130
 GT|Ashok Sharma|IND|BOWL|64|90
+GT|Jayant Yadav|IND|AR|65|75
+GT|Kumar Kushagra|IND|WK|69|65
+GT|Suryansh Shedge|IND|AR|77|30
+GT|Manav Suthar|IND|BOWL|67|30
+GT|Md Kounain Quraishi|IND|AR|67|30
+GT|Yash Rathod|IND|AR|67|30
+GT|Anuj Rawat|IND|WK|65|30
+GT|Nishant Sindhu|IND|AR|65|30
 LSG|Nicholas Pooran|WI|WK|88|2100
-LSG|Mitchell Marsh|AUS|AR|89|340
-LSG|Aiden Markram|RSA|BAT|85|200
-LSG|Josh Inglis|AUS|WK|80|860
-LSG|Sam Curran|ENG|AR|80|240
-LSG|Kuldeep Yadav|IND|BOWL|89|1325
+LSG|Siddharth Joon|IND|WK|80|1975
+LSG|Kuldeep Yadav|IND|BOWL|86|1325
 LSG|Mayank Yadav|IND|BOWL|79|1100
-LSG|Ayush Badoni|IND|BAT|76|400
+LSG|Josh Inglis|AUS|WK|80|860
+LSG|Uday Saharan|IND|BAT|78|640
 LSG|Abdul Samad|IND|BAT|75|420
-LSG|Digvesh Rathi|IND|BOWL|77|30
+LSG|Deepak Chahar|IND|BOWL|78|400
 LSG|Mohsin Khan|IND|BOWL|77|400
+LSG|Ayush Badoni|IND|BAT|76|400
+LSG|Mukul Choudhary|IND|WK|77|260
+LSG|Sam Curran|ENG|AR|80|240
 LSG|Shahbaz Ahmed|IND|AR|74|240
+LSG|Akshat Raghuwanshi|IND|BAT|64|220
+LSG|Aiden Markram|RSA|BAT|85|200
+LSG|Spencer Johnson|AUS|BOWL|70|200
+LSG|Dushmantha Chameera|SL|BOWL|74|100
+LSG|Prince Yadav|IND|BOWL|83|30
+LSG|Digvesh Rathi|IND|BOWL|77|30
 LSG|Akash Singh|IND|BOWL|67|30
 LSG|Arjun Tendulkar|IND|BOWL|67|30
-LSG|Prince Yadav|IND|BOWL|79|30
-LSG|Mukul Choudhary|IND|WK|77|260
-LSG|Akshat Raghuwanshi|IND|BAT|64|220
-LSG|Arshin Kulkarni|IND|AR|67|30`;
+LSG|Arshin Kulkarni|IND|AR|67|30
+LSG|Raj Limbani|IND|BOWL|67|30
+LSG|Rohan Rana|IND|AR|67|30
+LSG|Emanjot Singh Chahal|IND|AR|67|30`;
 const RAW=`Travis Head|AUS|BAT|200|83|SRH
-Mitchell Starc|AUS|BOWL|200|88|DC
-Trent Boult|NZ|BOWL|200|78|MI
-Matheesha Pathirana|SL|BOWL|200|82|KKR
 Pathum Nissanka|SL|BAT|150|80|DC
-Shimron Hetmyer|WI|BAT|150|76|RR
 Ben Duckett|ENG|BAT|150|79|DC
 Matthew Breetzke|RSA|BAT|100|78|LSG
-Nitish Rana|IND|BAT|100|80|DC
-Nehal Wadhera|IND|BAT|100|79|PBKS
-Shahrukh Khan|IND|BAT|75|69|GT
 Karun Nair|IND|BAT|75|72|DC
-Rahul Tripathi|IND|BAT|75|73|KKR
 Mahipal Lomror|IND|BAT|50|70|MI
-Abishek Porel|IND|WK|75|79|DC
 Connor Esterhuizen|RSA|WK|50|69|GT
-Rachin Ravindra|NZ|AR|150|81|KKR
 Jacob Bethell|ENG|AR|150|82|RCB
 Kamindu Mendis|SL|AR|100|76|SRH
 Matthew Short|AUS|AR|100|75|CSK
@@ -3318,70 +3373,52 @@ Mustafizur Rahman|BAN|BOWL|150|79|KKR
 Lockie Ferguson|NZ|BOWL|150|79|PBKS
 Matt Henry|NZ|BOWL|100|79|CSK
 Gerald Coetzee|RSA|BOWL|150|74|SRH
-Anrich Nortje|RSA|BOWL|150|78|LSG
-Deepak Chahar|IND|BOWL|100|78|MI
 AM Ghazanfar|AFG|BOWL|75|77|MI
-Akash Deep|IND|BOWL|100|79|KKR
-Avesh Khan|IND|BOWL|100|79|LSG
 Kwena Maphaka|RSA|BOWL|100|79|RR
 Keshav Maharaj|RSA|BOWL|75|71|MI
-Dushmantha Chameera|SL|BOWL|75|74|DC
 Dilshan Madushanka|SL|BOWL|75|74|SRH
-Tushar Deshpande|IND|BOWL|75|76|RR
 Blessing Muzarabani|ZIM|BOWL|75|75|KKR
-Jaydev Unadkat|IND|BOWL|100|71|SRH
 Ishant Sharma|IND|BOWL|75|72|GT
 Umran Malik|IND|BOWL|75|69|KKR
 Luke Wood|ENG|BOWL|75|70|GT
 Adam Milne|NZ|BOWL|75|72|RR
 Navdeep Saini|IND|BOWL|75|70|KKR
-Richard Gleeson|ENG|BOWL|75|72|RCB
 Mayank Markande|IND|BOWL|50|69|MI
 Akash Madhwal|IND|BOWL|50|70|CSK
 Shivam Mavi|IND|BOWL|50|69|SRH
 Kuldeep Sen|IND|BOWL|50|71|RR
 David Payne|ENG|BOWL|75|71|SRH
-Prashant Veer|IND|AR|30|76|CSK
 Vignesh Puthur|IND|BOWL|30|69|RR
 Atharva Ankolekar|IND|AR|30|66|MI
 Robin Minz|IND|WK|30|66|MI
 Danish Malewar|IND|BAT|30|64|MI
 Tejasvi Singh|IND|WK|30|69|KKR
-Aman Khan|IND|AR|30|68|CSK
-Yudhvir Singh|IND|AR|30|68|RR
 Luvnith Sisodia|IND|WK|30|65|KKR
 Mayank Rawat|IND|AR|30|64|MI
 Kuldip Yadav|IND|BOWL|30|66|CSK
 Praveen Dubey|IND|BOWL|30|68|PBKS
 Mohammed Izhar|IND|BOWL|30|64|MI
-Krish Bhagat|IND|AR|30|64|MI
 Mangesh Yadav|IND|BOWL|30|69|RCB
 Vihaan Malhotra|IND|BAT|30|69|RCB
 Kulwant Khejroliya|IND|BOWL|30|64|GT
 Naman Tiwari|IND|BOWL|30|64|LSG
 Ruchit Ahir|IND|AR|30|64|MI
 Macneil Noronha|IND|BAT|30|65|CSK
-Daksh Kamra|IND|AR|30|64|KKR
-Onkar Tarmale|IND|BOWL|30|65|SRH
 Pyla Avinash|IND|BAT|30|69|PBKS
 Vishal Nishad|IND|BOWL|30|66|PBKS
-Sahil Parakh|IND|BAT|30|64|DC
 Ajay Mandal|IND|AR|30|66|DC
 Amit Kumar|IND|AR|30|66|SRH
 Satwik Deswal|IND|AR|30|63|RCB
-Ravi Singh|IND|WK|30|68|RR
 Jamie Smith|ENG|WK|200|79|NEW
 Daryl Mitchell|NZ|AR|150|80|NEW
 Rahmanullah Gurbaz|AFG|WK|150|77|NEW
 Devon Conway|NZ|BAT|150|79|NEW
-Shai Hope|WI|WK|150|79|NEW
 Adil Rashid|ENG|BOWL|150|75|NEW
 Jonny Bairstow|ENG|WK|100|75|NEW
 Gus Atkinson|ENG|BOWL|150|70|NEW
 Mark Wood|ENG|BOWL|150|75|NEW
 Alzarri Joseph|WI|BOWL|150|78|NEW
 Mujeeb Ur Rahman|AFG|BOWL|150|70|NEW
-Spencer Johnson|AUS|BOWL|150|70|NEW
 Fazalhaq Farooqi|AFG|BOWL|100|72|NEW
 Kusal Mendis|SL|WK|100|77|NEW
 Steve Smith|AUS|BAT|200|77|NEW
@@ -3399,7 +3436,6 @@ Reeza Hendricks|RSA|BAT|75|73|NEW
 Mayank Agarwal|IND|BAT|75|71|NEW
 Roston Chase|WI|AR|100|73|NEW
 Liam Dawson|ENG|AR|150|71|NEW
-Tom Curran|ENG|AR|100|70|NEW
 Mohammad Nabi|AFG|AR|100|72|NEW
 Jason Behrendorff|AUS|BOWL|100|70|NEW
 Litton Das|BAN|WK|75|73|NEW
@@ -3414,7 +3450,6 @@ Anmolpreet Singh|IND|BAT|30|72|NEW
 Ashok Kumar|IND|BOWL|30|68|NEW
 Kumar Kartikeya|IND|BOWL|30|69|NEW
 Swastik Chikara|IND|BAT|30|69|NEW
-Ben Stokes|ENG|AR|200|89|NEW
 Glenn Maxwell|AUS|AR|150|79|NEW
 Maheesh Theekshana|SL|BOWL|150|78|NEW
 Adam Zampa|AUS|BOWL|150|74|NEW
@@ -3422,7 +3457,6 @@ Kane Williamson|NZ|BAT|150|75|NEW
 Michael Bracewell|NZ|AR|100|75|NEW
 Reece Topley|ENG|BOWL|100|76|NEW
 Tymal Mills|ENG|BOWL|100|70|NEW
-Shamar Joseph|WI|BOWL|100|75|NEW
 Taskin Ahmed|BAN|BOWL|100|74|NEW
 Sikandar Raza|ZIM|AR|100|79|NEW
 Ibrahim Zadran|AFG|BAT|100|79|NEW
@@ -3435,7 +3469,6 @@ Wiaan Mulder|RSA|AR|100|74|NEW
 Rassie van der Dussen|RSA|BAT|100|74|NEW
 Gudakesh Motie|WI|BOWL|75|74|NEW
 Evin Lewis|WI|BAT|100|74|NEW
-Nahid Rana|BAN|BOWL|75|72|NEW
 Mark Chapman|NZ|BAT|75|73|NEW
 Jimmy Neesham|NZ|AR|100|73|NEW
 Matthew Forde|WI|AR|75|73|NEW
@@ -3491,118 +3524,69 @@ Kamlesh Nagarkoti|IND|BOWL|30|70|NEW
 Priyam Garg|IND|BAT|30|67|NEW
 Ripal Patel|IND|BAT|30|64|NEW
 Sachin Baby|IND|BAT|30|65|NEW
-Avanish Rao Aravelly|IND|WK|30|66|NEW`;
-const UNCAPPED=new Set(['Ayush Mhatre','Urvil Patel','Gurjapneet Singh','Ramakrishna Ghosh','Kartik Sharma','Mukesh Choudhary','Shreyas Gopal','Naman Dhir','Ashwani Kumar','Raj Angad Bawa','Raghu Sharma','Rasikh Dar','Abhinandan Singh','Kanishk Chouhan','Vicky Ostwal','Suyash Sharma','Yash Dayal','Angkrish Raghuvanshi','Vaibhav Arora','Anukul Roy','Kartik Tyagi','Prashant Solanki','Sarthak Ranjan','Saurabh Dubey','Aniket Verma','Harsh Dubey','Krains Fuletra','Praful Hinge','Sakib Hussain','Salil Arora','Shivang Kumar','Smaran Ravichandran','Vaibhav Sooryavanshi','Shubham Dubey','Yash Raj Punja','Sushant Mishra','Brijesh Sharma','Aman Rao Perala','Manimaran Siddharth','Sandeep Sharma','Ashutosh Sharma','Sameer Rizvi','Vipraj Nigam','Zeeshan Ansari','Auqib Dar','Madhav Tiwari','Tripurana Vijay','Prabhsimran Singh','Priyansh Arya','Shashank Singh','Harpreet Brar','Vyshak Vijaykumar','Yash Thakur','Musheer Khan','Harnoor Pannu','Suryansh Shedge','Vishnu Vinod','Rahul Tewatia','Anuj Rawat','Kumar Kushagra','Manav Suthar','Nishant Sindhu','Gurnoor Brar','Arshad Khan','Ashok Sharma','Ayush Badoni','Abdul Samad','Digvesh Rathi','Mohsin Khan','Akash Singh','Arjun Tendulkar','Prince Yadav','Mukul Choudhary','Akshat Raghuwanshi','Arshin Kulkarni']);
-const AI_RET={CSK:['Ruturaj Gaikwad','Sanju Samson','Shivam Dube','Noor Ahmad','Dewald Brevis','Ayush Mhatre'],MI:['Jasprit Bumrah','Suryakumar Yadav','Rohit Sharma','Tilak Varma','Arshdeep Singh','Naman Dhir'],RCB:['Virat Kohli','Phil Salt','Josh Hazlewood','Rajat Patidar','Tim David','Suyash Sharma'],KKR:['Varun Chakaravarthy','Sunil Narine','Cameron Green','Rinku Singh','Harshit Rana','Angkrish Raghuvanshi'],SRH:['Heinrich Klaasen','Abhishek Sharma','Pat Cummins','Nitish Kumar Reddy','Ishan Kishan','Aniket Verma'],RR:['Yashasvi Jaiswal','Ravindra Jadeja','Jofra Archer','Riyan Parag','Dhruv Jurel','Vaibhav Sooryavanshi'],DC:['Rishabh Pant','KL Rahul','Axar Patel','Tristan Stubbs','Mukesh Kumar','Ashutosh Sharma'],PBKS:['Shreyas Iyer','Hardik Pandya','Yuzvendra Chahal','Marco Jansen','Azmatullah Omarzai','Prabhsimran Singh'],GT:['Shubman Gill','Rashid Khan','Jos Buttler','Sai Sudharsan','Mohammed Siraj','Rahul Tewatia'],LSG:['Nicholas Pooran','Kuldeep Yadav','Mitchell Marsh','Aiden Markram','Mayank Yadav','Digvesh Rathi']};
+Avanish Rao Aravelly|IND|WK|30|66|NEW
+Liam Livingstone|ENG|AR|150|80|CSK
+Marco Jansen|RSA|AR|200|87|PBKS`;
+const UNCAPPED=new Set(['Abdul Samad','Abhilash Shetty','Abhinandan Singh','Akash Singh','Akshat Raghuwanshi','Aman Khan','Aman Rao Perala','Angkrish Raghuvanshi','Aniket Verma','Anuj Rawat','Anukul Roy','Arjun Tendulkar','Arshad Khan','Arshin Kulkarni','Aryaman Singh','Ashok Sharma','Ashutosh Sharma','Ashwani Kumar','Ashwin Hebbar','Auqib Dar','Ayush Badoni','Ayush Mhatre','Badal Rawat','Bailapudi Yeswanth','Brijesh Sharma','Daksh Kamra','Digvesh Rathi','Divyansh Joshi','Emanjot Singh Chahal','Gurjapneet Singh','Gurnoor Brar','Harnoor Pannu','Harpreet Brar','Harsh Dubey','Jhathavedh Subramanyan','Kanishk Chouhan','Kartik Chadha','Kartik Sharma','Kartik Tyagi','Kartik Yadav','Kodimela Himateja','Krains Fuletra','Krish Bhagat','Kumar Kushagra','Madhav Tiwari','Manav Suthar','Manimaran Siddharth','Manvanth Kumar','Md Kounain Quraishi','Mohsin Khan','Mukesh Choudhary','Mukul Choudhary','Musheer Khan','Naman Dhir','Navpreet Singh','Nishant Sindhu','Onkar Tarmale','Prabhsimran Singh','Praful Hinge','Prashant Solanki','Prashant Veer','Pratyush Kumar','Prince Yadav','Priyansh Arya','Pukhraj Mann','Raghu Sharma','Rahul Kumar','Rahul Tewatia','Raj Angad Bawa','Raj Limbani','Ramakrishna Ghosh','Rasikh Dar','Ravi Singh','Rohan Rana','SDNV Prasad','Sahil Parakh','Sairaj Patil','Sakib Hussain','Salil Arora','Samant Jakhar','Sameer Rizvi','Sandeep Sharma','Sarthak Ranjan','Saurabh Dubey','Shashank Singh','Shivang Kumar','Shreyas Gopal','Shubham Dubey','Siddharth Joon','Smaran Ravichandran','Sukhdeep Singh Bajwa','Suryansh Shedge','Sushant Mishra','Suyash Sharma','Tejasvi Dahiya','Tripurana Vijay','Uday Saharan','Urvil Patel','Vaibhav Arora','Vaibhav Sooryavanshi','Vicky Ostwal','Vikalp Tiwari','Vipraj Nigam','Vishnu Vinod','Vivek Shelar','Vyshak Vijaykumar','Yash Dayal','Yash Raj Punja','Yash Rathod','Yash Thakur','Yudhvir Singh','Zeeshan Ansari']);
+const AI_RET={CSK:['Ruturaj Gaikwad','Sanju Samson','Shivam Dube','Noor Ahmad','Dewald Brevis','Ayush Mhatre'],MI:['Jasprit Bumrah','Suryakumar Yadav','Rohit Sharma','Tilak Varma','Arshdeep Singh','Naman Dhir'],RCB:['Virat Kohli','Phil Salt','Josh Hazlewood','Rajat Patidar','Tim David','Suyash Sharma'],KKR:['Varun Chakaravarthy','Sunil Narine','Cameron Green','Rinku Singh','Harshit Rana','Angkrish Raghuvanshi'],SRH:['Heinrich Klaasen','Abhishek Sharma','Pat Cummins','Nitish Kumar Reddy','Ishan Kishan','Aniket Verma'],RR:['Yashasvi Jaiswal','Ravindra Jadeja','Jofra Archer','Riyan Parag','Dhruv Jurel','Vaibhav Sooryavanshi'],DC:['Rishabh Pant','KL Rahul','Axar Patel','Tristan Stubbs','Mukesh Kumar','Ashutosh Sharma'],PBKS:['Shreyas Iyer','Hardik Pandya','Yuzvendra Chahal','Azmatullah Omarzai','Prabhsimran Singh','Priyansh Arya'],GT:['Shubman Gill','Rashid Khan','Jos Buttler','Sai Sudharsan','Mohammed Siraj','Rahul Tewatia'],LSG:['Nicholas Pooran','Kuldeep Yadav','Aiden Markram','Mayank Yadav','Digvesh Rathi','Prince Yadav']};
 const DUELT=8000,MEGA_PURSE=12000,MINI_PURSE=13000,RTMT=10000,RETT=120000,TRADET=150000,TFXMS=6400,SOLDFX_MS=4600;
 const baseFor=r=>r>=85?200:r>=80?150:r>=76?100:r>=72?75:r>=68?50:30;
 const mkP=(n,c,role,b,r,team,rel,price)=>({n,c,role,b,r,team,rel,price,os:c!=='IND',unc:c==='IND'&&(UNCAPPED.has(n)||(rel&&b<=30)),set:b===200&&r>=(rel?82:86)?'M':c==='IND'&&b<=30?'UNC':role});
 const PL=[...RAW.split('\n').map(l=>{const [n,c,role,b,r,from]=l.split('|');return mkP(n,c,role,+b,+r,from,true);}),
   ...RET.split('\n').map(l=>{const [team,n,c,role,r,pr]=l.split('|');return mkP(n,c,role,baseFor(+r),+r,team,false,+pr);})];
-/* official IPL 2027 auction list, 3 Dec 2026: name|country|role|base (lakh)|rating|2026 team|uncapped */
+/* unsold and released players after the IPL 2027 auction (16 Dec 2026): name|country|role|base (lakh)|rating|2026 team|uncapped */
 const AUC=`Bevon Jacobs|NZ|BAT|200|76|NEW|0
-Daryl Mitchell|NZ|BAT|200|76|NEW|0
+Daryl Mitchell|NZ|BAT|200|80|NEW|0
 Jake Fraser-McGurk|AUS|BAT|200|75|NEW|0
 Karun Nair|IND|BAT|75|72|DC|0
-Pathum Nissanka|SL|BAT|75|73|DC|0
-Shimron Hetmyer|WI|BAT|200|78|RR|0
+Pathum Nissanka|SL|BAT|75|80|DC|0
 Sineth Jayawardena|SL|BAT|75|70|NEW|0
-Ben Stokes|ENG|AR|200|89|NEW|0
 Deepak Hooda|IND|AR|75|73|NEW|0
 Dian Forrester|RSA|AR|75|67|CSK|0
 Duan Jansen|RSA|AR|100|70|NEW|0
-Nathan Smith|NZ|AR|100|72|NEW|0
-Rachin Ravindra|NZ|AR|200|76|KKR|0
 Shamar Springer|WI|AR|75|70|NEW|0
-Wanindu Hasaranga|SL|AR|200|76|LSG|0
+Wanindu Hasaranga|SL|AR|200|80|LSG|0
 Connor Esterhuizen|RSA|WK|75|69|GT|0
-Kusal Mendis|SL|WK|100|72|NEW|0
-Rahul Tripathi|IND|WK|75|73|KKR|0
-Shai Hope|WI|WK|200|76|NEW|0
-Akash Deep|IND|BOWL|100|79|KKR|0
-Anrich Nortje|RSA|BOWL|200|78|LSG|0
-Avesh Khan|IND|BOWL|200|79|LSG|0
-Deepak Chahar|IND|BOWL|200|78|MI|0
-Jaydev Unadkat|IND|BOWL|100|71|SRH|0
-Matheesha Pathirana|SL|BOWL|200|76|KKR|0
-Trent Boult|NZ|BOWL|200|77|MI|0
-Tushar Deshpande|IND|BOWL|100|76|RR|0
+Kusal Mendis|SL|WK|100|77|NEW|0
 AM Ghazanfar|AFG|BOWL|150|77|MI|0
 Arab Gul|AFG|BOWL|75|69|NEW|0
-Maheesh Theekshana|SL|BOWL|100|72|NEW|0
+Maheesh Theekshana|SL|BOWL|100|78|NEW|0
 Mujeeb Ur Rahman|AFG|BOWL|200|70|NEW|0
 Himmat Singh|IND|BAT|30|69|LSG|1
 Mahipal Lomror|IND|BAT|40|70|MI|1
-Nitish Rana|IND|BAT|50|80|DC|1
-Pukhraj Mann|IND|BAT|30|63|NEW|1
-Sahil Parakh|IND|BAT|30|64|DC|1
-Shahrukh Khan|IND|BAT|30|69|GT|1
-Uday Saharan|IND|BAT|30|72|NEW|1
 Yash Dhull|IND|BAT|30|70|NEW|1
 Khilan Patel|IND|AR|30|63|NEW|1
-Krish Bhagat|IND|AR|30|64|MI|1
 M Hemanth Reddy|IND|AR|30|63|NEW|1
-Manvanth Kumar|IND|AR|30|63|NEW|1
-Nehal Wadhera|IND|AR|30|79|PBKS|1
-Prashant Veer|IND|AR|30|76|CSK|1
-Sukhdeep Singh Bajwa|IND|AR|30|63|NEW|1
-Vikalp Tiwari|IND|AR|30|63|NEW|1
-Abishek Porel|IND|WK|40|79|DC|1
 Bipin Saurabh|IND|WK|30|63|NEW|1
 Mohammed Azharuddeen|IND|WK|30|63|NEW|1
-Ravi Singh|IND|WK|30|68|RR|1
-SDNV Prasad|IND|WK|30|68|NEW|1
-Siddharth Joon|IND|WK|30|63|NEW|1
-Tejasvi Dahiya|IND|WK|30|64|KKR|1
 Yash Dalal|IND|WK|30|63|NEW|1
-Abhilash Shetty|IND|BOWL|30|64|NEW|1
 Mohammed Izhar|IND|BOWL|30|64|NEW|1
 Money Grewal|IND|BOWL|30|63|NEW|1
 Naman Tiwari|IND|BOWL|30|64|LSG|1
-Onkar Tarmale|IND|BOWL|30|65|SRH|1
-Pratyush Kumar|IND|BOWL|30|63|NEW|1
-Raj Limbani|IND|BOWL|30|63|NEW|1
 Satyanarayana Raju|IND|BOWL|30|70|NEW|1
-Badal Rawat|IND|BOWL|30|63|NEW|1
-Bailapudi Yeswanth|IND|BOWL|30|69|NEW|1
 Gurdeep Singh Sodhi|IND|BOWL|30|63|NEW|1
-Kartik Chadha|IND|BOWL|30|63|NEW|1
 Kumar Kartikeya|IND|BOWL|30|69|NEW|1
 Mayank Markande|IND|BOWL|30|69|MI|1
 Satwik Deswal|IND|BOWL|30|63|RCB|1
 Shivam Shukla|IND|BOWL|30|63|NEW|1
-Dan Lawrence|ENG|AR|200|70|NEW|0
-James Coles|ENG|AR|75|70|NEW|0
 Keemo Paul|WI|AR|150|74|NEW|0
-Michael Bracewell|NZ|AR|200|76|NEW|0
-Nikhil Chaudhary|AUS|AR|100|75|NEW|0
-Tom Curran|ENG|AR|200|70|NEW|0
+Michael Bracewell|NZ|AR|200|75|NEW|0
 Wiaan Mulder|RSA|AR|200|74|NEW|0
 Will Sutherland|AUS|AR|75|72|NEW|0
 Kuldeep Sen|IND|BOWL|75|71|RR|0
-Mahli Beardman|AUS|BOWL|200|68|NEW|0
 Riley Meredith|AUS|BOWL|150|69|NEW|0
-Shamar Joseph|WI|BOWL|75|70|NEW|0
 Shivam Mavi|IND|BOWL|75|69|SRH|0
-Sonny Baker|ENG|BOWL|200|71|NEW|0
-Spencer Johnson|AUS|BOWL|200|70|CSK|0
 Umran Malik|IND|BOWL|75|69|KKR|0
 Aaryavir Sehwag|IND|BAT|30|64|NEW|1
 Abhinav Manohar|IND|BAT|30|73|NEW|1
-Ashwin Hebbar|IND|BAT|30|69|NEW|1
 Atharva Taide|IND|BAT|30|71|NEW|1
 Balasubramaniam Sachin|IND|BAT|30|65|NEW|1
-Kodimela Himateja|IND|BAT|30|63|NEW|1
 Shikhar Mohan|IND|BAT|30|63|NEW|1
 Vihaan Malhotra|IND|BAT|30|69|RCB|1
-Emanjot Singh Chahal|IND|AR|30|63|RR|1
 Karan Lal|IND|AR|30|63|NEW|1
 Mangesh Yadav|IND|AR|30|69|RCB|1
-Md Kounain Quraishi|IND|AR|30|63|NEW|1
 Nachiket Bhute|IND|AR|30|63|NEW|1
-Samant Jakhar|IND|AR|30|63|NEW|1
 Sanvir Singh|IND|AR|30|63|NEW|1
-Yudhvir Singh|IND|AR|30|68|RR|1
 Andries Gous|USA|WK|50|69|NEW|1
 Aryan Juyal|IND|WK|30|68|NEW|1
 Harvansh Pangalia|IND|WK|30|63|NEW|1
@@ -3618,9 +3602,7 @@ M Nidheesh|IND|BOWL|30|63|NEW|1
 Rishabh Rajput|IND|BOWL|30|63|NEW|1
 Safvan Patel|IND|BOWL|30|63|NEW|1
 Simarjeet Singh|IND|BOWL|30|63|NEW|1
-Vivek Shelar|IND|BOWL|30|63|NEW|1
 Amit Kumar|IND|BOWL|30|66|SRH|1
-Jhathavedh Subramanyan|IND|BOWL|30|63|NEW|1
 Karthik B Nair|IND|BOWL|30|63|NEW|1
 Mohit Rathee|IND|BOWL|30|63|NEW|1
 Rahul Bhutra|IND|BOWL|30|63|NEW|1
@@ -3629,30 +3611,27 @@ Vignesh Puthur|IND|BOWL|30|69|RR|1
 Vishal Nishad|IND|BOWL|30|66|PBKS|1
 Daniel Sams|AUS|AR|150|69|NEW|0
 David Wiese|RSA|AR|150|72|NEW|0
-Matthew Forde|WI|AR|125|70|NEW|0
+Matthew Forde|WI|AR|125|73|NEW|0
 Mohammad Nabi|AFG|AR|100|72|NEW|0
 Nqobani Mokoena|RSA|AR|75|67|NEW|0
-Roston Chase|WI|AR|75|70|NEW|0
-Adam Milne|NZ|BOWL|200|76|RR|0
+Roston Chase|WI|AR|75|73|NEW|0
+Adam Milne|NZ|BOWL|200|72|RR|0
 Blessing Muzarabani|ZIM|BOWL|75|75|KKR|0
-Dilshan Madushanka|SL|BOWL|75|70|SRH|0
+Dilshan Madushanka|SL|BOWL|75|74|SRH|0
 Fazalhaq Farooqi|AFG|BOWL|200|72|NEW|0
 Gerald Coetzee|RSA|BOWL|200|74|SRH|0
 Ottniel Baartman|RSA|BOWL|100|71|NEW|0
 Umesh Yadav|IND|BOWL|100|75|NEW|0
-Will O'Rourke|NZ|BOWL|200|76|NEW|0
+Will O'Rourke|NZ|BOWL|200|72|NEW|0
 Ajay Mandal|IND|BAT|30|66|DC|1
 Aman Mokhade|IND|BAT|30|64|NEW|1
 Ankit Kumar|IND|BAT|30|64|NEW|1
 Anmolpreet Singh|IND|BAT|30|72|NEW|1
 Jay Jain|IND|BAT|30|63|NEW|1
 Manan Vohra|IND|BAT|30|63|NEW|1
-Paul Walter|ENG|BAT|50|76|NEW|1
-Rahul Kumar|IND|BAT|30|63|NEW|1
 Arjun Rajput|IND|AR|30|64|NEW|1
 Ayush Vartak|IND|AR|30|63|NEW|1
 Deepesh Devendran|IND|AR|30|63|NEW|1
-Kartik Yadav|IND|AR|30|63|NEW|1
 Mohit Ulva|IND|AR|30|63|NEW|1
 RS Ambrish|IND|AR|30|63|NEW|1
 Tripuresh Singh|IND|AR|30|63|NEW|1
@@ -3668,7 +3647,6 @@ Tushar Raheja|IND|WK|30|63|NEW|1
 Jakeem Pollard|WI|BOWL|40|66|NEW|1
 KM Asif|IND|BOWL|30|63|NEW|1
 Kuldip Yadav|IND|BOWL|30|66|CSK|1
-Navpreet Singh|IND|BOWL|30|63|NEW|1
 Pranav Ragavendra|IND|BOWL|30|63|NEW|1
 Sahil Bhaskar|IND|BOWL|30|63|NEW|1
 Sayan Ghosh|IND|BOWL|30|63|NEW|1
@@ -3682,12 +3660,11 @@ Mayur Patel|IND|BOWL|30|63|NEW|1
 Ramesh Kumar|IND|BOWL|30|63|NEW|1
 Tejpreet Singh|IND|BOWL|30|63|NEW|1
 Chris Green|AUS|AR|75|70|NEW|0
-Dunith Wellalage|SL|AR|100|72|NEW|0
+Dunith Wellalage|SL|AR|100|73|NEW|0
 Eathan Bosch|RSA|AR|75|70|NEW|0
 Jason Smith|RSA|AR|75|69|NEW|0
-Zak Foulkes|NZ|AR|100|72|CSK|0
+Zak Foulkes|NZ|AR|100|70|CSK|0
 Billy Stanlake|AUS|BOWL|125|69|NEW|0
-Dushmantha Chameera|SL|BOWL|100|72|DC|0
 Kwena Maphaka|RSA|BOWL|75|79|RR|0
 Lizaad Williams|RSA|BOWL|75|70|NEW|0
 Matthew Fisher|NZ|BOWL|100|72|NEW|0
@@ -3701,7 +3678,6 @@ Salman Nizar|IND|BAT|30|63|NEW|1
 Yajas Sharma|IND|BAT|30|63|NEW|1
 Aman Bhadoriya|IND|AR|30|64|NEW|1
 Arjun Azad|IND|AR|30|64|NEW|1
-Aryaman Singh|IND|AR|30|64|NEW|1
 Maxwell Swaminathan|IND|AR|30|63|NEW|1
 Pugazhendi Akash|IND|AR|30|63|NEW|1
 Ritik Tada|IND|AR|30|63|NEW|1
@@ -3711,7 +3687,6 @@ Anshuman Hooda|IND|BOWL|30|63|NEW|1
 Arbind Rai|IND|BOWL|30|63|NEW|1
 Atif Mushtaq|IND|BOWL|30|63|NEW|1
 Ishant Bhardwaj|IND|BOWL|30|63|NEW|1
-JJ Basson|RSA|BOWL|30|63|NEW|1
 Rakshan Readdi|IND|BOWL|30|63|NEW|1
 Vidwath Kaverappa|IND|BOWL|30|64|NEW|1
 Vijay Kumar|IND|BOWL|30|63|NEW|1
@@ -3719,19 +3694,16 @@ Blair Tickner|NZ|BOWL|100|72|NEW|0
 Jayden Seales|WI|BOWL|150|74|NEW|0
 Matthew Potts|ENG|BOWL|75|68|NEW|0
 Reece Topley|ENG|BOWL|75|76|NEW|0
-Richard Gleeson|ENG|BOWL|150|72|RCB|0
 Anirudh Singh|IND|BAT|30|63|NEW|1
 Anmol Sharma|IND|BAT|30|64|NEW|1
 Matthew de Villiers|RSA|BAT|30|63|NEW|1
 Musaif Ajaz|IND|BAT|30|63|NEW|1
 Rahul Raj Namala|IND|BAT|30|63|NEW|1
 Atharva Ankolekar|IND|AR|30|66|MI|1
-Daksh Kamra|IND|AR|30|64|KKR|1
 Dev Lakra|IND|AR|30|63|NEW|1
 Eden Apple Tom|IND|AR|30|63|NEW|1
 Jordan Thompson|ENG|AR|50|67|NEW|1
 Madhav Singh Pathania|IND|AR|30|63|NEW|1
-Sairaj Patil|IND|AR|30|63|NEW|1
 Swapnil Singh|IND|AR|30|63|RCB|1
 Divansh Rawat|IND|BOWL|50|67|NEW|1
 Ganesh Suthar|IND|BOWL|30|63|NEW|1
@@ -3744,7 +3716,6 @@ S Sooraj Varma|IND|BAT|30|63|NEW|1
 Shubham Khajuria|IND|BAT|30|63|NEW|1
 Sumeir Zaveri|IND|BAT|30|63|NEW|1
 Yash Bhatia|IND|BAT|30|63|NEW|1
-Aman Khan|IND|AR|30|68|CSK|1
 Atit Sheth|IND|AR|30|63|NEW|1
 Chiragvir Dhindsa|IND|AR|30|63|NEW|1
 Hrithik Shokeen|IND|AR|30|64|NEW|1
@@ -3758,7 +3729,6 @@ Harsh Tanna|IND|BOWL|30|63|NEW|1
 Irfan Umair|IND|BOWL|30|63|NEW|1
 Sayed Irfan Aftab|IND|BOWL|30|63|NEW|1
 Sunil Kumar|IND|BOWL|30|63|NEW|1
-Divyansh Joshi|IND|AR|30|63|NEW|1
 Kartik Siddhu|IND|AR|30|63|NEW|1
 R Rajkumar|IND|AR|30|63|NEW|1
 Rajandeep Singh|IND|AR|30|63|NEW|1
@@ -3773,15 +3743,15 @@ Harsh Tyagi|IND|AR|30|63|NEW|1
 Luckyraj Vaghela|IND|AR|30|63|NEW|1
 Mopada Ravikiran|IND|AR|30|63|NEW|1
 Rohit Kumar|IND|AR|30|63|NEW|1
-Yash Rathod|IND|AR|30|63|NEW|1
 Ankit Dabas|IND|AR|30|64|NEW|1
 Irfan ul-Haq|IND|AR|30|63|NEW|1
 Jitender Pal|IND|AR|30|63|NEW|1
 Jonty Sidhu|IND|AR|30|63|NEW|1
 Pavan Shankar|IND|AR|30|63|NEW|1
-Rohan Rana|IND|AR|30|63|NEW|1
 Siddhant Bansal|IND|AR|30|63|NEW|1
-Sumit Sharma|IND|AR|30|63|NEW|1`;
+Sumit Sharma|IND|AR|30|63|NEW|1
+Liam Livingstone|ENG|AR|150|80|CSK|0
+Marco Jansen|RSA|AR|200|87|PBKS|0`;
 {const at=new Map(PL.map(p=>[p.n,p]));for(const l of AUC.split('\n')){const [n,c,role,b,r,from,u]=l.split('|');let p=at.get(n);
   if(!p){p=mkP(n,c,role,+b,+r,from,true);p.unc=u==='1';PL.push(p);}
   p.b=+b;p.team=from;p.auc=true;}}
@@ -5300,7 +5270,7 @@ function renderRetain0(S,st,my){
   const hasTeam=my>=0;
   $('#retTitle').textContent=hasTeam?TEAMS[my][1]+' retentions':'Retention window';
   const M=mega(S),CAP=capOf(S),MX=maxRet(S);
-  $('#retMsg').textContent=hasTeam?(M?'Tap up to six players from your 2026 squad to keep them. Each costs his 2026 salary, taken from your ₹120 Cr purse.':'Tap players to keep or release them. Each kept player costs his 2026 salary, taken from your ₹130 Cr salary cap. Released players go into the auction pool.'):'You don’t have a franchise. Take one from the list on the right to choose its retentions, or watch.';
+  $('#retMsg').textContent=hasTeam?(M?'Tap up to six players from your 2027 squad to keep them. Each costs his 2027 salary, taken from your ₹120 Cr purse.':'Tap players to keep or release them. Each kept player costs his 2027 salary, taken from your ₹130 Cr salary cap. Released players go into the auction pool.'):'You don’t have a franchise. Take one from the list on the right to choose its retentions, or watch.';
   const mine=hasTeam?S.ret[my]:[],cost=retCost(mine),sum=sumL(cost),os=mine.filter(i=>PL[i].os).length,sqn=hasTeam?SQUAD[my].length:0;
   $('#retPurse').textContent=money(CAP-sum);$('#retCap').textContent='of '+money(CAP);
   $('#capLab').textContent=M?`Retained ${mine.length} of 6`:`Retained ${mine.length} of ${sqn}`;$('#capBar').style.width=(M?mine.length/6:sqn?mine.length/sqn:0)*100+'%';
@@ -5389,7 +5359,7 @@ function renderArena0(S,st,my){
   once('lot',pi,()=>{const pc=$('#pcard');pc.classList.remove('enter');void pc.offsetWidth;pc.classList.add('enter');clearTimeout(G.enterT);G.enterT=setTimeout(()=>pc.classList.remove('enter'),1600);
     {const tm=TI[p.team]??-1,col=tm>=0?TEAMS[tm][2]:'#605267';$('#mono').innerHTML=(tm>=0?`<span class="tb">${badge(tm)}</span>`:'')+`<span class="rb" title="${ROLE[p.role]}">${RICON[p.role]}</span>`+cardFig(p,tm>=0?tm:1,hideNow(S),'hi');$('#mono').insertAdjacentHTML('beforeend',`<span class="bprev">${tm>=0?'Previous team: '+esc(TEAMS[tm][0]):'New entrant'}</span>`);$('#mono').style.setProperty('--tc',col);$('#lot').style.setProperty('--tc',col);}G.shown=0;
     const tm=TI[p.team];
-    $('#ptags').innerHTML=`<span class="tag">${ricon(p.role)}${ROLE[p.role]}</span>`+[{h:cvFl(p.c)},p.os?{h:CVPL+' Overseas'}:p.unc?'Uncapped':'Capped',(p.team==='NEW'?'New entrant':(p.rel?'Released by ':'2026: ')+p.team),'Base '+money(p.b)].map(c=>`<span class="tag">${c&&c.h?c.h:esc(c)}</span>`).join('')+(M&&tm!=null&&S.rtmLeft[tm]>0?`<span class="tag info">${TEAMS[tm][0]} holds RTM</span>`:'');
+    $('#ptags').innerHTML=`<span class="tag">${ricon(p.role)}${ROLE[p.role]}</span>`+[{h:cvFl(p.c)},p.os?{h:CVPL+' Overseas'}:p.unc?'Uncapped':'Capped',(p.team==='NEW'?'New entrant':(p.rel?'Released by ':'2027: ')+p.team),'Base '+money(p.b)].map(c=>`<span class="tag">${c&&c.h?c.h:esc(c)}</span>`).join('')+(M&&tm!=null&&S.rtmLeft[tm]>0?`<span class="tag info">${TEAMS[tm][0]} holds RTM</span>`:'');
     if(S.bo&&S.bo[pi])$('#ptags').insertAdjacentHTML('beforeend','<span class="tag info">Re-auction: base price cut 50%</span>');
     $('#pmeter').style.width=Math.max(5,(p.r-60)/40*100)+'%';$('#prate').textContent=p.r;});
   {const hd=hideNow(S);$('#mono').classList.toggle('blindfig',hd);$$('#mono .cvp').forEach(im=>{im.alt=hd?'':p.n;});{const pn=$('#pname');if(hd){clearInterval(pn._gl);pn.dataset.gl='';pn.classList.remove('glx','on');pn.textContent=MYSTERY;G.rvI=-1;}else if(blind(S)&&G.rvI!==S.i&&pn.dataset.gl!=='1'){G.rvI=S.i;glitchReveal(pn,p.n,1300);}else if(pn.dataset.gl!=='1')pn.textContent=p.n;}$('#pname').classList.toggle('blindname',hd);
@@ -5852,7 +5822,7 @@ const ownedHTML=(list,t)=>ROLE_SEC.map(([r,label])=>{const l=list.filter(x=>PL[x
 function renderSquads(){const t=sqTeam,T=TEAMS[t],sq=SQUAD[t],tot=sumL(retCost(sq)),os=sq.filter(i=>PL[i].os).length;
   const ts=$('#teamSeg');if(ts)ts.innerHTML=TEAMS.map((x,i)=>`<button role="tab" aria-selected="${i===t}" data-sq="${i}">${badge(i)}${cvTabLbl(i)}</button>`).join('');
   $('#sqSum').innerHTML=`<div class="sqhero" style="--tc:${T[2]};${cvSqVars(t)}">${cvSqHero(t,cvOwner(t))}
-    <div class="stats"><div><b>${sq.length}</b><span>players</span></div><div><b>${os}</b><span>overseas</span></div><div><b>${money(tot)}</b><span>2026 salaries</span></div><div><b>${money(MINI_PURSE-tot)}</b><span>left of ₹130 Cr</span></div><div><b>${money(T[4])}</b><span>official purse left</span></div></div></div>`;
+    <div class="stats"><div><b>${sq.length}</b><span>players</span></div><div><b>${os}</b><span>overseas</span></div><div><b>${money(tot)}</b><span>2027 salaries</span></div><div><b>${money(MINI_PURSE-tot)}</b><span>left of ₹130 Cr</span></div><div><b>${money(T[4])}</b><span>official purse left</span></div></div></div>`;
   $('#sqBody').innerHTML=ROLE_SEC.map(([r,label])=>{const list=sq.filter(i=>PL[i].role===r);if(!list.length)return '';
     return `<section class="rsec"><h3>${label}<small>${list.length}</small></h3><div class="pgrid">${list.map(i=>{const p=PL[i];return `<div class="pc2"><div class="art" style="--tc:${T[2]}"><span class="pr">${money(p.price)}</span>${p.os?`<span class="os">${PLANE}</span>`:p.unc?'<span class="unc">Uncapped</span>':''}<span class="rb" title="${ROLE[p.role]}">${RICON[p.role]}</span>${cardFig(p,t,0,'lazy')}</div><b title="${esc(p.n)}">${esc(p.n)}</b><small>${cvFl(p.c)}${(G.S&&G.S.phase!=='done')?'':', rating '+p.r}</small></div>`;}).join('')}</div></section>`;}).join('');}
 function openSquads(){if(!$('#squadsV').classList.contains('hide'))return closeSquads();sqPrev=['#lobby','#game'].find(s=>!$(s).classList.contains('hide'))||'#lobby';$(sqPrev).classList.add('hide');
@@ -6834,7 +6804,7 @@ $('#goPub').addEventListener('click',()=>goScr('pub'));
 $('#pubRooms').addEventListener('click',e=>{const b=e.target.closest('[data-code],[data-tcode]');if(!b)return;if(b.dataset.tcode)join(b.dataset.tcode);else joinCode(b.dataset.code);});
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>goScr(b.dataset.go)));
 $('.brand').addEventListener('click',()=>{if(!$('#lobby').classList.contains('hide'))goScr('home');});
-const AUC_INFO={mini:['Mini auction','Keep any of your 2026 squad at their real prices within ₹130 Cr. Everyone else goes into the pool.'],mega:['Mega auction','Keep up to six players within ₹120 Cr, with 6 RTM cards per team. Everyone else goes into the pool.'],real:['Mini auction Goa 2027','The real 16 Dec 2026 mini-auction: actual retained squads and official purses, straight into bidding.']};
+const AUC_INFO={mini:['Mini auction','Keep any of your 2027 squad at their real prices within ₹130 Cr. Everyone else goes into the pool.'],mega:['Mega auction','Keep up to six players within ₹120 Cr, with 6 RTM cards per team. Everyone else goes into the pool.'],real:['Mini auction Goa 2027','After the real 16 Dec 2026 auction: the actual new squads and what is left in each purse, with the unsold players under the hammer.']};
 $$('#scrAuc .mode').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.mode,i=AUC_INFO[m];$('#aucTitle').textContent=(G.opts.blind?'Blind · ':'')+i[0];$('#aucSub').textContent=i[1];goScr('aucroom');}));
 goScr('home');
 
