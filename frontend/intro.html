@@ -39,6 +39,9 @@ html,body{height:100%;background:#000;overflow:hidden;color:#fff;font-family:'Se
 #ld{position:fixed;z-index:20;left:50%;bottom:max(4vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(260px,70vw);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transition:opacity .8s ease}
 #ld.show{opacity:1}
 #ld.done #ldt{color:var(--gold)}
+#ld.go #ldt{animation:ldpulse 1.5s ease-in-out infinite}
+@keyframes ldpulse{0%,100%{opacity:.55}50%{opacity:1}}
+html.armed,html.armed body{cursor:pointer}
 #ldt{font:600 12px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:.34em;padding-left:.34em;color:#cdd6ea}
 #ldb{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
 #ldf{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ffe27a,#ffb300 60%,#ff8f00);box-shadow:0 0 12px rgba(255,180,40,.6);transition:width .25s ease-out}
@@ -324,10 +327,10 @@ function post(t){try{parent.postMessage({cricketverse:t},'*')}catch(e){}}
 /* ---------- loading screen: pulls every picture and sound of the website into the browser while the intro plays ---------- */
 var animDone=false,loadDone=false,entered=false,LD={total:0,done:0},ld=$('ld'),ldt=$('ldt'),ldf=$('ldf');
 function ldShow(){var p=LD.total?Math.min(100,Math.round(LD.done/LD.total*100)):(loadDone?100:0);ldf.style.width=p+'%';ldt.textContent=(loadDone?'READY':'LOADING '+p+'%')}
-function tryEnter(){if(entered||!animDone||!loadDone)return;entered=true;ld.classList.add('done');ldShow();setTimeout(function(){post('intro-enter')},600)}
+function tryEnter(){if(entered||!animDone||!loadDone)return;entered=true;setTimeout(function(){post('intro-enter')},600)}
 function loadAssets(list){
   LD.total=list.length;var i=0,active=0,CONC=8,finished=false;
-  function fin(){if(finished)return;finished=true;LD.done=LD.total;loadDone=true;ldShow();tryEnter()}
+  function fin(){if(finished)return;finished=true;LD.done=LD.total;loadDone=true;ldShow();arm();tryEnter()}
   function one(u,cb){
     if(/\.(mp3|ogg|wav)$/i.test(u)){fetch(u).then(function(r){return r.arrayBuffer()}).then(cb,cb)}
     else{var im=new Image();im.onload=im.onerror=cb;im.src=u}}
@@ -338,10 +341,11 @@ function loadAssets(list){
   setTimeout(fin,30000);  /* never keep the player waiting more than 30 s */
   if(!list.length)fin();else pump()}
 fetch('assets.json',{cache:'no-cache'}).then(function(r){return r.json()}).catch(function(){return[]}).then(function(l){loadAssets(Array.isArray(l)?l:[])});
-/* the intro starts by itself; sound switches on at the first tap or key press (browsers do not allow it earlier) */
-function wake(){initAudio();if(AC&&AC.state==='suspended')AC.resume()}
-['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,wake,{once:true,passive:true})});
-READY.then(function(){ld.classList.add('show');initAudio();if(AC&&AC.state==='suspended')AC.resume().catch(function(){});setTimeout(start,250)});
+/* when the pictures of the intro and every asset of the site are loaded, wait for a click / tap / key anywhere, then play the intro with sound */
+var imgsReady=false,armed=false,begun=false,GO=['pointerdown','keydown','touchstart'];
+function arm(){if(armed||!loadDone||!imgsReady)return;armed=true;ldt.textContent='CLICK ANYWHERE TO START';ld.classList.add('done','go');document.documentElement.classList.add('armed');GO.forEach(function(e){addEventListener(e,go,{passive:true})})}
+function go(){if(begun)return;begun=true;GO.forEach(function(e){removeEventListener(e,go)});document.documentElement.classList.remove('armed');ld.classList.remove('show');initAudio();if(AC&&AC.state==='suspended')AC.resume().catch(function(){});start()}
+READY.then(function(){imgsReady=true;ld.classList.add('show');arm()});
 post('intro-ready');
 document.addEventListener('visibilitychange',function(){if(AC){document.hidden?AC.suspend():AC.resume()}});
 </script>
