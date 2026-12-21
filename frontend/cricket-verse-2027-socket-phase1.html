@@ -2341,7 +2341,7 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
 <div id="intro" class="intro" role="dialog" aria-label="Cricket Verse 2027"><iframe id="introFrame" src="intro.html" title="Cricket Verse 2027 intro" allow="autoplay"></iframe></div>
 <style>#introFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}</style>
 <header class="bar"><div class="in">
-  <div class="brand" aria-label="Cricket Verse 2027"><span class="brandlogo"><img src="images/logo/logo-topbar.webp" alt="Cricket Verse 2027" width="1344" height="756"></span></div>
+  <div class="brand" aria-label="Cricket Verse 2027"><span class="brandlogo"><img src="images/logo/logo-topbar.webp" alt="Cricket Verse 2027" width="1131" height="415"></span></div>
   <button class="ghost libtab" data-lib="all" type="button">All players</button>
   
   <button class="ghost libtab" data-lib="teams" type="button">Team squads</button>
@@ -2387,9 +2387,9 @@ body[data-flyt] #tgrid .tlg[data-claim] .tlogo{visibility:hidden}
 #starBan .sbtxt span{font-size:clamp(11px,1.2vw,13px);font-weight:600;opacity:.9}
 #starBan .on .sbp,#starBan .on .sbtxt,#starBan .on .sblogo{transform:none;opacity:1}
 /* logos: top bar, banner (team-tinted) */
-.brand .brandlogo{display:block;position:relative;overflow:hidden;height:52px;aspect-ratio:1262/320;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
-.brand .brandlogo img{position:absolute;left:-3.17%;top:-78.125%;width:106.5%;height:auto;max-width:none}
-@media(max-width:560px){.brand .brandlogo{height:40px}}
+.brand .brandlogo{display:block;position:relative;height:62px;aspect-ratio:1131/415;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+.brand .brandlogo img{display:block;width:100%;height:100%}
+@media(max-width:560px){.brand .brandlogo{height:44px}}
 .hsr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0!important;padding:0!important}
 .hlogos{position:relative;overflow:hidden;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.55)) drop-shadow(0 0 16px rgba(255,255,255,.28)) drop-shadow(0 6px 16px rgba(0,0,0,.45));width:clamp(320px,58vw,820px);aspect-ratio:1200/242;max-width:100%;animation:rise .9s cubic-bezier(.22,1,.36,1) both}
 .hlogos .hlg{position:absolute;left:-4.95%;top:-87.96%;width:110.9%;height:auto;max-width:none;opacity:0;transition:opacity .7s}
@@ -6942,7 +6942,7 @@ document.addEventListener('click',e=>{
 (()=>{const el=document.getElementById('intro');if(!el)return;/* reduced-motion devices (many Windows laptops) still get the intro; intro.html shows it without movement */
   /* the intro is its own page (intro.html) shown in a frame; its ENTER button tells us to open the game */
   const fr=document.getElementById('introFrame');let done=false,ready=false;
-  const go=()=>{if(done)return;done=true;try{SFX.hammer(true);}catch(e){}el.classList.add('out');setTimeout(()=>{el.remove();window.__cvAskName&&window.__cvAskName(true);},650);};
+  const go=()=>{if(done)return;done=true;try{SFX.hammer(true);}catch(e){}el.classList.add('out');setTimeout(()=>{el.remove();},650);};
   addEventListener('message',e=>{const d=e.data;if(!fr||e.source!==fr.contentWindow||!d)return;if(d.cricketverse==='intro-ready')ready=true;else if(d.cricketverse==='intro-enter')go();});
   setTimeout(()=>{if(!ready)go();},10000);})();
 
@@ -8097,7 +8097,7 @@ const NK='ipl27name';
 const $=s=>document.querySelector(s);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
-let name='';
+let name=ls.get(NK)||'Player'; /* no name pop-up any more: saved name, else 'Player'; it can still be changed from the top-right menu (Rename) */
 const BALL='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 5.5c3 3 3 10 0 13M18 5.5c-3 3-3 10 0 13"/></svg>';
 const LOCK='<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
 function applyName(n){name=n;ls.set(NK,n);const h=$('#nm');if(h)h.value=n;try{window.__cv.G.name=n;}catch(e){}const c=$('#ucName');if(c)c.textContent=n||'Player';}
