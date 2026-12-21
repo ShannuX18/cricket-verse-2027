@@ -8,3 +8,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /sounds/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/intro.html
+  Cache-Control: no-cache
+/assets.json
+  Cache-Control: no-cache
