@@ -36,8 +36,8 @@ html.armed,html.armed body{cursor:pointer}
 var $=function(i){return document.getElementById(i)};
 var REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* the logo is cut into 12 pieces that sit exactly where they are in the finished picture (1344 x 756) */
-var P={"arc": {"x": 131, "y": 197, "w": 232, "h": 411}, "bat": {"x": 191, "y": 320, "w": 141, "h": 292}, "r0": {"x": 346, "y": 223, "w": 186, "h": 152}, "r1": {"x": 516, "y": 223, "w": 87, "h": 152}, "r2": {"x": 589, "y": 221, "w": 183, "h": 154}, "r3": {"x": 755, "y": 223, "w": 194, "h": 152}, "r4": {"x": 917, "y": 223, "w": 184, "h": 152}, "r5": {"x": 1099, "y": 223, "w": 163, "h": 152}, "e0": {"x": 301, "y": 395, "w": 183, "h": 152}, "e1": {"x": 460, "y": 395, "w": 182, "h": 152}, "e2": {"x": 628, "y": 394, "w": 174, "h": 154}, "e3": {"x": 787, "y": 395, "w": 183, "h": 152}}, SW=1344, SH=756, ROW1=['r0','r1','r2','r3','r4','r5'], ROW2=['e0','e1','e2','e3'], EL={}, logo=$('logo');
-['arc','bat'].concat(ROW1,ROW2).forEach(function(k){
+var P={"arc": {"x": 131, "y": 197, "w": 232, "h": 411}, "bat": {"x": 191, "y": 320, "w": 141, "h": 292}, "r0": {"x": 346, "y": 223, "w": 186, "h": 152}, "r1": {"x": 516, "y": 223, "w": 87, "h": 152}, "r2": {"x": 589, "y": 221, "w": 183, "h": 154}, "r3": {"x": 755, "y": 223, "w": 194, "h": 152}, "r4": {"x": 917, "y": 223, "w": 184, "h": 152}, "r5": {"x": 1099, "y": 223, "w": 163, "h": 152}, "e0": {"x": 301, "y": 395, "w": 183, "h": 152}, "e1": {"x": 460, "y": 395, "w": 182, "h": 152}, "e2": {"x": 628, "y": 394, "w": 174, "h": 154}, "e3": {"x": 787, "y": 395, "w": 183, "h": 152}, "full": {"x": 131, "y": 197, "w": 1131, "h": 415}}, SW=1344, SH=756, ROW1=['r0','r1','r2','r3','r4','r5'], ROW2=['e0','e1','e2','e3'], EL={}, logo=$('logo');
+['arc','bat'].concat(ROW1,ROW2,['full']).forEach(function(k){
   var p=P[k],e=document.createElement('img');e.src='images/intro/'+k+'.webp';e.alt='';e.draggable=false;
   e.style.left=p.x/SW*100+'%';e.style.top=p.y/SH*100+'%';e.style.width=p.w/SW*100+'%';logo.appendChild(e);EL[k]=e});
 /* ---------- audio (synth) ---------- */
@@ -78,7 +78,9 @@ function start(){
   var b2=REDUCED?0:b1+6*130+150;
   ROW2.forEach(function(k,i){show(k,{opacity:0,transform:'translate(-2.5%%,7%%) scale(.95)',filter:'blur(9px) brightness(1.25)'},850,b2+i*140);at(REDUCED?0:b2+i*140+120,function(){sTick(6+i)})});
   var tEnd=REDUCED?200:b2+3*140+850;
-  at(tEnd-250,function(){sSwell();logo.classList.add('glow')});
+  /* the finished title (one picture, identical to the pieces) fades in on top, so the complete logo always shows, then the glow starts */
+  at(tEnd-250,function(){sSwell();EL.full.style.transition='opacity .6s ease';EL.full.style.opacity=1;logo.classList.add('glow')});
+  at(tEnd+400,function(){Object.keys(EL).forEach(function(k){EL[k].style.opacity=1;EL[k].style.transform='none';EL[k].style.filter='none'});anims.forEach(function(x){try{x.cancel()}catch(e){}})});
   at(tEnd+500,function(){animDone=true;tryEnter()})}
 var READY=Promise.all(Object.keys(EL).map(function(k){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=EL[k].src})}));
 function post(t){try{parent.postMessage({cricketverse:t},'*')}catch(e){}}
