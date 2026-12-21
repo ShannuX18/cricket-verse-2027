@@ -307,17 +307,15 @@ function launch(k,idx){
   acts.push({k:k,i:idx,t0:performance.now(),hit:false,acc:0,dir:idx%2?1:-1});sTick(idx);
   if(!fxRun){fxRun=true;fxLast=performance.now();requestAnimationFrame(fxFrame)}}
 
-function fadeIn(k){anims.push(EL[k].animate([{opacity:0},{opacity:1}],{duration:300,fill:'forwards'}))}
+function fadeIn(k,d){anims.push(EL[k].animate([{opacity:0},{opacity:1}],{duration:d||300,easing:'ease-out',fill:'forwards'}))}
 function start(){
   reset();
-  var fa=REDUCED?100:FIRST_AT,step=REDUCED?60:STEP_ENTRY,dur=REDUCED?300:ENTRY_MS;
-  if(!REDUCED)fxSize();
-  ORDER.forEach(function(k,i){EL[k].style.zIndex=2+i;at(fa+i*step,function(){REDUCED?fadeIn(k):launch(k,i)})});
-  var tEnd=fa+(ORDER.length-1)*step+dur;
-  /* full title with its swooshes fades in over the letters */
-  at(tEnd+250,function(){$('tiS').classList.add('show');startWaves();lettersEl.classList.add('off');sSwell();cam.classList.add('dolly')});
-  at(tEnd+1400,function(){floatEl.classList.add('idle')});
-  at(tEnd+2200,showCTA)}
+  /* simple sequence: the letters fade in one after another (left to right), then the full title with the waves and the glow shine; it stays until the player clicks */
+  var WORD=['C1','R1','I','C2','K','E1','T','V','E2','R2','S','E3'],fa=400,step=140,dur=800;
+  WORD.forEach(function(k,i){EL[k].style.zIndex=2+i;at(fa+i*step,function(){fadeIn(k,dur)})});
+  var tEnd=fa+(WORD.length-1)*step+dur;
+  at(tEnd+100,function(){$('tiS').classList.add('show');startWaves();lettersEl.classList.add('off');sSwell()});
+  at(tEnd+1800,showCTA)}
 function showCTA(){finished=true;animDone=true;tryEnter()}
 
 /* every picture is a file in images/intro/: wait until all are loaded before the first letter flies in */
