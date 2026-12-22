@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Auction Icon">
+  <rect width="64" height="64" rx="10" fill="#0E1729"/>
+  <rect x="1" y="1" width="62" height="62" rx="9" fill="none" stroke="#287BFF" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="14" y="48" width="36" height="5.5" rx="2.75" fill="#F0B429"/>
+  <g transform="translate(33, 27) rotate(-35)">
+    <rect x="-3.2" y="7" width="6.4" height="23" rx="3.2" fill="#92A8CE"/>
+    <rect x="-15" y="-9" width="30" height="17" rx="3" fill="#F4F6FA"/>
+    <rect x="-4.5" y="-10" width="9" height="19" rx="1.5" fill="#F0B429"/>
+    <rect x="-18" y="-11" width="5" height="21" rx="2" fill="#287BFF"/>
+    <rect x="13" y="-11" width="5" height="21" rx="2" fill="#287BFF"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Public Rooms Icon">
+  <rect width="64" height="64" rx="10" fill="#0E1729"/>
+  <rect x="1" y="1" width="62" height="62" rx="9" fill="none" stroke="#926BF2" stroke-opacity="0.6" stroke-width="2"/>
+  <path d="M15 24 Q32 9 49 24" fill="none" stroke="#08C9E8" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/>
+  <g>
+    <circle cx="17" cy="30" r="5" fill="#926BF2"/>
+    <path d="M9 46 C9 39 25 39 25 46 Z" fill="#926BF2"/>
+    <circle cx="47" cy="30" r="5" fill="#08C9E8"/>
+    <path d="M39 46 C39 39 55 39 55 46 Z" fill="#08C9E8"/>
+    <circle cx="32" cy="25" r="6.5" fill="#F4F6FA"/>
+    <path d="M21 48 C21 37.5 43 37.5 43 48 Z" fill="#F4F6FA"/>
+  </g>
+</svg>
