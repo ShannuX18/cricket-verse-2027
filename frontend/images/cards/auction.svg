@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Cricket Auction 2D Vector Illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#080D19"/>
+      <stop offset="52%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#111E38"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="74%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#287BFF" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#08C9E8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#080D19" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gavelHead" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2F86FF"/>
+      <stop offset="100%" stop-color="#163F8A"/>
+    </linearGradient>
+    <linearGradient id="gavelLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78B4FF"/>
+      <stop offset="100%" stop-color="#287BFF"/>
+    </linearGradient>
+    <linearGradient id="goldBand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#B87A14"/>
+      <stop offset="45%" stop-color="#F7C948"/>
+      <stop offset="100%" stop-color="#C9891B"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#1B2A48"/>
+      <stop offset="50%" stop-color="#2D446E"/>
+      <stop offset="100%" stop-color="#142038"/>
+    </linearGradient>
+    <linearGradient id="podium" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1B2A45"/>
+      <stop offset="100%" stop-color="#0B1220"/>
+    </linearGradient>
+    <linearGradient id="fadeLeft" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#080D19" stop-opacity="1"/>
+      <stop offset="38%" stop-color="#080D19" stop-opacity="0.96"/>
+      <stop offset="62%" stop-color="#080D19" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <!-- Subtle architectural grid on right side -->
+  <g stroke="#287BFF" stroke-opacity="0.09" stroke-width="1">
+    <line x1="600" y1="0" x2="600" y2="675"/>
+    <line x1="720" y1="0" x2="720" y2="675"/>
+    <line x1="840" y1="0" x2="840" y2="675"/>
+    <line x1="960" y1="0" x2="960" y2="675"/>
+    <line x1="1080" y1="0" x2="1080" y2="675"/>
+    <line x1="480" y1="135" x2="1200" y2="135"/>
+    <line x1="480" y1="270" x2="1200" y2="270"/>
+    <line x1="480" y1="405" x2="1200" y2="405"/>
+    <line x1="480" y1="540" x2="1200" y2="540"/>
+  </g>
+
+  <!-- Minimal geometric stadium roof arcs -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M510 510 Q860 155 1210 310" stroke="#287BFF" stroke-opacity="0.18" stroke-width="2"/>
+    <path d="M535 535 Q875 200 1215 350" stroke="#08C9E8" stroke-opacity="0.14" stroke-width="1.5"/>
+    <path d="M570 558 Q895 250 1220 390" stroke="#F4F6FA" stroke-opacity="0.06" stroke-width="1"/>
+  </g>
+
+  <!-- Concentric auction broadcast rings centered on impact point -->
+  <g fill="none" transform="translate(820, 445)">
+    <circle r="92" stroke="#08C9E8" stroke-opacity="0.34" stroke-width="2" stroke-dasharray="18 10"/>
+    <circle r="150" stroke="#287BFF" stroke-opacity="0.24" stroke-width="1.5"/>
+    <circle r="218" stroke="#287BFF" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="8 12"/>
+    <circle r="286" stroke="#7546D9" stroke-opacity="0.1" stroke-width="1"/>
+  </g>
+
+  <!-- Stylized floodlight towers -->
+  <g opacity="0.55">
+    <polygon points="1030,115 1098,115 1106,136 1022,136" fill="#1B2A45" stroke="#08C9E8" stroke-opacity="0.4" stroke-width="1.5"/>
+    <g fill="#67E2F7">
+      <rect x="1034" y="121" width="10" height="8" rx="1"/>
+      <rect x="1049" y="121" width="10" height="8" rx="1"/>
+      <rect x="1064" y="121" width="10" height="8" rx="1"/>
+      <rect x="1079" y="121" width="10" height="8" rx="1"/>
+    </g>
+    <polygon points="1024,136 1104,136 930,450 740,450" fill="#08C9E8" fill-opacity="0.04"/>
+  </g>
+
+  <!-- Dynamic impact arcs & speed shards -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M726 392 Q746 356 782 344" stroke="#08C9E8" stroke-width="4" stroke-opacity="0.72"/>
+    <path d="M708 380 Q736 332 786 318" stroke="#F7C948" stroke-width="2.5" stroke-opacity="0.58"/>
+    <path d="M904 422 L958 398" stroke="#08C9E8" stroke-width="3" stroke-opacity="0.55"/>
+    <path d="M896 440 L942 436" stroke="#287BFF" stroke-width="2" stroke-opacity="0.55"/>
+    <path d="M736 446 L688 438" stroke="#F7C948" stroke-width="2" stroke-opacity="0.45"/>
+  </g>
+
+  <!-- Geometric Podium Block -->
+  <g>
+    <polygon points="620,492 1030,492 1086,522 578,522" fill="#23375A"/>
+    <polygon points="620,492 1030,492 1030,502 620,502" fill="#08C9E8" fill-opacity="0.55"/>
+    <rect x="578" y="522" width="508" height="153" fill="url(#podium)"/>
+    <!-- Front architectural accent ribs -->
+    <rect x="640" y="544" width="384" height="4" rx="2" fill="#287BFF" fill-opacity="0.35"/>
+    <rect x="680" y="564" width="304" height="2" fill="#F4F6FA" fill-opacity="0.08"/>
+    <!-- Sounding strike pad -->
+    <polygon points="736,466 908,466 926,492 718,492" fill="#182742" stroke="#F7C948" stroke-opacity="0.6" stroke-width="2"/>
+    <rect x="736" y="463" width="172" height="5" rx="2.5" fill="url(#goldBand)"/>
+  </g>
+
+  <!-- Bold Stylized 2D Vector Auction Gavel -->
+  <g transform="translate(838, 306) rotate(-30)">
+    <!-- Handle -->
+    <rect x="-11" y="28" width="22" height="238" rx="11" fill="url(#handle)" stroke="#4A74B8" stroke-width="2"/>
+    <rect x="-11" y="198" width="22" height="10" fill="url(#goldBand)"/>
+    <rect x="-14" y="244" width="28" height="20" rx="8" fill="#111B2D" stroke="#08C9E8" stroke-opacity="0.55" stroke-width="1.5"/>
+    <!-- Handle highlight stripe -->
+    <rect x="-5" y="42" width="4" height="148" rx="2" fill="#78B4FF" fill-opacity="0.32"/>
+
+    <!-- Gavel Head Body -->
+    <rect x="-86" y="-52" width="172" height="104" rx="14" fill="url(#gavelHead)" stroke="#67A8FF" stroke-width="2"/>
+    <!-- Top lit facet -->
+    <rect x="-84" y="-50" width="168" height="26" rx="12" fill="url(#gavelLight)" fill-opacity="0.38"/>
+    <!-- Center brass collar band -->
+    <rect x="-26" y="-54" width="52" height="108" rx="4" fill="url(#goldBand)"/>
+    <rect x="-19" y="-54" width="8" height="108" fill="#FFF3B8" fill-opacity="0.45"/>
+    <!-- End strike caps -->
+    <rect x="-102" y="-58" width="22" height="116" rx="8" fill="#111B2D" stroke="#08C9E8" stroke-width="2"/>
+    <rect x="80" y="-58" width="22" height="116" rx="8" fill="#111B2D" stroke="#08C9E8" stroke-width="2"/>
+    <rect x="-98" y="-44" width="5" height="88" rx="2.5" fill="#08C9E8" fill-opacity="0.6"/>
+    <rect x="93" y="-44" width="5" height="88" rx="2.5" fill="#08C9E8" fill-opacity="0.6"/>
+  </g>
+
+  <!-- Crisp geometric spark triangles -->
+  <g fill="#F7C948">
+    <polygon points="738,448 750,432 758,450"/>
+    <polygon points="894,412 910,400 906,418" fill="#08C9E8"/>
+    <circle cx="964" cy="212" r="4" fill="#08C9E8" fill-opacity="0.75"/>
+    <circle cx="678" cy="248" r="3" fill="#287BFF" fill-opacity="0.8"/>
+    <circle cx="1062" cy="368" r="3.5" fill="#F7C948" fill-opacity="0.7"/>
+  </g>
+
+  <!-- Clean left negative space fade for typography -->
+  <rect width="1200" height="675" fill="url(#fadeLeft)"/>
+</svg>

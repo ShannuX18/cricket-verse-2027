@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Public Rooms Multiplayer Stadium 2D Vector Illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#080D19"/>
+      <stop offset="52%" stop-color="#0E1226"/>
+      <stop offset="100%" stop-color="#191335"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="74%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#7546D9" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#287BFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#080D19" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamL" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#08C9E8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#08C9E8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beamR" x1="1" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#A67CFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#7546D9" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="turf" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#22856D"/>
+      <stop offset="65%" stop-color="#155748"/>
+      <stop offset="100%" stop-color="#0E3B33"/>
+    </radialGradient>
+    <linearGradient id="bowlWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D2357"/>
+      <stop offset="100%" stop-color="#0F1428"/>
+    </linearGradient>
+    <linearGradient id="fadeLeft" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#080D19" stop-opacity="1"/>
+      <stop offset="38%" stop-color="#080D19" stop-opacity="0.96"/>
+      <stop offset="64%" stop-color="#080D19" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <!-- Geometric starfield / night sky dots -->
+  <g fill="#F4F6FA" fill-opacity="0.45">
+    <circle cx="660" cy="82" r="2"/>
+    <circle cx="780" cy="54" r="1.5"/>
+    <circle cx="912" cy="74" r="2"/>
+    <circle cx="1058" cy="48" r="1.5"/>
+    <circle cx="1142" cy="112" r="2"/>
+    <circle cx="718" cy="164" r="1.5"/>
+    <circle cx="988" cy="138" r="1.5"/>
+  </g>
+
+  <!-- Stylized floodlight beams -->
+  <polygon points="642,162 710,162 848,470 726,470" fill="url(#beamL)"/>
+  <polygon points="1062,162 1130,162 1018,470 896,470" fill="url(#beamR)"/>
+
+  <!-- Floodlight pylons -->
+  <g>
+    <rect x="670" y="162" width="10" height="190" fill="#1E2844"/>
+    <rect x="640" y="138" width="70" height="28" rx="4" fill="#19233D" stroke="#08C9E8" stroke-width="2"/>
+    <g fill="#7AEBFF">
+      <rect x="648" y="146" width="10" height="12" rx="1"/>
+      <rect x="663" y="146" width="10" height="12" rx="1"/>
+      <rect x="678" y="146" width="10" height="12" rx="1"/>
+      <rect x="693" y="146" width="10" height="12" rx="1"/>
+    </g>
+
+    <rect x="1091" y="162" width="10" height="190" fill="#1E2844"/>
+    <rect x="1061" y="138" width="70" height="28" rx="4" fill="#19233D" stroke="#A67CFF" stroke-width="2"/>
+    <g fill="#D1BCFF">
+      <rect x="1069" y="146" width="10" height="12" rx="1"/>
+      <rect x="1084" y="146" width="10" height="12" rx="1"/>
+      <rect x="1099" y="146" width="10" height="12" rx="1"/>
+      <rect x="1114" y="146" width="10" height="12" rx="1"/>
+    </g>
+  </g>
+
+  <!-- Isometric 2D Vector Stadium Bowl -->
+  <g transform="translate(886, 466)">
+    <!-- Outer architectural shell -->
+    <ellipse cx="0" cy="48" rx="296" ry="126" fill="url(#bowlWall)" stroke="#7546D9" stroke-opacity="0.45" stroke-width="2"/>
+    <!-- Upper seating tier -->
+    <ellipse cx="0" cy="14" rx="284" ry="114" fill="#1C1B3B" stroke="#08C9E8" stroke-opacity="0.4" stroke-width="2"/>
+    <!-- Mid seating ring -->
+    <ellipse cx="0" cy="16" rx="242" ry="94" fill="#141832" stroke="#7546D9" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="14 8"/>
+    <!-- Lower bowl -->
+    <ellipse cx="0" cy="18" rx="200" ry="74" fill="#0F152A" stroke="#287BFF" stroke-opacity="0.45" stroke-width="1.5"/>
+    <!-- Playing Field Oval -->
+    <ellipse cx="0" cy="22" rx="164" ry="56" fill="url(#turf)" stroke="#67E2F7" stroke-opacity="0.65" stroke-width="2"/>
+    <!-- 30-yard inner circle -->
+    <ellipse cx="0" cy="22" rx="88" ry="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="8 6"/>
+    <!-- Pitch strip -->
+    <polygon points="-24,18 24,18 28,26 -28,26" fill="#D5B88C"/>
+  </g>
+
+  <!-- Connected Multiplayer Network Arcs & Player Nodes overhead -->
+  <g>
+    <path d="M748 278 Q886 156 1024 278" fill="none" stroke="#08C9E8" stroke-opacity="0.72" stroke-width="2.2" stroke-dasharray="6 6"/>
+    <path d="M748 278 Q886 244 1024 278" fill="none" stroke="#A67CFF" stroke-opacity="0.58" stroke-width="1.8"/>
+    <path d="M886 196 L886 356" fill="none" stroke="#08C9E8" stroke-opacity="0.38" stroke-width="1.5" stroke-dasharray="4 6"/>
+    <path d="M748 278 L886 356 L1024 278" fill="none" stroke="#287BFF" stroke-opacity="0.52" stroke-width="1.6"/>
+
+    <!-- Center hub node -->
+    <g transform="translate(886, 196)">
+      <circle r="30" fill="#131933" stroke="#08C9E8" stroke-width="2.5"/>
+      <circle cx="0" cy="-7" r="7.5" fill="#F4F6FA"/>
+      <path d="M-13,13 C-13,4 13,4 13,13 Z" fill="#F4F6FA"/>
+    </g>
+    <!-- Left node -->
+    <g transform="translate(748, 278)">
+      <circle r="24" fill="#131933" stroke="#A67CFF" stroke-width="2"/>
+      <circle cx="0" cy="-5.5" r="6" fill="#C9B2FF"/>
+      <path d="M-10,10 C-10,3 10,3 10,10 Z" fill="#C9B2FF"/>
+    </g>
+    <!-- Right node -->
+    <g transform="translate(1024, 278)">
+      <circle r="24" fill="#131933" stroke="#287BFF" stroke-width="2"/>
+      <circle cx="0" cy="-5.5" r="6" fill="#7AEBFF"/>
+      <path d="M-10,10 C-10,3 10,3 10,10 Z" fill="#7AEBFF"/>
+    </g>
+    <!-- Bottom active node over pitch -->
+    <g transform="translate(886, 356)">
+      <circle r="14" fill="#08C9E8" fill-opacity="0.22"/>
+      <circle r="7" fill="#08C9E8" stroke="#FFFFFF" stroke-width="1.5"/>
+    </g>
+  </g>
+
+  <!-- Clean left negative space fade -->
+  <rect width="1200" height="675" fill="url(#fadeLeft)"/>
+</svg>

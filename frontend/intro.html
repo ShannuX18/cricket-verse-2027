@@ -3,38 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#080D19">
 <title>CRICKET VERSE 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bruno+Ace&family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--gold:#ffd54a}
+:root{--ea-bg:#080D19;--ea-blue:#287BFF;--ea-cyan:#08C9E8;--ea-purple:#7546D9;--ea-ink:#F4F6FA;--ea-muted:#929BAA}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{height:100%;background:#000;overflow:hidden;color:#fff;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
-#scene{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,#0a0f26 0%,#03040c 55%,#000 100%);overflow:hidden}
+html,body{height:100%;background:var(--ea-bg);overflow:hidden;color:var(--ea-ink);font-family:'Exo 2','Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+#scene{position:fixed;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 48%,#111B2D 0%,#080D19 62%,#050811 100%);overflow:hidden}
 #stage{position:absolute;left:50%;top:50%;width:min(90vw,187vh);aspect-ratio:1262/473;transform:translate(-50%,-50%)}
 #logo{position:absolute;inset:0}
 /* glow and shine only start once the whole title is on screen */
 #logo.glow{animation:breathe 3.2s ease-in-out infinite alternate}
-@keyframes breathe{from{filter:drop-shadow(0 0 10px rgba(80,190,255,.20)) drop-shadow(0 0 24px rgba(190,80,255,.12))}to{filter:drop-shadow(0 0 20px rgba(90,210,255,.50)) drop-shadow(0 0 46px rgba(200,90,255,.34))}}
+@keyframes breathe{from{filter:drop-shadow(0 0 10px rgba(8,201,232,.18)) drop-shadow(0 0 24px rgba(117,70,217,.12))}to{filter:drop-shadow(0 0 18px rgba(8,201,232,.42)) drop-shadow(0 0 40px rgba(117,70,217,.28))}}
 #shine{position:absolute;inset:0;opacity:0;pointer-events:none;-webkit-mask:url(images/title/full.webp) 0 0/100% 100% no-repeat;mask:url(images/title/full.webp) 0 0/100% 100% no-repeat;background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%) 0 0/260% 100% no-repeat;background-position:160% 0}
-#shine.on{opacity:.9;animation:sweep 3s ease-in-out infinite}
+#shine.on{opacity:.85;animation:sweep 3s ease-in-out infinite}
 @keyframes sweep{0%{background-position:160% 0}65%,100%{background-position:-60% 0}}
 #logo img{position:absolute;opacity:0;will-change:transform,opacity,filter;pointer-events:none}
-#ld{position:fixed;z-index:20;left:50%;bottom:max(4vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(260px,70vw);display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;transition:opacity .8s ease}
+#ld{position:fixed;z-index:20;left:50%;bottom:max(5vh,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,76vw);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;transition:opacity .6s ease}
 #ld.show{opacity:1}
-#ld.done #ldt{color:var(--gold)}
+#ld.done #ldt{color:var(--ea-cyan)}
 #ld.go #ldt{animation:ldpulse 1.5s ease-in-out infinite}
-@keyframes ldpulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes ldpulse{0%,100%{opacity:.65}50%{opacity:1}}
 html.armed,html.armed body{cursor:pointer}
-#ldt{white-space:nowrap;text-align:center;font:600 12px/1 'Segoe UI',system-ui,sans-serif;letter-spacing:.34em;padding-left:.34em;color:#cdd6ea}
-#ldb{width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
-#ldf{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ffe27a,#ffb300 60%,#ff8f00);box-shadow:0 0 12px rgba(255,180,40,.6);transition:width .25s ease-out}
+#ldt{white-space:nowrap;text-align:center;font:400 11.5px/1 'Audiowide','Segoe UI',system-ui,sans-serif;letter-spacing:.26em;padding-left:.26em;color:var(--ea-muted)}
+#ldb{width:100%;height:4px;border-radius:999px;background:rgba(244,246,250,.12);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(8,201,232,.14)}
+#ldf{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#0596B0,#08C9E8 62%,#66E5F8);box-shadow:0 0 10px rgba(8,201,232,.48);transition:width .22s cubic-bezier(.2,.8,.2,1);will-change:width}
 @media (prefers-reduced-motion:reduce){#logo.glow,#shine.on{animation:none}}
 </style>
 </head>
 <body>
 <div id="scene"><div id="stage"><div id="logo"></div><div id="shine"></div></div></div>
 
-<div id="ld" aria-live="polite"><div id="ldt">LOADING 0%</div><div id="ldb"><div id="ldf"></div></div></div>
+<div id="ld" aria-live="polite"><div id="ldt">LOADING 0%</div><div id="ldb" role="progressbar" aria-label="Loading assets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="ldf"></div></div></div>
 
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -95,26 +98,147 @@ function start(){
 var READY=Promise.all(Object.keys(EL).map(function(k){return EL[k].src}).concat(['images/title/full.webp']).map(function(u){return new Promise(function(ok){var i=new Image();i.onload=i.onerror=ok;i.src=u})}));
 function post(t){try{parent.postMessage({cricketverse:t},'*')}catch(e){}}
 
-/* ---------- loading screen: pulls every picture and sound of the website into the browser while the intro plays ---------- */
-var animDone=false,loadDone=false,entered=false,LD={total:0,done:0},ld=$('ld'),ldt=$('ldt'),ldf=$('ldf');
-function ldShow(){var p=LD.total?Math.min(100,Math.round(LD.done/LD.total*100)):(loadDone?100:0);ldf.style.width=p+'%';ldt.textContent=(loadDone?'READY':'LOADING '+p+'%')}
+/* ---------- loading screen: real prioritized asset & font loader ---------- */
+var animDone=false,loadDone=false,entered=false,LD={total:0,done:0},ld=$('ld'),ldb=$('ldb'),ldt=$('ldt'),ldf=$('ldf');
+var displayedPct=0,bgStarted=false,bgQueue=[];
+function ldShow(){
+  var raw=LD.total?Math.min(100,Math.round(LD.done/LD.total*100)):(loadDone?100:0);
+  if(raw>displayedPct)displayedPct=raw;
+  if(loadDone)displayedPct=100;
+  ldf.style.width=displayedPct+'%';
+  if(ldb)ldb.setAttribute('aria-valuenow',String(displayedPct));
+  if(!armed)ldt.textContent=(loadDone?'READY':'LOADING '+displayedPct+'%');
+}
 var armed=false,begun=false,GO=['pointerdown','keydown','touchstart'];
-/* animation finished AND everything loaded: ask for a click anywhere, then open the game */
+/* animation finished AND critical resources loaded: ask for a click anywhere, then open the game */
 function tryEnter(){if(armed||!animDone||!loadDone)return;armed=true;ldt.textContent='CLICK ANYWHERE TO START';ld.classList.add('show','done','go');document.documentElement.classList.add('armed');GO.forEach(function(e){addEventListener(e,go,{passive:true})})}
 function go(){if(begun)return;begun=true;GO.forEach(function(e){removeEventListener(e,go)});document.documentElement.classList.remove('armed');ld.classList.remove('show');wake();post('intro-enter')}
+
+/* classify assets.json into critical (needed for initial experience) vs background (progressive) */
+function isCriticalAsset(u){
+  if(/^images\/(title|logo|star|cards)\//i.test(u))return true;
+  if(/^logos\//i.test(u))return true;
+  if(/^flags\//i.test(u))return true;
+  if(/^sounds\//i.test(u)&&!/bg-music/i.test(u))return true;
+  return false;
+}
+
+/* fetch one image or audio file safely; never throws, always calls cb once */
+function preloadOne(u,timeoutMs,cb){
+  var settled=false,t;
+  function done(){if(settled)return;settled=true;if(t)clearTimeout(t);cb()}
+  t=setTimeout(done,timeoutMs);
+  try{
+    if(/\.(mp3|ogg|wav)$/i.test(u)){
+      fetch(u).then(function(r){return r.ok?r.arrayBuffer():null}).then(done,done);
+    }else{
+      var im=new Image();
+      im.decoding='async';
+      im.onload=done;
+      im.onerror=done;
+      im.src=u;
+    }
+  }catch(e){done()}
+}
+
+/* preload critical font families via Font Loading API without breaking if offline */
+function preloadFonts(onItemDone){
+  var specs=['400 16px "Bruno Ace"','400 16px "Audiowide"','400 16px "Exo 2"','700 16px "League Spartan"','400 16px "Bebas Neue"'];
+  var hasFonts=document.fonts&&typeof document.fonts.load==='function';
+  specs.forEach(function(spec){
+    var settled=false,t;
+    function done(){if(settled)return;settled=true;if(t)clearTimeout(t);onItemDone()}
+    if(!hasFonts){done();return}
+    t=setTimeout(done,4500);
+    try{
+      document.fonts.load(spec).then(done,done);
+    }catch(e){done()}
+  });
+  return specs.length;
+}
+
+/* progressively warm non-essential player photos & background music without blocking UI */
+function startBackgroundPreload(list){
+  if(bgStarted||!list.length)return;
+  bgStarted=true;
+  var i=0,active=0,BG_CONC=4;
+  function pump(){
+    if(begun)return;
+    while(active<BG_CONC&&i<list.length){
+      active++;
+      (function(u){
+        preloadOne(u,10000,function(){
+          active--;
+          if(!begun){
+            if(window.requestIdleCallback)requestIdleCallback(pump,{timeout:500});
+            else setTimeout(pump,16);
+          }
+        });
+      })(list[i++]);
+    }
+  }
+  pump();
+}
+
 function loadAssets(list){
-  LD.total=list.length;var i=0,active=0,CONC=8,finished=false;
-  function fin(){if(finished)return;finished=true;LD.done=LD.total;loadDone=true;ldShow();tryEnter()}
-  function one(u,cb){
-    if(/\.(mp3|ogg|wav)$/i.test(u)){fetch(u).then(function(r){return r.arrayBuffer()}).then(cb,cb)}
-    else{var im=new Image();im.onload=im.onerror=cb;im.src=u}}
+  var critical=[],background=[];
+  list.forEach(function(u){
+    if(typeof u!=='string'||!u)return;
+    if(isCriticalAsset(u))critical.push(u);
+    else background.push(u);
+  });
+  bgQueue=background;
+
+  /* total = critical files + 5 critical font specs */
+  var fontCount=5;
+  LD.total=critical.length+fontCount;
+  LD.done=0;
+  var i=0,active=0,CONC=6,finished=false,safetyTimer;
+
+  function fin(){
+    if(finished)return;
+    finished=true;
+    if(safetyTimer)clearTimeout(safetyTimer);
+    LD.done=LD.total;
+    loadDone=true;
+    ldShow();
+    tryEnter();
+    startBackgroundPreload(bgQueue);
+  }
+
+  function step(){
+    LD.done++;
+    ldShow();
+    if(LD.done>=LD.total)fin();
+  }
+
   function pump(){
     if(finished)return;
     if(LD.done>=LD.total&&active===0){fin();return}
-    while(active<CONC&&i<list.length){active++;(function(u){one(u,function(){active--;LD.done++;ldShow();pump()})})(list[i++])}}
-  setTimeout(fin,30000);  /* never keep the player waiting more than 30 s */
-  if(!list.length)fin();else pump()}
-fetch('assets.json',{cache:'no-cache'}).then(function(r){return r.json()}).catch(function(){return[]}).then(function(l){loadAssets(Array.isArray(l)?l:[])});
+    while(active<CONC&&i<critical.length){
+      active++;
+      (function(u){
+        preloadOne(u,8000,function(){
+          active--;
+          step();
+          pump();
+        });
+      })(critical[i++]);
+    }
+  }
+
+  /* safety cap: never trap the user on the intro screen if network stalls */
+  safetyTimer=setTimeout(fin,15000);
+  ldShow();
+  preloadFonts(step);
+  if(!critical.length){if(LD.done>=LD.total)fin();}
+  else pump();
+}
+
+fetch('assets.json',{cache:'no-cache'})
+  .then(function(r){return r.ok?r.json():[]})
+  .catch(function(){return[]})
+  .then(function(l){loadAssets(Array.isArray(l)?l:[])});
 /* the intro plays as soon as the page opens, while the loading bar fills; sound switches on at the first tap or key press */
 function wake(){initAudio();if(AC&&AC.state==='suspended')AC.resume().catch(function(){})}
 GO.forEach(function(e){addEventListener(e,wake,{once:true,passive:true})});

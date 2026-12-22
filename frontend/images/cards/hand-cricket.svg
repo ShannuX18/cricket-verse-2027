@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Hand Cricket 2D Vector Illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#080D19"/>
+      <stop offset="55%" stop-color="#0A1424"/>
+      <stop offset="100%" stop-color="#0D2234"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#08C9E8" stop-opacity="0.30"/>
+      <stop offset="48%" stop-color="#287BFF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#080D19" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ballGrad" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#FF6B79"/>
+      <stop offset="42%" stop-color="#E03E4E"/>
+      <stop offset="100%" stop-color="#7F1421"/>
+    </radialGradient>
+    <linearGradient id="willow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFE0A3"/>
+      <stop offset="52%" stop-color="#E8B874"/>
+      <stop offset="100%" stop-color="#B98240"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#08C9E8"/>
+      <stop offset="100%" stop-color="#1E62C7"/>
+    </linearGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#08C9E8" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#08C9E8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#E03E4E" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="fadeLeft" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#080D19" stop-opacity="1"/>
+      <stop offset="38%" stop-color="#080D19" stop-opacity="0.96"/>
+      <stop offset="62%" stop-color="#080D19" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <!-- Subtle diagonal vector backdrop ribbons -->
+  <g opacity="0.16">
+    <polygon points="710,0 820,0 590,675 480,675" fill="#08C9E8"/>
+    <polygon points="870,0 930,0 700,675 640,675" fill="#287BFF"/>
+    <polygon points="990,0 1020,0 790,675 760,675" fill="#F4F6FA"/>
+  </g>
+
+  <!-- Stylized cricket pitch arc & turf base -->
+  <g>
+    <ellipse cx="890" cy="645" rx="430" ry="150" fill="#102936"/>
+    <ellipse cx="890" cy="650" rx="410" ry="125" fill="#0C1F2B" stroke="#08C9E8" stroke-opacity="0.28" stroke-width="2"/>
+    <path d="M560 590 Q890 500 1210 578" fill="none" stroke="#67E2F7" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 10"/>
+  </g>
+
+  <!-- Minimal geometric stumps silhouette behind action -->
+  <g transform="translate(1038, 250)" opacity="0.34">
+    <rect x="0" y="0" width="14" height="270" rx="5" fill="#67E2F7"/>
+    <rect x="30" y="0" width="14" height="270" rx="5" fill="#67E2F7"/>
+    <rect x="60" y="0" width="14" height="270" rx="5" fill="#67E2F7"/>
+    <rect x="0" y="-12" width="32" height="8" rx="4" fill="#F7C948"/>
+    <rect x="42" y="-12" width="32" height="8" rx="4" fill="#F7C948"/>
+  </g>
+
+  <!-- Dynamic speed trail lines toward impact -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M518 468 Q675 436 818 352" stroke="url(#trail)" stroke-width="18"/>
+    <path d="M558 430 Q686 398 796 330" stroke="#08C9E8" stroke-opacity="0.35" stroke-width="3"/>
+    <path d="M582 508 Q708 468 824 388" stroke="#E03E4E" stroke-opacity="0.32" stroke-width="2.5"/>
+  </g>
+
+  <!-- Bold Stylized 2D Vector Willow Cricket Bat -->
+  <g transform="translate(894, 316) rotate(22)">
+    <!-- Handle -->
+    <rect x="-15" y="-235" width="30" height="145" rx="12" fill="url(#grip)" stroke="#67E2F7" stroke-width="2"/>
+    <!-- Grip stripes -->
+    <g fill="#080D19" fill-opacity="0.45">
+      <rect x="-15" y="-212" width="30" height="7"/>
+      <rect x="-15" y="-190" width="30" height="7"/>
+      <rect x="-15" y="-168" width="30" height="7"/>
+      <rect x="-15" y="-146" width="30" height="7"/>
+      <rect x="-15" y="-124" width="30" height="7"/>
+    </g>
+    <!-- Shoulders & Blade -->
+    <path d="M-15,-94 L15,-94 L50,-46 L50,218 Q50,242 26,242 L-26,242 Q-50,242 -50,218 L-50,-46 Z" fill="url(#willow)" stroke="#FFF0CA" stroke-opacity="0.65" stroke-width="2.5"/>
+    <!-- Sweet-spot bevel spine -->
+    <polygon points="0,-78 44,-40 44,216 0,236" fill="#080D19" fill-opacity="0.16"/>
+    <line x1="0" y1="-78" x2="0" y2="232" stroke="#FFF4D8" stroke-opacity="0.5" stroke-width="2"/>
+    <!-- Geometric graphic band on bat -->
+    <polygon points="-50,48 50,22 50,48 -50,74" fill="#111B2D"/>
+    <polygon points="-50,74 50,48 50,60 -50,86" fill="#08C9E8"/>
+    <polygon points="-50,152 50,126 50,136 -50,162" fill="#287BFF" fill-opacity="0.65"/>
+  </g>
+
+  <!-- Impact Burst Star -->
+  <g transform="translate(830, 352)" fill="none">
+    <circle r="70" stroke="#08C9E8" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="14 10"/>
+    <line x1="-88" y1="-22" x2="-60" y2="-15" stroke="#F7C948" stroke-width="4" stroke-linecap="round"/>
+    <line x1="-74" y1="34" x2="-52" y2="22" stroke="#08C9E8" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="-42" y1="-74" x2="-28" y2="-52" stroke="#67E2F7" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Bold Stylized 2D Vector Cricket Ball -->
+  <g transform="translate(794, 344)">
+    <circle r="66" fill="url(#ballGrad)" stroke="#FF8F9A" stroke-width="2"/>
+    <!-- Glossy flat vector crescent highlight -->
+    <path d="M-38,-28 A46,46 0 0,1 18,-44 A38,38 0 0,0 -26,-6 Z" fill="#FFFFFF" fill-opacity="0.28"/>
+    <!-- Crisp double white seam -->
+    <g transform="rotate(-24)">
+      <path d="M-8,-64 Q10,0 -8,64" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+      <path d="M4,-64 Q22,0 4,64" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+      <path d="M-2,-62 Q16,0 -2,62" fill="none" stroke="#FFE4E7" stroke-width="2" stroke-dasharray="5 6"/>
+    </g>
+  </g>
+
+  <!-- Crisp floating vector particles -->
+  <g>
+    <polygon points="684,218 696,204 704,222" fill="#08C9E8"/>
+    <polygon points="1014,192 1026,184 1024,202" fill="#F7C948"/>
+    <circle cx="964" cy="148" r="4" fill="#67E2F7"/>
+    <circle cx="642" cy="306" r="3.5" fill="#E03E4E"/>
+    <circle cx="1116" cy="396" r="3" fill="#287BFF"/>
+  </g>
+
+  <!-- Clean left negative space fade -->
+  <rect width="1200" height="675" fill="url(#fadeLeft)"/>
+</svg>
