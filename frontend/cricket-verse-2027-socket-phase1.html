@@ -2271,7 +2271,7 @@ html[data-skin="neon"] :focus-visible{outline-color:#E8B44A!important}
 #themeMenu button{display:flex!important;align-items:center;gap:10px}
 #themeMenu .sw{width:26px;height:26px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 1px #ffffff44}
 #themeMenu .sw.neon{background:linear-gradient(135deg,#E8B44A,#C99A3B 55%,#E8B44A)}
-#themeMenu .sw.glass{background:linear-gradient(135deg,#e8b4a0,#7a6a7a 60%,#e0786a)}
+#themeMenu .sw.glass{background:linear-gradient(135deg,#080A0F 0%,#287BFF 58%,#08C9E8 100%)}
 #themeMenu button[aria-checked=true]{background:rgba(46,230,255,.16)!important;box-shadow:inset 0 0 0 1px rgba(46,230,255,.6)!important}
 @media (prefers-reduced-motion:reduce){html[data-skin="neon"] .bar::after{animation:none}}
 html[data-skin="neon"] #arenaV.cvpro .dtabs.cvdock #dtSquads,html[data-skin="neon"] #arenaV.cvpro .dtabs.cvdock #dtBoard{background:linear-gradient(160deg,rgba(46,230,255,.16),rgba(139,92,255,.08))!important;border-color:rgba(46,230,255,.35)!important}
@@ -10614,13 +10614,13 @@ try{document.querySelectorAll('img').forEach(fix);
 new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(walk)})}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();</script>
 <script id="cv-theme-js">(function(){
 var R=document.documentElement,btn=document.getElementById("themeBtn");if(!btn)return;
-var T=[{k:"neon",n:"Carbon Champion",d:"Carbon black, gold & emerald theme"},{k:"glass",n:"Smoked Glass",d:"The classic dark glass look"}];
+var T=[{k:"neon",n:"Carbon Champion",d:"Carbon black, gold & emerald theme"},{k:"glass",n:"Smoked Glass",d:"Dark smoked glass, blue & cyan accents"}];
 var menu=document.createElement("div");menu.id="themeMenu";menu.setAttribute("role","menu");menu.hidden=true;
 menu.innerHTML=T.map(function(x){return '<button type="button" role="menuitemradio" data-t="'+x.k+'" aria-checked="false"><i class="sw '+x.k+'"></i><span><b>'+x.n+'</b><br><small style="opacity:.7;font-weight:500">'+x.d+'</small></span></button>'}).join("");
 document.body.appendChild(menu);
 function cur(){return R.dataset.skin==="glass"?"glass":"neon"}
 function mark(){menu.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-checked",String(b.dataset.t===cur()))})}
-function apply(k){R.dataset.skin=k;try{localStorage.setItem("cvtheme",k)}catch(e){}var m=document.querySelector("meta[name=theme-color]");if(m)m.content=k==="neon"?"#0D1110":"#0d0c0e";mark()}
+function apply(k){R.dataset.skin=k;try{localStorage.setItem("cvtheme",k)}catch(e){}var m=document.querySelector("meta[name=theme-color]");if(m)m.content=k==="neon"?"#0D1110":"#080A0F";mark()}
 function place(){var r=btn.getBoundingClientRect(),w=Math.min(260,innerWidth-16);menu.style.minWidth=w+"px";menu.style.top=Math.round(r.bottom+8)+"px";menu.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px"}
 function open(o){menu.hidden=!o;btn.setAttribute("aria-expanded",String(o));if(o){mark();place()}}
 btn.addEventListener("click",function(e){e.stopPropagation();open(menu.hidden)});
@@ -19033,6 +19033,1216 @@ html[data-skin="neon"] #mySq .pc2 .cv-pstrip b {
 html[data-skin="neon"] .pc2 .art > .cvp,
 html[data-skin="neon"] .pc2 .art > .fig {
   padding: 0 !important;
+}
+
+</style>
+<style id="cv-smoked-glass-pro">
+/* ==========================================================================
+   CRICKET VERSE 2027 — SMOKED GLASS THEME (PRO)
+   Scope: html[data-skin="glass"] ONLY (leaves Carbon Champion untouched!)
+   Clean dark smoked surfaces, controlled backdrop blur, crisp #287BFF / #08C9E8
+   highlights, ZERO decorative overlays/lines across player photographs.
+   ========================================================================== */
+
+/* ---------- 1. TOKENS ---------- */
+html[data-skin="glass"],
+html[data-skin="glass"][data-theme="light"],
+html[data-skin="glass"][data-theme="dark"] {
+  color-scheme: dark;
+  --sg-bg-0: #080A0F;
+  --sg-bg-1: #0D1119;
+  --sg-glass-1: rgba(22, 27, 37, 0.82);
+  --sg-glass-2: rgba(29, 35, 47, 0.76);
+  --sg-glass-3: rgba(38, 44, 57, 0.88);
+  --sg-solid-1: #161B25;
+  --sg-solid-2: #1D232F;
+  --sg-solid-3: #262C39;
+  --sg-blue: #287BFF;
+  --sg-blue-hi: #4B91FF;
+  --sg-cyan: #08C9E8;
+  --sg-ink-1: #F4F6FA;
+  --sg-ink-2: #A3ACBA;
+  --sg-ink-3: #707B8C;
+  --sg-border: rgba(255, 255, 255, 0.09);
+  --sg-border-hi: rgba(40, 123, 255, 0.42);
+  --sg-ok: #20C997;
+  --sg-warn: #F5B942;
+  --sg-err: #F05252;
+
+  /* Map legacy CSS variables */
+  --bg: #080A0F;
+  --bg2: #0D1119;
+  --surface: #161B25;
+  --surface2: #1D232F;
+  --surface3: #262C39;
+  --line: rgba(255, 255, 255, 0.09);
+  --line2: rgba(255, 255, 255, 0.14);
+  --ink: #F4F6FA;
+  --ink2: #A3ACBA;
+  --ink3: #707B8C;
+  --blue: #287BFF;
+  --sky: #08C9E8;
+  --accent: #287BFF;
+  --indicator: #08C9E8;
+  --chrome: #F05252;
+  --chrome2: #F47A7A;
+  --pos: #20C997;
+  --pos2: #4AD6AD;
+  --neg: #F05252;
+  --gold: #F5B942;
+  --gold2: #F8CD73;
+  --cvp-gold: #F5B942;
+  --r: 10px;
+  --font-brand: "Boldonse", system-ui, sans-serif;
+  --font-promo: "Hammersmith One", system-ui, sans-serif;
+  --font-section: "Archivo Black", system-ui, sans-serif;
+  --font-entity: "League Spartan", system-ui, sans-serif;
+  --font-ui: "Outfit", system-ui, sans-serif;
+  --font-num: "Barlow Condensed", system-ui, sans-serif;
+}
+
+/* ---------- 2. GLOBAL BACKDROP & TYPOGRAPHY ---------- */
+html[data-skin="glass"] {
+  background: #080A0F !important;
+  overflow-x: clip !important;
+}
+html[data-skin="glass"] body {
+  font-family: var(--font-ui) !important;
+  color: #F4F6FA !important;
+  background-color: #080A0F !important;
+  background-image:
+    radial-gradient(68% 48% at 14% 0%, rgba(40, 123, 255, 0.09) 0%, transparent 62%),
+    radial-gradient(58% 44% at 88% 12%, rgba(8, 201, 232, 0.06) 0%, transparent 60%),
+    linear-gradient(180deg, #080A0F 0%, #0D1119 100%) !important;
+  background-attachment: fixed !important;
+  overflow-x: clip !important;
+}
+html[data-skin="glass"] body::before,
+html[data-skin="glass"] body::after {
+  display: none !important;
+  content: none !important;
+}
+/* Calm down floating background team logos so smoked glass feels clean & luxurious */
+html[data-skin="glass"] #cvbgl {
+  opacity: 0.075 !important;
+  filter: grayscale(0.45) !important;
+}
+html[data-skin="glass"] .homehead p,
+html[data-skin="glass"] .hero p {
+  color: #A3ACBA !important;
+  letter-spacing: 0.06em !important;
+  font-family: var(--font-ui) !important;
+  font-weight: 500 !important;
+  text-shadow: none !important;
+}
+html[data-skin="glass"] .homehead {
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 12px !important;
+}
+html[data-skin="glass"] h1,
+html[data-skin="glass"] h2,
+html[data-skin="glass"] h3 {
+  font-family: var(--font-section) !important;
+  color: #F4F6FA !important;
+  letter-spacing: 0.01em !important;
+  text-shadow: none !important;
+}
+html[data-skin="glass"] .num,
+html[data-skin="glass"] .money,
+html[data-skin="glass"] .amt,
+html[data-skin="glass"] .cv-pstrip b,
+html[data-skin="glass"] .cv-stars .stn,
+html[data-skin="glass"] .sqhero .stats b,
+html[data-skin="glass"] .strip .stat b,
+html[data-skin="glass"] .pubcount,
+html[data-skin="glass"] #pingPill b {
+  font-family: var(--font-num) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html[data-skin="glass"] a { color: #4B91FF; }
+html[data-skin="glass"] ::selection { background: rgba(40, 123, 255, 0.36); color: #F4F6FA; }
+
+/* ---------- 3. HEADER, NAV & MOBILE DRAWER ---------- */
+html[data-skin="glass"] header.bar,
+html[data-skin="glass"] .bar {
+  background: #0B0F17 !important;
+  background: rgba(11, 15, 23, 0.86) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.18) !important;
+  backdrop-filter: blur(18px) saturate(1.18) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 8px 28px -18px rgba(0, 0, 0, 0.8) !important;
+}
+html[data-skin="glass"] .bar::after { display: none !important; content: none !important; }
+html[data-skin="glass"] header.bar button.navlink,
+html[data-skin="glass"] header.bar .libbtn,
+html[data-skin="glass"] header.bar [data-lib] {
+  border-radius: 7px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  color: #D7DCE5 !important;
+  font-family: var(--font-ui) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  padding: 6px 12px !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-skin="glass"] header.bar button.navlink:hover,
+html[data-skin="glass"] header.bar [data-lib]:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #F4F6FA !important;
+}
+html[data-skin="glass"] #themeBtn,
+html[data-skin="glass"] #ucBtn {
+  border-radius: 8px !important;
+  background: rgba(29, 35, 47, 0.76) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  color: #F4F6FA !important;
+}
+html[data-skin="glass"] #themeBtn:hover,
+html[data-skin="glass"] #ucBtn:hover {
+  background: rgba(38, 44, 57, 0.88) !important;
+  border-color: rgba(40, 123, 255, 0.42) !important;
+}
+html[data-skin="glass"] #pingPill {
+  border-radius: 999px !important;
+  background: rgba(22, 27, 37, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #F4F6FA !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] #pingPill i {
+  background: #20C997 !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] #cvMobBtn {
+  border-radius: 8px !important;
+  background: rgba(29, 35, 47, 0.76) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] #cvMobDrawer .cv-mob-panel {
+  background: #141923 !important;
+  background: rgba(18, 23, 32, 0.94) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+html[data-skin="glass"] #cvMobDrawer .cv-mob-nav button {
+  border-radius: 8px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: 1px solid transparent !important;
+  color: #F4F6FA !important;
+}
+html[data-skin="glass"] #cvMobDrawer .cv-mob-nav button:hover {
+  background: rgba(40, 123, 255, 0.14) !important;
+  border-color: rgba(40, 123, 255, 0.42) !important;
+}
+html[data-skin="glass"] #themeMenu {
+  background: #161B25 !important;
+  background: rgba(22, 27, 37, 0.94) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.78) !important;
+}
+html[data-skin="glass"] #themeMenu button {
+  border-radius: 8px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: 1px solid transparent !important;
+  color: #F4F6FA !important;
+}
+html[data-skin="glass"] #themeMenu button[aria-checked="true"] {
+  background: rgba(40, 123, 255, 0.16) !important;
+  border-color: rgba(40, 123, 255, 0.42) !important;
+}
+
+/* ---------- 4. SURFACES, PANELS, MODALS & TABLES ---------- */
+html[data-skin="glass"] .card,
+html[data-skin="glass"] .panel,
+html[data-skin="glass"] .namebar,
+html[data-skin="glass"] .hstats,
+html[data-skin="glass"] .ticker,
+html[data-skin="glass"] .rtmbox,
+html[data-skin="glass"] .sbox,
+html[data-skin="glass"] .lot,
+html[data-skin="glass"] .pcard,
+html[data-skin="glass"] #cvConsole,
+html[data-skin="glass"] .cv-modal-box,
+html[data-skin="glass"] #upM .upbox,
+html[data-skin="glass"] #cvPlPop,
+html[data-skin="glass"] #cvPlSheet,
+html[data-skin="glass"] .tcard,
+html[data-skin="glass"] .room,
+html[data-skin="glass"] .seat {
+  background: #161B25 !important;
+  background: rgba(22, 27, 37, 0.82) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.15) !important;
+  backdrop-filter: blur(16px) saturate(1.15) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 36px -22px rgba(0, 0, 0, 0.78) !important;
+}
+html[data-skin="glass"] .card::before,
+html[data-skin="glass"] .panel::before,
+html[data-skin="glass"] .card::after,
+html[data-skin="glass"] .panel::after {
+  display: none !important;
+  content: none !important;
+}
+html[data-skin="glass"] .card h3,
+html[data-skin="glass"] .panel h4 {
+  color: #F4F6FA !important;
+  font-family: var(--font-entity) !important;
+  text-shadow: none !important;
+}
+html[data-skin="glass"] .card p,
+html[data-skin="glass"] .mute,
+html[data-skin="glass"] .fine,
+html[data-skin="glass"] .sub {
+  color: #A3ACBA !important;
+}
+html[data-skin="glass"] input,
+html[data-skin="glass"] select,
+html[data-skin="glass"] textarea {
+  background: rgba(13, 17, 25, 0.9) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 8px !important;
+  color: #F4F6FA !important;
+  box-shadow: none !important;
+  font-family: var(--font-ui) !important;
+}
+html[data-skin="glass"] input::placeholder,
+html[data-skin="glass"] textarea::placeholder { color: #707B8C !important; }
+html[data-skin="glass"] input:focus,
+html[data-skin="glass"] select:focus,
+html[data-skin="glass"] textarea:focus {
+  border-color: rgba(40, 123, 255, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(40, 123, 255, 0.18) !important;
+  outline: none !important;
+}
+html[data-skin="glass"] table.dt th,
+html[data-skin="glass"] table.dt td,
+html[data-skin="glass"] th,
+html[data-skin="glass"] td {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-skin="glass"] th { color: #08C9E8 !important; font-family: var(--font-ui) !important; }
+html[data-skin="glass"] table.dt td:first-child { color: #A3ACBA !important; }
+html[data-skin="glass"] table.dt td:last-child { color: #F4F6FA !important; }
+html[data-skin="glass"] tr:hover td { background: rgba(40, 123, 255, 0.07) !important; }
+
+/* ---------- 5. BUTTONS & SEGMENTED CONTROLS (sleek rectangular, NOT pill rose!) ---------- */
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]) {
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: rgba(29, 35, 47, 0.78) !important;
+  background-image: none !important;
+  color: #F4F6FA !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  font-family: var(--font-ui) !important;
+  font-weight: 600 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: background 160ms ease, border-color 160ms ease, transform 120ms ease !important;
+}
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]):hover:not(:disabled) {
+  background: rgba(38, 44, 57, 0.92) !important;
+  border-color: rgba(40, 123, 255, 0.42) !important;
+  box-shadow: none !important;
+}
+/* Primary actions: crisp #287BFF */
+html[data-skin="glass"] body button.primary,
+html[data-skin="glass"] body .primary,
+html[data-skin="glass"] body button.sky,
+html[data-skin="glass"] body .sky,
+html[data-skin="glass"] body button.bidbtn,
+html[data-skin="glass"] body #bidBtn,
+html[data-skin="glass"] body #cvConsole .cvc-btn-open,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close).primary,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close).sky,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close).bidbtn {
+  background: #287BFF !important;
+  background-image: none !important;
+  border: 1px solid rgba(75, 145, 255, 0.65) !important;
+  color: #F4F6FA !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  text-shadow: none !important;
+}
+html[data-skin="glass"] body button.primary:hover:not(:disabled),
+html[data-skin="glass"] body button.sky:hover:not(:disabled),
+html[data-skin="glass"] body button.bidbtn:hover:not(:disabled),
+html[data-skin="glass"] body #bidBtn:hover:not(:disabled),
+html[data-skin="glass"] body #cvConsole .cvc-btn-open:hover:not(:disabled) {
+  background: #3B89FF !important;
+  border-color: #6BA6FF !important;
+  filter: none !important;
+}
+html[data-skin="glass"] body button.primary:disabled,
+html[data-skin="glass"] body button.sky:disabled,
+html[data-skin="glass"] body #bidBtn:disabled,
+html[data-skin="glass"] body #homeJoinBtn:disabled {
+  background: rgba(29, 35, 47, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #707B8C !important;
+  opacity: 0.78 !important;
+}
+/* Secondary ghost */
+html[data-skin="glass"] body button.ghost,
+html[data-skin="glass"] body .ghost,
+html[data-skin="glass"] body button.passbtn {
+  background: rgba(29, 35, 47, 0.65) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  color: #F4F6FA !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] body button.ghost:hover:not(:disabled),
+html[data-skin="glass"] body button.passbtn:hover:not(:disabled) {
+  background: rgba(38, 44, 57, 0.9) !important;
+  border-color: rgba(40, 123, 255, 0.42) !important;
+}
+/* Semantic Success (#20C997) & Danger (#F05252) */
+html[data-skin="glass"] body #skipBtn,
+html[data-skin="glass"] body #cvConsole .cvc-btn-sell,
+html[data-skin="glass"] body .tag.ok,
+html[data-skin="glass"] body .tag.pos {
+  background: #20C997 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #08120F !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] body #cvConsole .cvc-btn-end,
+html[data-skin="glass"] body .tag.hot {
+  background: rgba(240, 82, 82, 0.16) !important;
+  background-image: none !important;
+  border: 1px solid rgba(240, 82, 82, 0.45) !important;
+  color: #F4F6FA !important;
+  box-shadow: none !important;
+}
+/* Segmented controls & Library tabs */
+html[data-skin="glass"] body .seg,
+html[data-skin="glass"] body .tabs {
+  background: rgba(13, 17, 25, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 9px !important;
+  padding: 3px !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] body .seg button[aria-pressed="true"],
+html[data-skin="glass"] body .tabs button[aria-selected="true"],
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close)[aria-pressed="true"]:not(.mode),
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close)[aria-selected="true"] {
+  background: #287BFF !important;
+  background-image: none !important;
+  border: 1px solid rgba(75, 145, 255, 0.55) !important;
+  border-radius: 7px !important;
+  color: #F4F6FA !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] body .seg button:not([aria-pressed="true"]),
+html[data-skin="glass"] body .tabs button:not([aria-selected="true"]) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  color: #A3ACBA !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] .tag,
+html[data-skin="glass"] .pill {
+  border-radius: 6px !important;
+  background: rgba(29, 35, 47, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #A3ACBA !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] .mbar {
+  background: rgba(13, 17, 25, 0.9) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+html[data-skin="glass"] .mbar > i {
+  background: linear-gradient(90deg, #287BFF, #08C9E8) !important;
+  border-radius: 999px !important;
+}
+/* Toast */
+html[data-skin="glass"] #toast {
+  background: #161B25 !important;
+  background: rgba(22, 27, 37, 0.94) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  color: #F4F6FA !important;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8) !important;
+}
+html[data-skin="glass"] #toast.ok { border-left: 3px solid #20C997 !important; }
+html[data-skin="glass"] #toast.err { border-left: 3px solid #F05252 !important; }
+html[data-skin="glass"] #toast.info { border-left: 3px solid #08C9E8 !important; }
+
+/* ---------- 6. HOMEPAGE & OPTION TILTED CARDS — SMOKED GLASS ---------- */
+html[data-skin="glass"] body #scrHome .homegrid.tc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 28px !important;
+  padding: 28px 12px 44px !important;
+  align-items: center !important;
+  overflow: visible !important;
+}
+html[data-skin="glass"] body #scrAucStyle .smodes.tc-grid,
+html[data-skin="glass"] body #scrAuc .modes.tc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 32px !important;
+  padding: 28px 14px 48px !important;
+  align-items: center !important;
+  overflow: visible !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal {
+  height: 248px !important;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal .tc-flipbtn,
+html[data-skin="glass"] body .tilted-card.tc-minimal .tilted-card__caption,
+html[data-skin="glass"] body .tilted-card.tc-minimal .tilted-card__back {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html[data-skin="glass"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcard,
+html[data-skin="glass"] body #scrAucStyle .tilted-card.tc-minimal .tilted-card__front.smode,
+html[data-skin="glass"] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: block !important;
+  border-radius: 14px !important;
+  background: #161B25 !important;
+  background: rgba(22, 27, 37, 0.82) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.18) !important;
+  backdrop-filter: blur(18px) saturate(1.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -22px rgba(0, 0, 0, 0.82) !important;
+  transition: background 0.24s ease, border-color 0.24s ease !important;
+}
+html[data-skin="glass"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcard::before,
+html[data-skin="glass"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcard::after,
+html[data-skin="glass"] body #scrAucStyle .tilted-card.tc-minimal .tilted-card__front.smode::before,
+html[data-skin="glass"] body #scrAucStyle .tilted-card.tc-minimal .tilted-card__front.smode::after,
+html[data-skin="glass"] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode::before,
+html[data-skin="glass"] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode::after {
+  content: none !important;
+  display: none !important;
+}
+/* Subtle top rim accents */
+html[data-skin="glass"] body .tilted-card.tc-minimal .hcA,
+html[data-skin="glass"] body .tilted-card.tc-minimal .smode[data-blind="0"],
+html[data-skin="glass"] body .tilted-card.tc-minimal .mode[data-mode="mega"] {
+  border-top: 2px solid #287BFF !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal .hcH,
+html[data-skin="glass"] body .tilted-card.tc-minimal .smode[data-blind="1"],
+html[data-skin="glass"] body .tilted-card.tc-minimal .mode[data-mode="real"] {
+  border-top: 2px solid #08C9E8 !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal .hcP {
+  border-top: 2px solid #20C997 !important;
+}
+/* Restrained smoked-glass hover washes */
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .hcA,
+html[data-skin="glass"] body .tilted-card.tc-minimal[data-active] .hcA,
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .smode[data-blind="0"],
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .mode[data-mode="mega"] {
+  background: linear-gradient(140deg, rgba(40, 123, 255, 0.28), rgba(22, 27, 37, 0.92)) !important;
+  border-color: rgba(40, 123, 255, 0.52) !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .hcH,
+html[data-skin="glass"] body .tilted-card.tc-minimal[data-active] .hcH,
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .smode[data-blind="1"],
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .mode[data-mode="real"] {
+  background: linear-gradient(140deg, rgba(8, 201, 232, 0.22), rgba(22, 27, 37, 0.92)) !important;
+  border-color: rgba(8, 201, 232, 0.48) !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal:hover .hcP,
+html[data-skin="glass"] body .tilted-card.tc-minimal[data-active] .hcP {
+  background: linear-gradient(140deg, rgba(32, 201, 151, 0.22), rgba(22, 27, 37, 0.92)) !important;
+  border-color: rgba(32, 201, 151, 0.48) !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal .tc-layer-center {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 24px !important;
+  z-index: 6 !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal h2.tc-big-title {
+  margin: 0 !important;
+  font-family: var(--font-entity) !important;
+  font-size: clamp(34px, 3.4vw, 48px) !important;
+  font-weight: 800 !important;
+  color: #F4F6FA !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45) !important;
+}
+html[data-skin="glass"] body .tilted-card.tc-minimal .pubcount {
+  position: absolute !important;
+  top: 14px !important;
+  left: 16px !important;
+  background: rgba(13, 17, 25, 0.85) !important;
+  border: 1px solid rgba(32, 201, 151, 0.48) !important;
+  color: #20C997 !important;
+  border-radius: 6px !important;
+  padding: 3px 9px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+/* Scattered fixed angles stay fixed on hover */
+html[data-skin="glass"] body #scrHome .tc-auc { transform: translate3d(-4px, -12px, 0) rotate(-2.4deg) !important; }
+html[data-skin="glass"] body #scrHome .tc-hc { transform: translate3d(0, 22px, 0) rotate(2.1deg) !important; }
+html[data-skin="glass"] body #scrHome .tc-pub { transform: translate3d(4px, -16px, 0) rotate(-1.8deg) !important; }
+html[data-skin="glass"] body #scrHome .tc-auc:hover { transform: translate3d(-4px, -18px, 0) rotate(-2.4deg) !important; z-index: 10 !important; }
+html[data-skin="glass"] body #scrHome .tc-hc:hover { transform: translate3d(0, 16px, 0) rotate(2.1deg) !important; z-index: 10 !important; }
+html[data-skin="glass"] body #scrHome .tc-pub:hover { transform: translate3d(4px, -22px, 0) rotate(-1.8deg) !important; z-index: 10 !important; }
+html[data-skin="glass"] body #scrAucStyle .tc-normal { transform: translate3d(-6px, -10px, 0) rotate(-2.1deg) !important; }
+html[data-skin="glass"] body #scrAucStyle .tc-blind { transform: translate3d(6px, 16px, 0) rotate(2.1deg) !important; }
+html[data-skin="glass"] body #scrAucStyle .tc-normal:hover { transform: translate3d(-6px, -16px, 0) rotate(-2.1deg) !important; z-index: 10 !important; }
+html[data-skin="glass"] body #scrAucStyle .tc-blind:hover { transform: translate3d(6px, 10px, 0) rotate(2.1deg) !important; z-index: 10 !important; }
+html[data-skin="glass"] body #scrAuc .tc-mega { transform: translate3d(-6px, 14px, 0) rotate(-1.9deg) !important; }
+html[data-skin="glass"] body #scrAuc .tc-mini { transform: translate3d(6px, -12px, 0) rotate(2.0deg) !important; }
+html[data-skin="glass"] body #scrAuc .tc-mega:hover { transform: translate3d(-6px, 8px, 0) rotate(-1.9deg) !important; z-index: 10 !important; }
+html[data-skin="glass"] body #scrAuc .tc-mini:hover { transform: translate3d(6px, -18px, 0) rotate(2.0deg) !important; z-index: 10 !important; }
+.tilted-card.tc-minimal .tilted-card__shadow {
+  background: rgba(0, 0, 0, 0.55) !important;
+}
+
+/* ---------- 7. CRITICAL: PLAYER CARDS — ZERO OVERLAYS, ZERO CROSSING LINES ---------- */
+/*
+   - NO ::before / ::after horizontal divider lines across player portraits!
+   - NO glass reflections, textures, glows, or floating symbols on faces!
+   - Clean solid dark frame (#10151E) behind player photos with crisp spacing!
+*/
+html[data-skin="glass"] .pc2,
+html[data-skin="glass"] .nc,
+html[data-skin="glass"] #upM .upc,
+html[data-skin="glass"] #unsP .un-card {
+  background: #161B25 !important;
+  background: rgba(22, 27, 37, 0.86) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 10px !important;
+  padding: 7px 7px 9px !important;
+  display: grid !important;
+  gap: 6px !important;
+  box-shadow: none !important;
+  transition: border-color 160ms ease, transform 160ms ease !important;
+}
+html[data-skin="glass"] .pc2:hover,
+html[data-skin="glass"] .nc:hover,
+html[data-skin="glass"] #upM .upc:hover {
+  border-color: rgba(40, 123, 255, 0.42) !important;
+}
+
+/* KILL ALL unwanted horizontal crossing lines, reflections & decorative pseudo-elements! */
+html[data-skin="glass"] .pc2 .art::before,
+html[data-skin="glass"] .pc2 .art::after,
+html[data-skin="glass"] .nc .art::before,
+html[data-skin="glass"] .nc .art::after,
+html[data-skin="glass"] #upM .upc .art::before,
+html[data-skin="glass"] #upM .upc .art::after,
+html[data-skin="glass"] #unsP .un-card .art::before,
+html[data-skin="glass"] #unsP .un-card .art::after,
+html[data-skin="glass"] #lot #pcard .mono::before,
+html[data-skin="glass"] #lot #pcard .mono::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* Clean dark framed portrait container — NO washed pastel pink/white background! */
+html[data-skin="glass"] .pc2 .art,
+html[data-skin="glass"] .pc2 .art:has(> .cvp),
+html[data-skin="glass"] .nc .art,
+html[data-skin="glass"] .nc .art:has(> .cvp),
+html[data-skin="glass"] #upM .upc .art,
+html[data-skin="glass"] #unsP .un-card .art {
+  position: relative !important;
+  aspect-ratio: 4 / 5 !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 7px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: linear-gradient(180deg, #0D1119 0%, #151B26 70%, color-mix(in srgb, var(--tc, #287BFF) 16%, #121720) 100%) !important;
+  background-color: #0D1119 !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+html[data-skin="glass"] #next .nc.first .art {
+  border-color: rgba(40, 123, 255, 0.65) !important;
+}
+
+/* Cleanly centered unobstructed portrait INSIDE clear vertical gap between compact rails */
+html[data-skin="glass"] .pc2 .art > .cvp,
+html[data-skin="glass"] .pc2 .art > .fig,
+html[data-skin="glass"] .nc .art > .cvp,
+html[data-skin="glass"] .nc .art > .fig,
+html[data-skin="glass"] #upM .upc .art > .cvp,
+html[data-skin="glass"] #upM .upc .art > .fig,
+html[data-skin="glass"] #unsP .un-card .art > .cvp,
+html[data-skin="glass"] #unsP .un-card .art > .fig {
+  position: absolute !important;
+  top: 24px !important;
+  bottom: 22px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  height: calc(100% - 46px) !important;
+  width: auto !important;
+  max-width: 96% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  z-index: 2 !important;
+}
+html[data-skin="glass"] .cvp ~ .cvr,
+html[data-skin="glass"] .pc2 .art .os,
+html[data-skin="glass"] .pc2 .art .unc,
+html[data-skin="glass"] #upM .upc .art .upo {
+  display: none !important;
+}
+/* Compact clean corner metadata — NEVER over the face or jersey! */
+html[data-skin="glass"] .pc2 .art .pr,
+html[data-skin="glass"] .nc .art .k,
+html[data-skin="glass"] #upM .upc .art .upk,
+html[data-skin="glass"] #unsP .un-card .art .upk {
+  position: absolute !important;
+  top: 4px !important;
+  left: 4px !important;
+  right: auto !important;
+  bottom: auto !important;
+  height: 17px !important;
+  line-height: 17px !important;
+  padding: 0 5px !important;
+  border-radius: 4px !important;
+  background: rgba(13, 17, 25, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #F4F6FA !important;
+  font-family: var(--font-num) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+}
+html[data-skin="glass"] .pc2 .art .cvf,
+html[data-skin="glass"] .nc .art .cvf,
+html[data-skin="glass"] #upM .upc .art .cvf,
+html[data-skin="glass"] #unsP .un-card .art .cvf {
+  position: absolute !important;
+  top: 4px !important;
+  right: 4px !important;
+  left: auto !important;
+  bottom: auto !important;
+  height: 17px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 0 3px !important;
+  border-radius: 4px !important;
+  background: rgba(13, 17, 25, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+}
+html[data-skin="glass"] .pc2 .art .cvf img,
+html[data-skin="glass"] .nc .art .cvf img,
+html[data-skin="glass"] #upM .upc .art .cvf img {
+  width: 14px !important;
+  height: 10px !important;
+  object-fit: cover !important;
+  border-radius: 1px !important;
+  display: block !important;
+}
+html[data-skin="glass"] .pc2 .art .cvf svg,
+html[data-skin="glass"] .nc .art .cvf svg,
+html[data-skin="glass"] #upM .upc .art .cvf svg {
+  width: 11px !important;
+  height: 11px !important;
+  display: block !important;
+}
+html[data-skin="glass"] .pc2 .art .rb,
+html[data-skin="glass"] .nc .art .rb,
+html[data-skin="glass"] #upM .upc .art .upr,
+html[data-skin="glass"] #unsP .un-card .art .upr {
+  position: absolute !important;
+  bottom: 3px !important;
+  left: 4px !important;
+  top: auto !important;
+  right: auto !important;
+  width: 17px !important;
+  height: 17px !important;
+  border-radius: 4px !important;
+  background: rgba(13, 17, 25, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  display: grid !important;
+  place-items: center !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+}
+html[data-skin="glass"] .pc2 .art .rb svg,
+html[data-skin="glass"] .nc .art .rb svg,
+html[data-skin="glass"] #upM .upc .art .upr svg {
+  width: 11px !important;
+  height: 11px !important;
+}
+html[data-skin="glass"] .pc2 .art .cvk,
+html[data-skin="glass"] .nc .art .cvk,
+html[data-skin="glass"] #upM .upc .art .cvk {
+  position: absolute !important;
+  bottom: 3px !important;
+  right: 4px !important;
+  top: auto !important;
+  left: auto !important;
+  height: 17px !important;
+  min-width: 22px !important;
+  padding: 0 4px !important;
+  border-radius: 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(13, 17, 25, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #F4F6FA !important;
+  font-family: var(--font-num) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+  z-index: 5 !important;
+  margin: 0 !important;
+}
+html[data-skin="glass"] .cvk:empty { display: none !important; }
+
+/* Player card typography & clean BASE | PAID rectangular strip */
+html[data-skin="glass"] .pc2 > b,
+html[data-skin="glass"] .nc > b,
+html[data-skin="glass"] #upM .upc > b {
+  font-family: var(--font-entity) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #F4F6FA !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-skin="glass"] .pc2 .cv-pcmeta {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 11.5px !important;
+  color: #A3ACBA !important;
+}
+html[data-skin="glass"] .cv-pstrip {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  background: rgba(13, 17, 25, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+}
+html[data-skin="glass"] .cv-pstrip > span {
+  display: grid !important;
+  padding: 4px 6px !important;
+}
+html[data-skin="glass"] .cv-pstrip > span.paid {
+  border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html[data-skin="glass"] .cv-pstrip small {
+  font-size: 9.5px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #707B8C !important;
+}
+html[data-skin="glass"] .cv-pstrip b {
+  font-size: 13px !important;
+  color: #F4F6FA !important;
+  white-space: nowrap !important;
+}
+html[data-skin="glass"] .cv-pstrip > span.paid b {
+  color: #08C9E8 !important;
+}
+html[data-skin="glass"] .cv-stars .st.on { color: #F5B942 !important; }
+html[data-skin="glass"] .cv-stars .stn { color: #F4F6FA !important; }
+
+/* ---------- 8. TEAM SQUADS BANNER & CHIPS — SMOKED GLASS ---------- */
+html[data-skin="glass"] .sqhero {
+  background: rgba(22, 27, 37, 0.86) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-left: 4px solid var(--tc, #287BFF) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] .sqhero::before,
+html[data-skin="glass"] .sqhero::after {
+  opacity: 0.08 !important;
+}
+html[data-skin="glass"] .sqhero .stats b { color: #F4F6FA !important; }
+html[data-skin="glass"] .sqhero .stats span { color: #A3ACBA !important; }
+html[data-skin="glass"] #teamSeg button[data-sq],
+html[data-skin="glass"] [data-libteam] {
+  border-radius: 8px !important;
+  background: rgba(22, 27, 37, 0.78) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  color: #F4F6FA !important;
+}
+html[data-skin="glass"] #teamSeg button[aria-selected="true"],
+html[data-skin="glass"] [data-libteam][aria-selected="true"] {
+  border-color: rgba(40, 123, 255, 0.55) !important;
+  background: rgba(40, 123, 255, 0.16) !important;
+}
+
+/* ---------- 9. LIVE AUCTION ARENA, HERO PHOTO, UP NEXT & BOUGHT PLAYERS ---------- */
+html[data-skin="glass"] #arenaV.cvpro #pcard {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) !important;
+  grid-template-areas: "photo stats" "name stats" "tags stats" "info stats" "bar bar" !important;
+  grid-template-rows: auto auto auto 1fr auto !important;
+  gap: 10px 18px !important;
+  align-items: start !important;
+  padding: 16px !important;
+  text-align: left !important;
+}
+html[data-skin="glass"] #lot #pcard .mono,
+html[data-skin="glass"] #lot #pcard .mono:has(> .cvp) {
+  grid-area: photo !important;
+  position: relative !important;
+  justify-self: center !important;
+  width: 100% !important;
+  max-width: 300px !important;
+  height: clamp(275px, 38vh, 360px) !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background: linear-gradient(180deg, #0D1119 0%, #151B26 72%, color-mix(in srgb, var(--tc, #287BFF) 20%, #121720) 100%) !important;
+  background-color: #0D1119 !important;
+  box-shadow: none !important;
+}
+html[data-skin="glass"] #lot #pcard .mono > .cvp,
+html[data-skin="glass"] #lot #pcard .mono > .fig {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: 20px !important;
+  bottom: 0 !important;
+  transform: translateX(-50%) !important;
+  height: calc(100% - 20px) !important;
+  width: auto !important;
+  max-width: 96% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  z-index: 2 !important;
+}
+html[data-skin="glass"] #lot #pcard .mono .tb {
+  position: absolute !important;
+  top: 8px !important;
+  left: 8px !important;
+  z-index: 6 !important;
+}
+html[data-skin="glass"] #lot #pcard .mono .rb {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  background: rgba(13, 17, 25, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  display: grid !important;
+  place-items: center !important;
+  z-index: 6 !important;
+}
+html[data-skin="glass"] #lot #pcard .mono .cvf {
+  position: absolute !important;
+  bottom: 8px !important;
+  left: 8px !important;
+  top: auto !important;
+  right: auto !important;
+  height: 24px !important;
+  padding: 0 7px !important;
+  border-radius: 5px !important;
+  background: rgba(13, 17, 25, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  z-index: 6 !important;
+}
+html[data-skin="glass"] #lot #pcard .mono .cvk {
+  position: absolute !important;
+  bottom: 8px !important;
+  right: 8px !important;
+  top: auto !important;
+  left: auto !important;
+  height: 24px !important;
+  min-width: 30px !important;
+  padding: 0 7px !important;
+  border-radius: 5px !important;
+  background: rgba(13, 17, 25, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #F4F6FA !important;
+  font-family: var(--font-num) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 6 !important;
+}
+html[data-skin="glass"] #arenaV.cvpro #pcard > .pname,
+html[data-skin="glass"] #lot #pcard .pname {
+  grid-area: name !important;
+  align-self: start !important;
+  justify-self: center !important;
+  position: relative !important;
+  inset: auto !important;
+  margin: 4px 0 2px !important;
+  text-align: center !important;
+  color: #F4F6FA !important;
+  -webkit-text-fill-color: #F4F6FA !important;
+  text-shadow: none !important;
+  width: 100% !important;
+  max-width: 300px !important;
+}
+html[data-skin="glass"] #ring .prog { stroke: #287BFF !important; filter: none !important; }
+html[data-skin="glass"] #ring.hot .prog { stroke: #F05252 !important; filter: none !important; }
+html[data-skin="glass"] #ring .track { stroke: rgba(255, 255, 255, 0.1) !important; }
+html[data-skin="glass"] #ring #amount {
+  color: #F4F6FA !important;
+  text-shadow: none !important;
+  font-size: clamp(26px, 2.5vw, 38px) !important;
+  white-space: nowrap !important;
+}
+/* Up next strip */
+html[data-skin="glass"] #next {
+  display: flex !important;
+  gap: 10px !important;
+  overflow-x: auto !important;
+  padding-bottom: 6px !important;
+}
+html[data-skin="glass"] #next .nc {
+  flex: 0 0 138px !important;
+  min-width: 138px !important;
+  max-width: 150px !important;
+}
+html[data-skin="glass"] #next .nc small { color: #A3ACBA !important; font-size: 11.5px !important; }
+/* Bought players (#mySq) — spacious 2-col grid */
+html[data-skin="glass"] #mySq .orole .sq {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+html[data-skin="glass"] #mySq .pc2 { width: 100% !important; min-width: 0 !important; }
+html[data-skin="glass"] #mySq .pc2 .art .pr {
+  max-width: calc(100% - 46px) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-skin="glass"] #mySq .pc2 .cv-pstrip b { font-size: 12px !important; }
+
+@media (max-width: 900px) {
+  html[data-skin="glass"] body #scrHome .homegrid.tc-grid,
+  html[data-skin="glass"] body #scrAucStyle .smodes.tc-grid,
+  html[data-skin="glass"] body #scrAuc .modes.tc-grid {
+    grid-template-columns: 1fr !important;
+    gap: 20px !important;
+    padding: 18px 8px 28px !important;
+  }
+  html[data-skin="glass"] body .tilted-card.tc-minimal { height: 168px !important; }
+  html[data-skin="glass"] body #scrHome .tc-auc,
+  html[data-skin="glass"] body #scrHome .tc-auc:hover { transform: translate3d(-4px, 0, 0) rotate(-1.1deg) !important; }
+  html[data-skin="glass"] body #scrHome .tc-hc,
+  html[data-skin="glass"] body #scrHome .tc-hc:hover { transform: translate3d(4px, 0, 0) rotate(1.1deg) !important; }
+  html[data-skin="glass"] body #scrHome .tc-pub,
+  html[data-skin="glass"] body #scrHome .tc-pub:hover { transform: translate3d(-2px, 0, 0) rotate(-0.8deg) !important; }
+}
+@media (max-width: 760px) {
+  html[data-skin="glass"] #arenaV.cvpro #pcard {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "photo" "name" "tags" "info" "stats" "bar" !important;
+  }
+}
+
+/* ---------- 10. FOOTER — SMOKED GLASS (rectangular logo tiles!) ---------- */
+html[data-skin="glass"] .cv-footer.cv-footer-pro {
+  background: #161B25 !important;
+  background: rgba(22, 27, 37, 0.82) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.15) !important;
+  backdrop-filter: blur(18px) saturate(1.15) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-top: 2px solid #287BFF !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+html[data-skin="glass"] .cvfp-title { color: #F4F6FA !important; }
+html[data-skin="glass"] .cvfp-year { color: #287BFF !important; }
+html[data-skin="glass"] .cvfp-tag { color: #A3ACBA !important; }
+html[data-skin="glass"] .cvfp-col h4 { color: #F4F6FA !important; }
+html[data-skin="glass"] .cvfp-col a { color: #A3ACBA !important; }
+html[data-skin="glass"] .cvfp-col a:hover,
+html[data-skin="glass"] .cvfp-col a:focus-visible { color: #08C9E8 !important; }
+html[data-skin="glass"] .cvfp-logos {
+  background: rgba(13, 17, 25, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+}
+html[data-skin="glass"] body #cvFooter .cvf-logo {
+  border-radius: 8px !important;
+  background: rgba(29, 35, 47, 0.82) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-skin="glass"] body #cvFooter .cvf-logo:hover,
+html[data-skin="glass"] body #cvFooter .cvf-logo:focus-visible {
+  background: rgba(38, 44, 57, 0.96) !important;
+  border-color: rgba(40, 123, 255, 0.48) !important;
+}
+html[data-skin="glass"] .cvfp-bot {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #707B8C !important;
+}
+html[data-skin="glass"] .cvfp-built {
+  color: #08C9E8 !important;
+  font-family: var(--font-ui) !important;
+}
+
+/* ---------- 12. SMOKED GLASS POLISH: SINGLE-LINE TITLES, BLUE CTAS, GLARE & MOBILE HEADER ---------- */
+/* Override inline Carbon Champion gold glare RGB inside Smoked Glass */
+html[data-skin="glass"] .tc-auc .tilted-card__body,
+html[data-skin="glass"] .tc-normal .tilted-card__body,
+html[data-skin="glass"] .tc-mega .tilted-card__body {
+  --tc-glare-rgb: 40, 123, 255 !important;
+}
+html[data-skin="glass"] .tc-hc .tilted-card__body,
+html[data-skin="glass"] .tc-blind .tilted-card__body,
+html[data-skin="glass"] .tc-mini .tilted-card__body {
+  --tc-glare-rgb: 8, 201, 232 !important;
+}
+html[data-skin="glass"] .tc-pub .tilted-card__body {
+  --tc-glare-rgb: 32, 201, 151 !important;
+}
+/* Crisp single-line titles on 3-column homepage cards */
+html[data-skin="glass"] body #scrHome .tilted-card.tc-minimal h2.tc-big-title {
+  font-size: clamp(26px, 2.5vw, 38px) !important;
+  white-space: nowrap !important;
+}
+/* High-specificity primary BLUE (#287BFF) CTAs, active segmented pills & library tabs */
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]).primary,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]).sky,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]).bidbtn,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq])[aria-pressed="true"]:not(.mode),
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq])[aria-selected="true"] {
+  background: #287BFF !important;
+  background-image: none !important;
+  border-color: rgba(75, 145, 255, 0.72) !important;
+  color: #F4F6FA !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]).primary:disabled,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]).sky:disabled,
+html[data-skin="glass"] body button:not(.tcard):not(.hcard):not(.mode):not(.smode):not(.prow):not(.tpill):not(.tpk):not(.chit):not(.cvbt):not(.rm):not(.hcopt):not(.skip):not(.impbtn):not(.fl-close):not(.cvf-logo):not(.sbnav):not([data-sq]).bidbtn:disabled {
+  background: rgba(29, 35, 47, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #707B8C !important;
+  opacity: 0.8 !important;
+}
+/* Spacious All Players grid so BASE ₹2 Cr & names never truncate */
+html[data-skin="glass"] #pgGrid,
+html[data-skin="glass"] #libV .pggrid,
+html[data-skin="glass"] #libV .libgrid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+  gap: 12px !important;
+}
+/* Clean mobile header: hide desktop nav links & theme pill inside <=768px so hamburger menu owns nav */
+@media (max-width: 768px) {
+  html[data-skin="glass"] header.bar .libbtn,
+  html[data-skin="glass"] header.bar [data-lib],
+  html[data-skin="glass"] header.bar #themeBtn,
+  html[data-skin="glass"] header.bar #ucBtn {
+    display: none !important;
+  }
+  html[data-skin="glass"] header.bar #cvMobBtn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    margin-left: auto !important;
+  }
+}
+/* Ensure #cvMobBtn stays hidden on desktop (>768px) */
+@media (min-width: 769px) {
+  html[data-skin="glass"] header.bar #cvMobBtn {
+    display: none !important;
+  }
+}
+/* Hide any stray role badge SVG behind jersey badge inside All Players */
+html[data-skin="glass"] .pc2 .art .rb ~ .rb,
+html[data-skin="glass"] .pc2 .art .cvkit-ic {
+  display: none !important;
+}
+/* ---------- 11. SCROLLBARS & REDUCED MOTION ---------- */
+html[data-skin="glass"] ::-webkit-scrollbar-track { background: #0D1119; }
+html[data-skin="glass"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+html[data-skin="glass"] ::-webkit-scrollbar-thumb:hover { background: #287BFF; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="glass"] body .tilted-card.tc-minimal { transition: none !important; }
 }
 
 </style>
