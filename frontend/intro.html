@@ -111,12 +111,14 @@ function ldShow(){
   if(loadDone)displayedPct=100;
   ldf.style.width=displayedPct+'%';
   if(ldb)ldb.setAttribute('aria-valuenow',String(displayedPct));
-  if(!armed)ldt.textContent=(loadDone?'READY':'LOADING '+displayedPct+'%');
+  if(!armed)ldt.textContent=(loadDone?'READY · CLICK TO START':'LOADING '+displayedPct+'%');
+  if(loadDone&&!armed)armEnter();
 }
 var armed=false,begun=false,GO=['pointerdown','keydown','touchstart'];
-/* animation finished AND critical resources loaded: ask for a click anywhere, then open the game */
-function tryEnter(){if(armed||!animDone||!loadDone)return;armed=true;ldt.textContent='CLICK ANYWHERE TO START';ld.classList.add('show','done','go');document.documentElement.classList.add('armed');GO.forEach(function(e){addEventListener(e,go,{passive:true})})}
-function go(){if(begun)return;begun=true;GO.forEach(function(e){removeEventListener(e,go)});document.documentElement.classList.remove('armed');ld.classList.remove('show');wake();post('intro-enter')}
+/* as soon as critical assets finish loading, allow immediate click straight to homepage without waiting for title animation */
+function armEnter(){if(armed||!loadDone)return;armed=true;ldt.textContent='READY · CLICK ANYWHERE TO START';ld.classList.add('show','done','go');document.documentElement.classList.add('armed');GO.forEach(function(e){addEventListener(e,go,{passive:true})})}
+function tryEnter(){if(loadDone)armEnter();}
+function go(){if(begun)return;begun=true;GO.forEach(function(e){removeEventListener(e,go)});try{anims.forEach(function(x){try{x.cancel()}catch(err){}})}catch(err){}document.documentElement.classList.remove('armed');ld.classList.remove('show');wake();post('intro-enter')}
 
 /* classify assets.json into critical (needed for initial experience) vs background (progressive) */
 function isCriticalAsset(u){
