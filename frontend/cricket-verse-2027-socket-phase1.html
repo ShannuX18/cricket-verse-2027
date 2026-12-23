@@ -2617,32 +2617,109 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
         <div class="joinrow"><input id="homeCode" maxlength="4" placeholder="AB7K" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button class="sky" id="homeJoinBtn" type="button" disabled>Join</button></div>
         <button class="ghost" id="homeRecoveryBtn" type="button" style="margin-top:8px">Returning player? Choose your franchise</button>
       </div>
-      <div class="homegrid">
-        <button class="hcard hcA" id="goAuc" type="button">
-          <span class="hc-bg" aria-hidden="true"><img src="images/cards/auction.svg" alt="" draggable="false" decoding="async"></span>
-          <span class="hc-scrim" aria-hidden="true"></span>
-          <span class="hc-kicker hc-k-auc"><i class="hk-glyph" aria-hidden="true"></i>WAR ROOM <em>· 2027</em></span>
-          <span class="bico bico-img"><img src="images/cards/icon-auction.svg" alt="" width="40" height="40" draggable="false"></span>
-          <h2>Auction</h2>
-          <span class="hc-sub">Mega, Mini &amp; IPL 2027 live bidding room</span>
-        </button>
-        <button class="hcard hcH" id="goHc" type="button">
-          <span class="hc-bg" aria-hidden="true"><img src="images/cards/hand-cricket.svg" alt="" draggable="false" decoding="async"></span>
-          <span class="hc-scrim" aria-hidden="true"></span>
-          <span class="hc-kicker hc-k-hc"><i class="hk-glyph" aria-hidden="true"></i>CLASH DUEL <em>· 1v1 &amp; AI</em></span>
-          <span class="bico bico-img"><img src="images/cards/icon-hand-cricket.svg" alt="" width="40" height="40" draggable="false"></span>
-          <h2>Hand cricket</h2>
-          <span class="hc-sub">Solo vs AI, multiplayer &amp; tournaments</span>
-        </button>
-        <button class="hcard hcP" id="goPub" type="button">
-          <span class="hc-bg" aria-hidden="true"><img src="images/cards/public-rooms.svg" alt="" draggable="false" decoding="async"></span>
-          <span class="hc-scrim" aria-hidden="true"></span>
-          <span class="hc-kicker hc-k-pub"><i class="hk-glyph" aria-hidden="true"></i>OPEN ARENAS <em>· LIVE</em></span>
-          <span class="bico bico-img"><img src="images/cards/icon-public-rooms.svg" alt="" width="40" height="40" draggable="false"></span>
-          <h2>Public rooms</h2>
-          <span class="hc-sub">Jump straight into an open arena</span>
-          <span class="pubcount" id="pubCount">0 live</span>
-        </button>
+      <div class="homegrid tc-grid">
+        <!-- TiltedCard 1: Auction -->
+        <figure class="tilted-card tc-home tc-auc tc-minimal" data-tc data-rotate="12" data-scale="1.05" data-glare="0.5" data-shadow="0.5" data-radius="15" data-perspective="800" data-smoothness="0.6" data-parallax="1" data-caption="Auction" data-interactive tabindex="0">
+          <div class="tilted-card__shadow" aria-hidden="true"></div>
+          <div class="tilted-card__body" style="--tc-radius:15px;--tc-glare-rgb:255,220,140">
+            <div class="tilted-card__face tilted-card__front hcard hcA" id="goAuc" role="button" aria-label="Auction">
+              <div class="tilted-card__layer tc-layer-fg tc-layer-center" style="--tc-depth:30">
+                <button type="button" class="tc-flipbtn" data-tc-flip aria-label="Flip Auction card for details" title="Mode details">↻ Info</button>
+                <h2 class="tc-big-title">Auction</h2>
+              </div>
+              <span class="tilted-card__glare" aria-hidden="true"></span>
+              <span class="tilted-card__rim" aria-hidden="true"></span>
+              <span class="tilted-card__edge" aria-hidden="true"></span>
+            </div>
+            <div class="tilted-card__face tilted-card__back tc-back tc-back-auc" aria-hidden="true">
+              <div class="tc-back-inner">
+                <div class="tc-back-top">
+                  <h3>IPL 2027 Auction</h3>
+                  <button type="button" class="tc-flipbtn tc-flipback" data-tc-flip aria-label="Flip back">↻ Back</button>
+                </div>
+                <ul>
+                  <li><b>Formats:</b> Mega, Mini &amp; Official Goa 2027</li>
+                  <li><b>Play:</b> Solo vs AI or live multiplayer rooms</li>
+                  <li><b>Features:</b> Retentions, trades, RTM &amp; Playing XI</li>
+                </ul>
+                <button type="button" class="tc-play-cta" data-tc-go="goAuc">Enter Auction →</button>
+              </div>
+              <span class="tilted-card__glare" aria-hidden="true"></span>
+              <span class="tilted-card__rim" aria-hidden="true"></span>
+              <span class="tilted-card__edge" aria-hidden="true"></span>
+            </div>
+          </div>
+          <figcaption class="tilted-card__caption" aria-hidden="true">Auction</figcaption>
+        </figure>
+
+        <!-- TiltedCard 2: Hand Cricket -->
+        <figure class="tilted-card tc-home tc-hc tc-minimal" data-tc data-rotate="12" data-scale="1.05" data-glare="0.5" data-shadow="0.5" data-radius="15" data-perspective="800" data-smoothness="0.6" data-parallax="1" data-caption="Hand Cricket" data-interactive tabindex="0">
+          <div class="tilted-card__shadow" aria-hidden="true"></div>
+          <div class="tilted-card__body" style="--tc-radius:15px;--tc-glare-rgb:125,235,255">
+            <div class="tilted-card__face tilted-card__front hcard hcH" id="goHc" role="button" aria-label="Hand Cricket">
+              <div class="tilted-card__layer tc-layer-fg tc-layer-center" style="--tc-depth:30">
+                <button type="button" class="tc-flipbtn" data-tc-flip aria-label="Flip Hand Cricket card for details" title="Mode details">↻ Info</button>
+                <h2 class="tc-big-title">Hand Cricket</h2>
+              </div>
+              <span class="tilted-card__glare" aria-hidden="true"></span>
+              <span class="tilted-card__rim" aria-hidden="true"></span>
+              <span class="tilted-card__edge" aria-hidden="true"></span>
+            </div>
+            <div class="tilted-card__face tilted-card__back tc-back tc-back-hc" aria-hidden="true">
+              <div class="tc-back-inner">
+                <div class="tc-back-top">
+                  <h3>Hand Cricket</h3>
+                  <button type="button" class="tc-flipbtn tc-flipback" data-tc-flip aria-label="Flip back">↻ Back</button>
+                </div>
+                <ul>
+                  <li><b>Modes:</b> Solo AI duel, 1v1 room &amp; tournament</li>
+                  <li><b>Fast Play:</b> Pick 1–6, chase totals &amp; knockouts</li>
+                  <li><b>Squads:</b> Bring your saved auction team in</li>
+                </ul>
+                <button type="button" class="tc-play-cta tc-cta-hc" data-tc-go="goHc">Play Hand Cricket →</button>
+              </div>
+              <span class="tilted-card__glare" aria-hidden="true"></span>
+              <span class="tilted-card__rim" aria-hidden="true"></span>
+              <span class="tilted-card__edge" aria-hidden="true"></span>
+            </div>
+          </div>
+          <figcaption class="tilted-card__caption" aria-hidden="true">Hand Cricket</figcaption>
+        </figure>
+
+        <!-- TiltedCard 3: Public Rooms -->
+        <figure class="tilted-card tc-home tc-pub tc-minimal" data-tc data-rotate="12" data-scale="1.05" data-glare="0.5" data-shadow="0.5" data-radius="15" data-perspective="800" data-smoothness="0.6" data-parallax="1" data-caption="Public Rooms" data-interactive tabindex="0">
+          <div class="tilted-card__shadow" aria-hidden="true"></div>
+          <div class="tilted-card__body" style="--tc-radius:15px;--tc-glare-rgb:255,175,195">
+            <div class="tilted-card__face tilted-card__front hcard hcP" id="goPub" role="button" aria-label="Public Rooms">
+              <div class="tilted-card__layer tc-layer-fg tc-layer-center" style="--tc-depth:30">
+                <span class="pubcount" id="pubCount">0 live</span>
+                <button type="button" class="tc-flipbtn" data-tc-flip aria-label="Flip Public Rooms card for details" title="Mode details">↻ Info</button>
+                <h2 class="tc-big-title">Public Rooms</h2>
+              </div>
+              <span class="tilted-card__glare" aria-hidden="true"></span>
+              <span class="tilted-card__rim" aria-hidden="true"></span>
+              <span class="tilted-card__edge" aria-hidden="true"></span>
+            </div>
+            <div class="tilted-card__face tilted-card__back tc-back tc-back-pub" aria-hidden="true">
+              <div class="tc-back-inner">
+                <div class="tc-back-top">
+                  <h3>Public Rooms</h3>
+                  <button type="button" class="tc-flipbtn tc-flipback" data-tc-flip aria-label="Flip back">↻ Back</button>
+                </div>
+                <ul>
+                  <li><b>Open Seats:</b> Browse active Auction &amp; HC rooms</li>
+                  <li><b>Instant Join:</b> No invite code needed to jump in</li>
+                  <li><b>Live Status:</b> Real-time room count updates</li>
+                </ul>
+                <button type="button" class="tc-play-cta tc-cta-pub" data-tc-go="goPub">Browse Rooms →</button>
+              </div>
+              <span class="tilted-card__glare" aria-hidden="true"></span>
+              <span class="tilted-card__rim" aria-hidden="true"></span>
+              <span class="tilted-card__edge" aria-hidden="true"></span>
+            </div>
+          </div>
+          <figcaption class="tilted-card__caption" aria-hidden="true">Public Rooms</figcaption>
+        </figure>
       </div>
       <section class="section hide" id="savedSec"><div class="card"><h3>My saved teams</h3><p>Teams you saved after an auction, kept on this device.</p><div id="savedLobby" class="hcstack"></div></div></section>
       <p class="fine">Fan-made game. Squads and purses follow the real IPL 2027 auction held on 16 December 2026; unsold and released players form the pool. MS Dhoni and Ajinkya Rahane have retired, and Mitchell Marsh and Mitchell Starc are not playing IPL 2027. Ratings follow IPL 2026 form. Player ratings are this game's own estimates.</p>
@@ -16021,6 +16098,632 @@ html[data-skin="neon"] body #cvRecModal .cv-rec-x:hover {
   border-color: #08C9E8 !important;
 }
 
+/* ===== SECTION 37: AUTHENTIC REACT BITS TILTED CARD ===== */
+/* Grid container */
+html[data-skin="neon"] body #scrHome .homegrid.tc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+  overflow: visible !important;
+  padding: 6px 0 12px !important;
+}
+
+/* Exact React Bits TiltedCard core CSS */
+.tilted-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  width: 100%;
+  height: 288px;
+  outline: none;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tilted-card[data-interactive] { cursor: pointer; }
+.tilted-card[data-active] { z-index: 4; }
+.tilted-card__shadow {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  background: rgba(0, 0, 0, 0.62);
+  filter: blur(22px);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.tilted-card.tc-auc .tilted-card__shadow { background: rgba(12, 34, 82, 0.78); }
+.tilted-card.tc-hc .tilted-card__shadow { background: rgba(4, 48, 66, 0.78); }
+.tilted-card.tc-pub .tilted-card__shadow { background: rgba(34, 18, 72, 0.78); }
+
+.tilted-card__body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilted-card__face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--tc-radius, 15px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  isolation: isolate;
+}
+/* Override legacy .hcard styles cleanly inside TiltedCard front face */
+html[data-skin="neon"] body #scrHome .tilted-card .tilted-card__front.hcard {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 15px !important;
+  border: 1px solid rgba(146, 155, 170, 0.24) !important;
+  background: #080D19 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow: hidden !important;
+  display: block !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card .tilted-card__front.hcA { border-top: 2px solid #287BFF !important; }
+html[data-skin="neon"] body #scrHome .tilted-card .tilted-card__front.hcH { border-top: 2px solid #08C9E8 !important; }
+html[data-skin="neon"] body #scrHome .tilted-card .tilted-card__front.hcP { border-top: 2px solid #7546D9 !important; }
+html[data-skin="neon"] body #scrHome .tilted-card .tilted-card__front.hcard::before,
+html[data-skin="neon"] body #scrHome .tilted-card .tilted-card__front.hcard::after {
+  content: none !important;
+  display: none !important;
+}
+
+.tilted-card__back {
+  transform: rotateY(180deg);
+  background: linear-gradient(155deg, #121D33 0%, #090F1E 100%);
+  border: 1px solid rgba(146, 155, 170, 0.28);
+}
+.tilted-card__back.tc-back-auc { border-top: 2px solid #287BFF; }
+.tilted-card__back.tc-back-hc { border-top: 2px solid #08C9E8; }
+.tilted-card__back.tc-back-pub { border-top: 2px solid #7546D9; }
+
+.tilted-card__img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  object-fit: cover;
+  object-position: 86% 50%;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transform: translate3d(
+    calc(var(--tc-px, 0) * var(--tc-depth, 0) * 1px),
+    calc(var(--tc-py, 0) * var(--tc-depth, 0) * 1px),
+    0
+  );
+}
+.tilted-card__layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  transform: translate3d(
+    calc(var(--tc-px, 0) * var(--tc-depth, 0) * 1px),
+    calc(var(--tc-py, 0) * var(--tc-depth, 0) * 1px),
+    0
+  );
+}
+.tilted-card .hc-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(92deg, rgba(8, 13, 25, 0.90) 0%, rgba(8, 13, 25, 0.50) 50%, rgba(8, 13, 25, 0.05) 84%),
+    linear-gradient(180deg, rgba(8, 13, 25, 0.08) 0%, rgba(8, 13, 25, 0.16) 55%, rgba(8, 13, 25, 0.78) 100%);
+}
+.tilted-card__glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(
+    farthest-corner circle at var(--tc-gx, 50%) var(--tc-gy, 50%),
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.34)) 0%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.331)) 9%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.285)) 18%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.202)) 27%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.108)) 36%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.035)) 45%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.003)) 54%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), 0) 60%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.tilted-card__rim {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+.tilted-card__edge {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  box-sizing: border-box;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    farthest-side circle at var(--tc-gx, 50%) var(--tc-gy, 50%),
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.85)) 0%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.71)) 18%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.43)) 36%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.16)) 54%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), calc(var(--tc-glare, 0) * 0.02)) 72%,
+    rgba(var(--tc-glare-rgb, 255, 255, 255), 0) 85%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.tilted-card:focus-visible .tilted-card__rim {
+  box-shadow: inset 0 0 0 2px rgba(8, 201, 232, 0.85);
+}
+.tilted-card__caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  margin: 16px 0 0 14px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.08), 0 10px 20px -8px rgba(0, 0, 0, 0.55);
+  color: #111827;
+  font-family: "Exo 2", sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+/* Foreground content layout inside TiltedCardLayer */
+.tc-layer-fg {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 20px 22px 22px;
+  pointer-events: none;
+}
+.tc-layer-fg .hc-kicker {
+  position: absolute !important;
+  top: 16px !important;
+  left: 18px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 5px 10px 5px 8px !important;
+  border-radius: 4px !important;
+  font-family: "Audiowide", "Exo 2", sans-serif !important;
+  font-size: 9.8px !important;
+  letter-spacing: 0.12em !important;
+  background: rgba(8, 13, 25, 0.84) !important;
+  backdrop-filter: blur(4px) !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+}
+.tc-layer-fg .hc-kicker em {
+  font-style: normal !important;
+  font-family: "Exo 2", sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.1em !important;
+  opacity: 0.88 !important;
+}
+.tc-layer-fg .hk-glyph { display: inline-block; flex: 0 0 auto; }
+.tc-layer-fg .hc-k-auc { border: 1px solid rgba(40, 123, 255, 0.55) !important; color: #F4F6FA !important; }
+.tc-layer-fg .hc-k-auc em { color: #F7C948 !important; }
+.tc-layer-fg .hc-k-auc .hk-glyph { width: 7px; height: 7px; background: #F7C948; transform: rotate(45deg); }
+.tc-layer-fg .hc-k-hc { border: 1px solid rgba(8, 201, 232, 0.55) !important; color: #F4F6FA !important; }
+.tc-layer-fg .hc-k-hc em { color: #67E2F7 !important; }
+.tc-layer-fg .hc-k-hc .hk-glyph { width: 0; height: 0; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; border-left: 7px solid #E03E4E; }
+.tc-layer-fg .hc-k-pub { border: 1px solid rgba(117, 70, 217, 0.58) !important; color: #F4F6FA !important; }
+.tc-layer-fg .hc-k-pub em { color: #C2A8FA !important; }
+.tc-layer-fg .hc-k-pub .hk-glyph { width: 7px; height: 7px; border-radius: 50%; background: #08C9E8; box-shadow: 0 0 0 2.5px rgba(8, 201, 232, 0.25); }
+
+.tc-layer-fg .pubcount {
+  position: absolute !important;
+  top: 16px !important;
+  right: 78px !important;
+  padding: 4px 9px !important;
+  border-radius: 4px !important;
+  font-family: "Bebas Neue", sans-serif !important;
+  font-size: 13.5px !important;
+  letter-spacing: 0.08em !important;
+  background: rgba(8, 13, 25, 0.85) !important;
+  border: 1px solid rgba(8, 201, 232, 0.45) !important;
+  color: #67E2F7 !important;
+  margin: 0 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card .tc-flipbtn {
+  position: absolute !important;
+  top: 15px !important;
+  right: 16px !important;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: 4px !important;
+  background: rgba(8, 13, 25, 0.82) !important;
+  border: 1px solid rgba(146, 155, 170, 0.34) !important;
+  color: #D2DAE6 !important;
+  font-family: "Exo 2", sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+  z-index: 9 !important;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card .tc-flipbtn:hover {
+  border-color: #08C9E8 !important;
+  color: #FFFFFF !important;
+  background: rgba(17, 27, 45, 0.96) !important;
+}
+.tc-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+.tc-content .bico.bico-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 0 0 12px 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  display: block;
+}
+.tc-content .bico.bico-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.tc-content h2 {
+  font-family: "League Spartan", sans-serif !important;
+  font-size: clamp(26px, 2.4vw, 33px) !important;
+  font-weight: 700 !important;
+  line-height: 1.04 !important;
+  margin: 0 !important;
+  color: #F4F6FA !important;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.72) !important;
+}
+.tc-content .hc-sub {
+  display: block;
+  margin-top: 6px;
+  font-family: "Exo 2", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #C2CCD9;
+}
+
+/* Back Face (180° flip content) */
+.tc-back-inner {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 22px;
+  color: #F4F6FA;
+  text-align: left;
+}
+.tc-back-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.tc-back-top .hc-kicker {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 4px 9px !important;
+  border-radius: 4px !important;
+  font-family: "Audiowide", "Exo 2", sans-serif !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.12em !important;
+  background: rgba(8, 13, 25, 0.75) !important;
+}
+.tc-back-top .tc-flipback {
+  position: static !important;
+}
+.tc-back-inner h3 {
+  margin: 0 0 12px;
+  font-family: "League Spartan", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #F4F6FA;
+}
+.tc-back-inner ul {
+  margin: 0 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.tc-back-inner li {
+  font-family: "Exo 2", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #A8B4C6;
+}
+.tc-back-inner li b { color: #F4F6FA; }
+html[data-skin="neon"] body #scrHome .tilted-card .tc-play-cta {
+  width: 100% !important;
+  min-height: 40px !important;
+  border-radius: 6px !important;
+  background: #287BFF !important;
+  border: 1px solid #599BFF !important;
+  color: #FFFFFF !important;
+  font-family: "Exo 2", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card .tc-cta-hc {
+  background: #08C9E8 !important;
+  border-color: #66E5F8 !important;
+  color: #080D19 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card .tc-cta-pub {
+  background: #7546D9 !important;
+  border-color: #A17DF0 !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 900px) {
+  html[data-skin="neon"] body #scrHome .homegrid.tc-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .tilted-card { height: 228px; }
+}
+
+/* ===== SECTION 38: LOCK TILTED CARD INTERNAL LAYER STACKING ===== */
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tilted-card__front.hcard > img.tilted-card__img.tilted-card__img {
+  position: absolute !important;
+  z-index: 0 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tilted-card__front.hcard > span.hc-scrim.hc-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tilted-card__front.hcard > div.tilted-card__layer.tc-layer-fg {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 3 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  padding: 20px 22px 22px !important;
+  box-sizing: border-box !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tilted-card__front.hcard > span.tilted-card__glare {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 5 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tilted-card__front.hcard > span.tilted-card__rim {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 6 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tilted-card__front.hcard > span.tilted-card__edge {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 7 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tc-layer-fg > span.hc-kicker {
+  position: absolute !important;
+  top: 16px !important;
+  left: 18px !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 4 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tc-layer-fg > span.pubcount {
+  position: absolute !important;
+  top: 15px !important;
+  right: 78px !important;
+  left: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 4 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tilted-card .tc-layer-fg > button.tc-flipbtn {
+  position: absolute !important;
+  top: 15px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 9 !important;
+}
+
+/* ===== SECTION 39: MINIMAL CENTERED TILTED CARDS + SOFT GLASS HOVER WASH ===== */
+/* Clean dark resting cards */
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcard {
+  background: linear-gradient(155deg, #131C2E 0%, #0C1220 100%) !important;
+  border: 1px solid rgba(146, 155, 170, 0.24) !important;
+  transition: background 0.28s ease, border-color 0.26s ease, box-shadow 0.28s ease !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcA {
+  border-top: 2px solid #f59e0b !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcH {
+  border-top: 2px solid #06b6d4 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcP {
+  border-top: 2px solid #f43f5e !important;
+}
+
+/* Full-card soft-themed glass color wash on hover (matching original Smoked Glass theme) */
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal:hover .tilted-card__front.hcA,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal[data-active] .tilted-card__front.hcA {
+  background: linear-gradient(135deg, #7c2d12, #f59e0b) !important;
+  border-color: #fcd34d !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal:hover .tilted-card__front.hcH,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal[data-active] .tilted-card__front.hcH {
+  background: linear-gradient(135deg, #0c4a6e, #06b6d4) !important;
+  border-color: #67e8f9 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal:hover .tilted-card__front.hcP,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal[data-active] .tilted-card__front.hcP {
+  background: linear-gradient(135deg, #831843, #f43f5e) !important;
+  border-color: #fda4af !important;
+}
+
+/* Dynamic soft-themed ground shadow matching each card's hover color */
+.tilted-card.tc-minimal.tc-auc .tilted-card__shadow { background: rgba(245, 158, 11, 0.72) !important; }
+.tilted-card.tc-minimal.tc-hc .tilted-card__shadow { background: rgba(6, 182, 212, 0.72) !important; }
+.tilted-card.tc-minimal.tc-pub .tilted-card__shadow { background: rgba(244, 63, 94, 0.72) !important; }
+
+/* Back-face accent border colors matching the same soft glass palette */
+.tilted-card.tc-minimal .tilted-card__back.tc-back-auc { border-top: 2px solid #f59e0b !important; }
+.tilted-card.tc-minimal .tilted-card__back.tc-back-hc { border-top: 2px solid #06b6d4 !important; }
+.tilted-card.tc-minimal .tilted-card__back.tc-back-pub { border-top: 2px solid #f43f5e !important; }
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tc-back-auc .tc-play-cta {
+  background: linear-gradient(135deg, #b45309, #f59e0b) !important;
+  border-color: #fcd34d !important;
+  color: #140a00 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tc-back-hc .tc-play-cta {
+  background: linear-gradient(135deg, #0369a1, #06b6d4) !important;
+  border-color: #67e8f9 !important;
+  color: #031520 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tc-back-pub .tc-play-cta {
+  background: linear-gradient(135deg, #9f1239, #f43f5e) !important;
+  border-color: #fda4af !important;
+  color: #ffffff !important;
+}
+
+/* Perfectly centered, bold big typography */
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tilted-card .tilted-card__front.hcard > div.tilted-card__layer.tc-layer-center {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 28px !important;
+  box-sizing: border-box !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal h2.tc-big-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: "League Spartan", sans-serif !important;
+  font-size: clamp(36px, 3.6vw, 50px) !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.01em !important;
+  color: #F4F6FA !important;
+  text-align: center !important;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+  transition: transform 0.24s ease, text-shadow 0.24s ease !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal:hover h2.tc-big-title {
+  color: #FFFFFF !important;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.48) !important;
+}
+/* Clean corner placement for #pubCount & flip button on Public Rooms */
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal .tc-layer-center > span.pubcount {
+  position: absolute !important;
+  top: 15px !important;
+  left: 16px !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal:hover .tc-layer-center > span.pubcount {
+  background: rgba(8, 13, 25, 0.62) !important;
+  border-color: rgba(255, 255, 255, 0.52) !important;
+  color: #FFFFFF !important;
+}
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal:hover .tc-flipbtn {
+  background: rgba(8, 13, 25, 0.52) !important;
+  border-color: rgba(255, 255, 255, 0.46) !important;
+  color: #FFFFFF !important;
+}
+.tilted-card.tc-minimal .tc-back-top h3 {
+  margin: 0 !important;
+  font-family: "League Spartan", sans-serif !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  color: #F4F6FA !important;
+}
+@media (max-width: 900px) {
+  .tilted-card.tc-minimal { height: 184px !important; }
+  html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal h2.tc-big-title {
+    font-size: clamp(32px, 8.5vw, 42px) !important;
+  }
+}
+
+/* ===== SECTION 40: ZERO LEGACY PSEUDO & CLEAN BACK-FACE ISOLATION ===== */
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcA::before,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcH::before,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcP::before,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcA:hover::before,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcH:hover::before,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcP:hover::before,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcA::after,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcH::after,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcP::after,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcA:hover::after,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcH:hover::after,
+html[data-skin="neon"] body #scrHome .tilted-card.tc-minimal.tc-minimal .tilted-card__front.hcard.hcP:hover::after {
+  content: none !important;
+  display: none !important;
+  opacity: 0 !important;
+}
+/* Prevent 3D backface edge bleed in software-composited renderers */
+.tilted-card.tc-minimal:not([data-flipped]) .tilted-card__back {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+.tilted-card.tc-minimal[data-flipped] .tilted-card__back {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.14s ease;
+}
+
 </style>
 <script id="cv-rb-cards">
 (function(){
@@ -16030,7 +16733,7 @@ html[data-skin="neon"] body #cvRecModal .cv-rec-x:hover {
 
   var MAX_TILT = 3.0; // Restrained broadcast tilt (degrees)
   var MAX_PARALLAX = 7; // Controlled image parallax (px)
-  var TILT_SEL = '#scrHome .hcard.hcA, #scrHome .hcard.hcH, #scrHome .hcard.hcP';
+  var TILT_SEL = '[data-legacy-tilt]';
   var SPOT_SEL = '#scrAucStyle .smode, #scrAuc .mode, #waitV #tgrid .tcard.tlg, #trTgrid .tlg, #scrMode .mode, #scrHc .mode';
   var state = new WeakMap();
   var rafId = 0;
@@ -16486,6 +17189,230 @@ html[data-skin="neon"] body #cvRecModal .cv-rec-x:hover {
 
   /* --- E. Initialize console on boot --- */
   buildConsole();
+})();
+</script>
+<script id="cv-tilted-cards">
+(function(){
+  'use strict';
+  var FLIP_THRESHOLD = 6;
+  var clamp = function(v, min, max){ return Math.min(max, Math.max(min, v)); };
+  var smoother = function(t){ var x = clamp(t, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+  var step = function(state, key, target, omega, zeta, dt){
+    var vk = 'v' + key;
+    var steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+    var h = dt / steps;
+    for (var i = 0; i < steps; i++) {
+      state[vk] += (omega * omega * (target - state[key]) - 2 * zeta * omega * state[vk]) * h;
+      state[key] += state[vk] * h;
+    }
+    var settled = Math.abs(target - state[key]) < 0.001 && Math.abs(state[vk]) < 0.01;
+    if (settled) { state[key] = target; state[vk] = 0; }
+    return !settled;
+  };
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var coarse = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
+  function initCard(figure){
+    var body = figure.querySelector('.tilted-card__body');
+    var shade = figure.querySelector('.tilted-card__shadow');
+    var caption = figure.querySelector('.tilted-card__caption');
+    var img = figure.querySelector('.tilted-card__img');
+    var front = figure.querySelector('.tilted-card__front');
+    var back = figure.querySelector('.tilted-card__back');
+    if (!body) return;
+
+    var amplitude = clamp(parseFloat(figure.dataset.rotate || '12'), 0, 60);
+    var scaleTarget = Math.max(0.5, parseFloat(figure.dataset.scale || '1.05'));
+    var glareMax = clamp(parseFloat(figure.dataset.glare || '0.5'), 0, 1);
+    var shadowMax = clamp(parseFloat(figure.dataset.shadow || '0.5'), 0, 1);
+    var smoothness = clamp(parseFloat(figure.dataset.smoothness || '0.6'), 0, 1);
+    var parallax = Math.max(0, parseFloat(figure.dataset.parallax || '1'));
+    var perspective = parseFloat(figure.dataset.perspective || '800');
+    var bleed = Math.ceil(Math.sin((amplitude * Math.PI) / 180) * 24 * parallax) + 2;
+
+    figure.style.perspective = perspective + 'px';
+    if (img) {
+      img.style.top = '-' + bleed + 'px';
+      img.style.left = '-' + bleed + 'px';
+      img.style.width = 'calc(100% + ' + (bleed * 2) + 'px)';
+      img.style.height = 'calc(100% + ' + (bleed * 2) + 'px)';
+    }
+
+    var state = { rx:0, vrx:0, ry:0, vry:0, lift:0, vlift:0, flip:0, vflip:0, press:0, vpress:0, tip:0, vtip:0, shown:0, vshown:0, tx:0, tyy:0 };
+    var pointer = { nx:0, ny:0, x:0, y:0, inside:false, mouse:false, vx:0, last:0 };
+    var press = { active:false, x:0, y:0, moved:false };
+    var isFlipped = false;
+    var focused = false;
+    var raf = 0, last = 0, opacity = reduced ? 1 : 0, entered = reduced;
+    if (!reduced) { state.rx = 10; body.style.opacity = '0'; }
+
+    function setFlipped(next){
+      isFlipped = !!next;
+      figure.toggleAttribute('data-flipped', isFlipped);
+      if (front) front.setAttribute('aria-hidden', String(isFlipped));
+      if (back) back.setAttribute('aria-hidden', String(!isFlipped));
+      wake();
+    }
+
+    function frame(now){
+      raf = 0;
+      var dt = clamp((now - last) / 1000 || 0, 0, 0.05);
+      last = Math.max(last, now);
+      var busy = false;
+      var amp = amplitude * (reduced ? 0.25 : 1);
+      var hovering = pointer.inside && pointer.mouse;
+      var touching = press.active && !pointer.mouse;
+      var following = hovering || touching;
+      var inputX = following ? pointer.nx : 0;
+      var inputY = following ? pointer.ny : 0;
+      var omega = 20 * Math.pow(0.2, smoothness);
+      var zeta = 1 - 0.3 * smoothness;
+      var lifted = hovering || touching || focused ? 1 : 0;
+
+      if (!entered) entered = true;
+      busy = step(state, 'rx', -inputY * amp, omega, zeta, dt) || busy;
+      busy = step(state, 'ry', inputX * amp, omega, zeta, dt) || busy;
+      busy = step(state, 'lift', lifted, omega, Math.max(zeta, 0.85), dt) || busy;
+      busy = step(state, 'flip', isFlipped ? 180 : 0, reduced ? 18 : 9.5, 0.72, dt) || busy;
+      busy = step(state, 'press', press.active && !press.moved ? 1 : 0, 26, 0.8, dt) || busy;
+      if (opacity < 1) { opacity = Math.min(1, opacity + dt / 0.42); busy = true; }
+
+      var active = lifted > 0 || state.lift > 0.01;
+      if (active !== figure.hasAttribute('data-active')) figure.toggleAttribute('data-active', active);
+
+      var scale = 1 + (scaleTarget - 1) * state.lift - 0.02 * state.press;
+      var radX = (state.rx * Math.PI) / 180;
+      var radY = (state.ry * Math.PI) / 180;
+      body.style.transform = 'rotateX(' + state.rx.toFixed(3) + 'deg) rotateY(' + (state.ry + state.flip).toFixed(3) + 'deg) scale(' + scale.toFixed(4) + ')';
+      body.style.opacity = opacity < 1 ? smoother(opacity).toFixed(3) : '';
+      body.style.setProperty('--tc-px', (Math.sin(radY) * parallax).toFixed(4));
+      body.style.setProperty('--tc-py', (-Math.sin(radX) * parallax).toFixed(4));
+      var reach = Math.max(amp, 1);
+      body.style.setProperty('--tc-gx', (50 + (state.ry / reach) * 46).toFixed(2) + '%');
+      body.style.setProperty('--tc-gy', (50 - (state.rx / reach) * 46).toFixed(2) + '%');
+      var energy = Math.min(1, Math.hypot(state.rx, state.ry) / reach);
+      body.style.setProperty('--tc-glare', (glareMax * Math.max(state.lift, energy) * smoother(opacity)).toFixed(3));
+
+      if (shade) {
+        var str = shadowMax * smoother(opacity);
+        var ox = -Math.sin(radY) * 22;
+        var oy = 12 + 16 * state.lift + Math.sin(radX) * 18;
+        var turn = Math.abs(Math.cos((state.flip * Math.PI) / 180));
+        var spread = scale * (0.88 + 0.04 * state.lift);
+        shade.style.transform = 'translate3d(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px,0) scale(' + (spread * (0.2 + 0.8 * turn)).toFixed(4) + ',' + spread.toFixed(4) + ')';
+        shade.style.opacity = (str * (0.55 + 0.45 * state.lift)).toFixed(3);
+      }
+
+      if (caption) {
+        var show = hovering && !isFlipped ? 1 : 0;
+        busy = step(state, 'shown', show, 16, 1, dt) || busy;
+        var follow = 1 - Math.exp(-dt / 0.035);
+        state.tx += (pointer.x - state.tx) * follow;
+        state.tyy += (pointer.y - state.tyy) * follow;
+        if (Math.abs(pointer.x - state.tx) + Math.abs(pointer.y - state.tyy) > 0.2) busy = true;
+        pointer.vx *= Math.exp(-dt / 0.08);
+        busy = step(state, 'tip', reduced ? 0 : clamp(-pointer.vx * 0.012, -14, 14), 18, 0.62, dt) || busy;
+        caption.style.transform = 'translate3d(' + state.tx.toFixed(1) + 'px,' + state.tyy.toFixed(1) + 'px,0) rotate(' + state.tip.toFixed(2) + 'deg)';
+        caption.style.opacity = Math.max(0, state.shown).toFixed(3);
+      }
+
+      if (busy) raf = requestAnimationFrame(frame);
+    }
+
+    function wake(){
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function locate(e){
+      var r = figure.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+    }
+    function track(e){
+      var s = locate(e), now = performance.now();
+      var elap = Math.max(8, now - (pointer.last || now - 16)) / 1000;
+      pointer.vx += ((s.x - pointer.x) / elap - pointer.vx) * 0.5;
+      pointer.last = now;
+      pointer.x = s.x; pointer.y = s.y;
+      pointer.nx = clamp((s.x - s.w / 2) / (s.w / 2), -1, 1);
+      pointer.ny = clamp((s.y - s.h / 2) / (s.h / 2), -1, 1);
+    }
+
+    figure.addEventListener('pointerenter', function(e){
+      pointer.inside = true;
+      pointer.mouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
+      var s = locate(e);
+      pointer.x = s.x; pointer.y = s.y; state.tx = s.x; state.tyy = s.y; pointer.vx = 0;
+      track(e); wake();
+    });
+    figure.addEventListener('pointermove', function(e){
+      pointer.mouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
+      if (!pointer.inside && pointer.mouse) {
+        pointer.inside = true;
+        var s = locate(e); pointer.x = s.x; pointer.y = s.y; state.tx = s.x; state.tyy = s.y; pointer.vx = 0;
+      }
+      track(e);
+      if (press.active && Math.hypot(e.clientX - press.x, e.clientY - press.y) > FLIP_THRESHOLD) press.moved = true;
+      wake();
+    });
+    figure.addEventListener('pointerleave', function(){ pointer.inside = false; pointer.vx = 0; wake(); });
+    figure.addEventListener('pointerdown', function(e){
+      if (e.target && e.target.closest && e.target.closest('[data-tc-flip],[data-tc-go]')) return;
+      press.active = true; press.moved = false; press.x = e.clientX; press.y = e.clientY;
+      pointer.mouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
+      if (!pointer.mouse) { pointer.inside = true; track(e); }
+      wake();
+    });
+    window.addEventListener('pointerup', function(e){
+      if (!press.active) return;
+      press.active = false;
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') pointer.inside = false;
+      wake();
+    }, { passive: true });
+    window.addEventListener('pointercancel', function(){ press.active = false; press.moved = true; pointer.inside = false; wake(); }, { passive: true });
+    figure.addEventListener('focus', function(){ focused = figure.matches(':focus-visible'); wake(); });
+    figure.addEventListener('blur', function(){ focused = false; wake(); });
+
+    // Flip button toggles 180-deg spring flip without triggering navigation!
+    figure.querySelectorAll('[data-tc-flip]').forEach(function(btn){
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        setFlipped(!isFlipped);
+      });
+    });
+    // Back-face CTA triggers original navigation button cleanly
+    figure.querySelectorAll('[data-tc-go]').forEach(function(btn){
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        var target = document.getElementById(btn.dataset.tcGo);
+        setFlipped(false);
+        if (target) target.click();
+      });
+    });
+    // Keyboard Enter/Space on outer figure opens mode when front-facing
+    figure.addEventListener('keydown', function(e){
+      if (e.target !== figure) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (isFlipped) setFlipped(false);
+        else if (front) front.click();
+      }
+    });
+
+    // Wake initial intro settle once visible
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function(entries){
+        if (entries.some(function(en){ return en.isIntersecting; })) wake();
+      }).observe(figure);
+    }
+    wake();
+  }
+
+  document.querySelectorAll('[data-tc]').forEach(initCard);
 })();
 </script>
 </body>
