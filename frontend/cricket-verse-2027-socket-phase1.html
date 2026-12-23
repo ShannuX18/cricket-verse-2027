@@ -18658,6 +18658,383 @@ html[data-skin="neon"] .cmC {
   text-shadow: none !important;
 }
 
+/* ===== SECTION 51: FIX TINY UPCOMING/BOUGHT PHOTOS & CENTER LIVE BIDDING PHOTO ===== */
+
+/* ------------------------------------------------------------------
+   A. LIVE AUCTION BIDDING PLAYER PHOTO (#lot #pcard .mono)
+      - Centers #mono cleanly inside #pcard
+      - Centers .cvp/.fig horizontally (fixes -79px left shift!)
+      - Removes double-padding so player portrait fills frame crisply
+      - Places player name cleanly BELOW #mono (zero collision with flag/#)
+   ------------------------------------------------------------------ */
+html[data-skin="neon"] #arenaV.cvpro #pcard {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) !important;
+  grid-template-areas: "photo stats" "name stats" "tags stats" "info stats" "bar bar" !important;
+  grid-template-rows: auto auto auto 1fr auto !important;
+  gap: 10px 18px !important;
+  align-items: start !important;
+  align-content: start !important;
+  text-align: left !important;
+}
+html[data-skin="neon"] #arenaV.cvpro #pcard > .mono {
+  grid-area: photo !important;
+  justify-self: center !important;
+  width: 100% !important;
+  max-width: 300px !important;
+  margin: 0 auto !important;
+}
+html[data-skin="neon"] #arenaV.cvpro #pcard > .pname {
+  grid-area: name !important;
+  align-self: start !important;
+  justify-self: center !important;
+  position: relative !important;
+  inset: auto !important;
+  margin: 2px 0 2px !important;
+  text-align: center !important;
+  max-width: 300px !important;
+  width: 100% !important;
+  color: #F4F1E8 !important;
+  -webkit-text-fill-color: #F4F1E8 !important;
+  text-shadow: none !important;
+}
+@media (max-width: 760px) {
+  html[data-skin="neon"] #arenaV.cvpro #pcard {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "photo" "name" "tags" "info" "stats" "bar" !important;
+  }
+}
+html[data-skin="neon"] #lot #pcard .mono {
+  position: relative !important;
+  justify-self: center !important;
+  margin: 0 auto !important;
+  width: min(100%, 340px) !important;
+  height: clamp(275px, 38vh, 360px) !important;
+  aspect-ratio: auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border-radius: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--tc, #E8B44A) 45%, #303A34) !important;
+  background: radial-gradient(85% 75% at 50% 30%, color-mix(in srgb, var(--tc, #E8B44A) 46%, #171D1A) 0%, #0D1110 92%) !important;
+}
+/* Top/bottom subtle rails inside #mono (no collision with player or name) */
+html[data-skin="neon"] #lot #pcard .mono .tb {
+  position: absolute !important;
+  top: 8px !important;
+  left: 8px !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 6 !important;
+}
+html[data-skin="neon"] #lot #pcard .mono .rb {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 6px !important;
+  background: rgba(13, 17, 16, 0.88) !important;
+  border: 1px solid rgba(167, 173, 166, 0.28) !important;
+  display: grid !important;
+  place-items: center !important;
+  z-index: 6 !important;
+}
+html[data-skin="neon"] #lot #pcard .mono .cvf {
+  position: absolute !important;
+  bottom: 8px !important;
+  left: 8px !important;
+  top: auto !important;
+  right: auto !important;
+  height: 26px !important;
+  padding: 0 7px !important;
+  border-radius: 5px !important;
+  background: rgba(13, 17, 16, 0.9) !important;
+  border: 1px solid rgba(167, 173, 166, 0.3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  z-index: 6 !important;
+}
+html[data-skin="neon"] #lot #pcard .mono .cvk {
+  position: absolute !important;
+  bottom: 8px !important;
+  right: 8px !important;
+  top: auto !important;
+  left: auto !important;
+  height: 26px !important;
+  min-width: 32px !important;
+  padding: 0 8px !important;
+  border-radius: 5px !important;
+  background: rgba(13, 17, 16, 0.92) !important;
+  border: 1px solid rgba(167, 173, 166, 0.32) !important;
+  color: #F4F1E8 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--font-num, "Barlow Condensed", sans-serif) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  z-index: 6 !important;
+}
+/* Strictly CENTER the hero portrait inside #mono and size it BIG & sharp! */
+html[data-skin="neon"] #lot #pcard .mono > .cvp,
+html[data-skin="neon"] #lot #pcard .mono > .fig {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: 22px !important;
+  bottom: 0 !important;
+  transform: translateX(-50%) !important;
+  height: calc(100% - 22px) !important;
+  max-height: none !important;
+  width: auto !important;
+  max-width: 96% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  -webkit-mask-image: linear-gradient(#000 88%, transparent 100%) !important;
+  mask-image: linear-gradient(#000 88%, transparent 100%) !important;
+  z-index: 2 !important;
+}
+/* Player name sits cleanly BELOW the portrait — zero collision with flag or jersey # */
+html[data-skin="neon"] #lot #pcard .pname,
+html[data-skin="neon"] #arenaV.cvpro #pcard > .pname {
+  position: relative !important;
+  z-index: 6 !important;
+  width: 100% !important;
+  margin: 4px 0 2px !important;
+  text-align: center !important;
+  color: #F4F1E8 !important;
+  -webkit-text-fill-color: #F4F1E8 !important;
+  text-shadow: none !important;
+}
+html[data-skin="neon"] #lot #pcard .tags {
+  justify-content: center !important;
+  margin-bottom: 8px !important;
+}
+/* Keep current bid number comfortably inside the ring */
+html[data-skin="neon"] #ring #amount,
+html[data-skin="neon"] .ring .amt {
+  font-size: clamp(26px, 2.5vw, 38px) !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 560px) {
+  html[data-skin="neon"] #lot #pcard .mono {
+    width: min(100%, 280px) !important;
+    height: clamp(245px, 34vh, 300px) !important;
+  }
+  html[data-skin="neon"] #lot #pcard .pname,
+  html[data-skin="neon"] #arenaV.cvpro #pcard > .pname {
+    margin: 10px 0 6px !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   B. UPCOMING PLAYERS STRIP (#next .nc) & MODAL (#upM .upc)
+      - Larger 4:5 portrait cards
+      - Removes double-padding (padding-top: 10px killed 50% height!)
+      - Crisp compact top (22px) + bottom (20px) rails
+   ------------------------------------------------------------------ */
+html[data-skin="neon"] #next {
+  display: flex !important;
+  gap: 10px !important;
+  overflow-x: auto !important;
+  padding-bottom: 6px !important;
+}
+html[data-skin="neon"] #next .nc {
+  flex: 0 0 138px !important;
+  min-width: 138px !important;
+  max-width: 150px !important;
+  padding: 6px 6px 8px !important;
+  background: #171D1A !important;
+  border: 1px solid #303A34 !important;
+  border-radius: 10px !important;
+  display: grid !important;
+  gap: 5px !important;
+}
+html[data-skin="neon"] #next .nc.first {
+  border-color: #E8B44A !important;
+}
+html[data-skin="neon"] #next .nc .art,
+html[data-skin="neon"] #upM .upc .art {
+  position: relative !important;
+  aspect-ratio: 4 / 5 !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 7px !important;
+  box-sizing: border-box !important;
+  background: linear-gradient(180deg, #111614 0px, #111614 21px, color-mix(in srgb, var(--tc, #E8B44A) 30%, #171D1A) 22px, #0D1110 calc(100% - 20px), #111614 calc(100% - 19px), #111614 100%) !important;
+}
+html[data-skin="neon"] #next .nc .art::before,
+html[data-skin="neon"] #upM .upc .art::before { top: 21px !important; }
+html[data-skin="neon"] #next .nc .art::after,
+html[data-skin="neon"] #upM .upc .art::after { bottom: 19px !important; }
+html[data-skin="neon"] #next .nc .art > .cvp,
+html[data-skin="neon"] #next .nc .art > .fig,
+html[data-skin="neon"] #upM .upc .art > .cvp,
+html[data-skin="neon"] #upM .upc .art > .fig {
+  position: absolute !important;
+  top: 22px !important;
+  bottom: 20px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  height: calc(100% - 42px) !important;
+  width: auto !important;
+  max-width: 96% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  z-index: 2 !important;
+}
+html[data-skin="neon"] #next .nc .art .k,
+html[data-skin="neon"] #upM .upc .art .upk {
+  top: 2px !important;
+  left: 4px !important;
+  height: 17px !important;
+  line-height: 17px !important;
+  font-size: 10px !important;
+  padding: 0 5px !important;
+}
+html[data-skin="neon"] #next .nc .art .cvf,
+html[data-skin="neon"] #upM .upc .art .cvf {
+  top: 2px !important;
+  right: 4px !important;
+  height: 17px !important;
+  padding: 0 3px !important;
+  gap: 3px !important;
+}
+html[data-skin="neon"] #next .nc .art .rb,
+html[data-skin="neon"] #upM .upc .art .upr {
+  bottom: 1px !important;
+  left: 4px !important;
+  width: 17px !important;
+  height: 17px !important;
+}
+html[data-skin="neon"] #next .nc .art .cvk,
+html[data-skin="neon"] #upM .upc .art .cvk {
+  bottom: 1px !important;
+  right: 4px !important;
+  height: 17px !important;
+  font-size: 11px !important;
+  padding: 0 4px !important;
+}
+html[data-skin="neon"] #next .nc b {
+  font-size: 13.5px !important;
+  line-height: 1.2 !important;
+  color: #F4F1E8 !important;
+}
+html[data-skin="neon"] #next .nc small {
+  font-size: 11.5px !important;
+  color: #A7ADA6 !important;
+}
+
+/* ------------------------------------------------------------------
+   C. BOUGHT / OWNED PLAYERS (#mySq .pc2) — SPACIOUS 2-COL GRID
+      - Fixes cramped 100px 3-col cards where ₹4.75 Cr overlapped flag
+        and photos shrank to 32x47px!
+      - Every bought player card is now ~148px wide with crisp 4:5 portrait!
+   ------------------------------------------------------------------ */
+html[data-skin="neon"] #mySq .orole .sq {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+html[data-skin="neon"] #mySq .pc2 {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 6px 6px 8px !important;
+  background: #171D1A !important;
+  border: 1px solid #303A34 !important;
+  border-radius: 10px !important;
+  display: grid !important;
+  gap: 5px !important;
+}
+html[data-skin="neon"] #mySq .pc2 .art {
+  position: relative !important;
+  aspect-ratio: 4 / 5 !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 7px !important;
+  box-sizing: border-box !important;
+  background: linear-gradient(180deg, #111614 0px, #111614 21px, color-mix(in srgb, var(--tc, #E8B44A) 30%, #171D1A) 22px, #0D1110 calc(100% - 20px), #111614 calc(100% - 19px), #111614 100%) !important;
+}
+html[data-skin="neon"] #mySq .pc2 .art::before { top: 21px !important; }
+html[data-skin="neon"] #mySq .pc2 .art::after { bottom: 19px !important; }
+html[data-skin="neon"] #mySq .pc2 .art > .cvp,
+html[data-skin="neon"] #mySq .pc2 .art > .fig {
+  position: absolute !important;
+  top: 22px !important;
+  bottom: 20px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  height: calc(100% - 42px) !important;
+  width: auto !important;
+  max-width: 96% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  z-index: 2 !important;
+}
+html[data-skin="neon"] #mySq .pc2 .art .pr {
+  top: 2px !important;
+  left: 4px !important;
+  height: 17px !important;
+  line-height: 17px !important;
+  font-size: 10px !important;
+  padding: 0 5px !important;
+  max-width: calc(100% - 46px) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-skin="neon"] #mySq .pc2 .art .cvf {
+  top: 2px !important;
+  right: 4px !important;
+  height: 17px !important;
+  padding: 0 3px !important;
+  gap: 3px !important;
+}
+html[data-skin="neon"] #mySq .pc2 .art .rb {
+  bottom: 1px !important;
+  left: 4px !important;
+  width: 17px !important;
+  height: 17px !important;
+}
+html[data-skin="neon"] #mySq .pc2 .art .cvk {
+  bottom: 1px !important;
+  right: 4px !important;
+  height: 17px !important;
+  font-size: 11px !important;
+  padding: 0 4px !important;
+}
+html[data-skin="neon"] #mySq .pc2 > b {
+  font-size: 13.5px !important;
+  line-height: 1.2 !important;
+  color: #F4F1E8 !important;
+}
+html[data-skin="neon"] #mySq .pc2 .cv-pstrip b {
+  font-size: 12px !important;
+  white-space: nowrap !important;
+}
+/* Also remove double-padding on ALL .pc2 cards globally (All Players & Team Squads!) */
+html[data-skin="neon"] .pc2 .art > .cvp,
+html[data-skin="neon"] .pc2 .art > .fig {
+  padding: 0 !important;
+}
+
 </style>
 <script id="cv-rb-cards">
 (function(){
