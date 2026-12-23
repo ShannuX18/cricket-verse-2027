@@ -3,21 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080D19">
-<title>CRICKET VERSE 2027</title>
+<meta name="theme-color" content="#0D1110">
+<title>Cricket Verse 2027 — Elite Arena</title>
+<meta name="description" content="Enter Cricket Verse 2027 — live IPL 2027 franchise auctions, trades, Playing XI strategy, and multiplayer hand cricket tournaments.">
+<meta property="og:title" content="Cricket Verse 2027 — Elite Arena">
+<meta property="og:description" content="Live IPL 2027 auction and hand cricket tournament with up to 10 friends on any device.">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bruno+Ace&family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@600;700;800&family=Boldonse&family=Hammersmith+One&family=League+Spartan:wght@500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ea-bg:#080D19;--ea-blue:#287BFF;--ea-cyan:#08C9E8;--ea-purple:#7546D9;--ea-ink:#F4F6FA;--ea-muted:#929BAA}
+:root{--ea-bg:#0D1110;--ea-blue:#E8B44A;--ea-cyan:#38B88A;--ea-purple:#C99A3B;--ea-ink:#F4F1E8;--ea-muted:#A7ADA6}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{height:100%;background:var(--ea-bg);overflow:hidden;color:var(--ea-ink);font-family:'Exo 2','Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
-#scene{position:fixed;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 48%,#111B2D 0%,#080D19 62%,#050811 100%);overflow:hidden}
+html,body{height:100%;background:var(--ea-bg);overflow:hidden;color:var(--ea-ink);font-family:'Outfit','Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+#scene{position:fixed;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 48%,#171D1A 0%,#0D1110 62%,#090C0B 100%);overflow:hidden}
 #stage{position:absolute;left:50%;top:50%;width:min(90vw,187vh);aspect-ratio:1262/473;transform:translate(-50%,-50%)}
 #logo{position:absolute;inset:0}
 /* glow and shine only start once the whole title is on screen */
 #logo.glow{animation:breathe 3.2s ease-in-out infinite alternate}
-@keyframes breathe{from{filter:drop-shadow(0 0 10px rgba(8,201,232,.18)) drop-shadow(0 0 24px rgba(117,70,217,.12))}to{filter:drop-shadow(0 0 18px rgba(8,201,232,.42)) drop-shadow(0 0 40px rgba(117,70,217,.28))}}
+@keyframes breathe{from{filter:drop-shadow(0 0 10px rgba(232,180,74,.14)) drop-shadow(0 0 24px rgba(232,180,74,.08))}to{filter:drop-shadow(0 0 16px rgba(232,180,74,.32)) drop-shadow(0 0 36px rgba(201,154,59,.18))}}
 #shine{position:absolute;inset:0;opacity:0;pointer-events:none;-webkit-mask:url(images/title/full.webp) 0 0/100% 100% no-repeat;mask:url(images/title/full.webp) 0 0/100% 100% no-repeat;background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%) 0 0/260% 100% no-repeat;background-position:160% 0}
 #shine.on{opacity:.85;animation:sweep 3s ease-in-out infinite}
 @keyframes sweep{0%{background-position:160% 0}65%,100%{background-position:-60% 0}}
@@ -28,9 +32,9 @@ html,body{height:100%;background:var(--ea-bg);overflow:hidden;color:var(--ea-ink
 #ld.go #ldt{animation:ldpulse 1.5s ease-in-out infinite}
 @keyframes ldpulse{0%,100%{opacity:.65}50%{opacity:1}}
 html.armed,html.armed body{cursor:pointer}
-#ldt{white-space:nowrap;text-align:center;font:400 11.5px/1 'Audiowide','Segoe UI',system-ui,sans-serif;letter-spacing:.26em;padding-left:.26em;color:var(--ea-muted)}
-#ldb{width:100%;height:4px;border-radius:999px;background:rgba(244,246,250,.12);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(8,201,232,.14)}
-#ldf{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#0596B0,#08C9E8 62%,#66E5F8);box-shadow:0 0 10px rgba(8,201,232,.48);transition:width .22s cubic-bezier(.2,.8,.2,1);will-change:width}
+#ldt{white-space:nowrap;text-align:center;font:600 11.5px/1 'Outfit','Segoe UI',system-ui,sans-serif;letter-spacing:.24em;padding-left:.24em;color:var(--ea-muted)}
+#ldb{width:100%;height:4px;border-radius:999px;background:rgba(244,241,232,.12);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(48,58,52,.9)}
+#ldf{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#B8892E,#E8B44A 68%,#F2C96B);box-shadow:0 0 10px rgba(232,180,74,.35);transition:width .22s cubic-bezier(.2,.8,.2,1);will-change:width}
 @media (prefers-reduced-motion:reduce){#logo.glow,#shine.on{animation:none}}
 </style>
 </head>
@@ -143,7 +147,7 @@ function preloadOne(u,timeoutMs,cb){
 
 /* preload critical font families via Font Loading API without breaking if offline */
 function preloadFonts(onItemDone){
-  var specs=['400 16px "Bruno Ace"','400 16px "Audiowide"','400 16px "Exo 2"','700 16px "League Spartan"','400 16px "Bebas Neue"'];
+  var specs=['400 16px "Boldonse"','400 16px "Hammersmith One"','400 16px "Archivo Black"','700 16px "League Spartan"','500 16px "Outfit"','700 16px "Barlow Condensed"'];
   var hasFonts=document.fonts&&typeof document.fonts.load==='function';
   specs.forEach(function(spec){
     var settled=false,t;
