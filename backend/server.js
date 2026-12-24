@@ -6,6 +6,7 @@ import cors from 'cors';
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { createClient } from '@supabase/supabase-js';
+import attachRoomPassword from './cv-room-password.js';
 import {
   actAuction,
   clientAuctionState,
@@ -55,6 +56,7 @@ const io = new Server(server, {
   pingInterval: 25000,
   pingTimeout: 20000
 });
+attachRoomPassword(io);
 
 // Online membership is ephemeral; room state and room ownership are persisted in Supabase.
 const members = new Map(); // roomCode -> Map(socketId -> { id, name, role, presence })

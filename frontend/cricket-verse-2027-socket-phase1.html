@@ -7242,7 +7242,7 @@ function renderRooms(peers){
     }
     _fire(event, payload) { (this.handlers.get(event) || []).forEach(fn => { try { fn(payload); } catch (e) { console.error(e); } }); }
     emit(event, data) {
-      const names = { state: 'room:state', act: 'room:act', chat: 'room:chat', kick: 'room:kick', 'auction:create': 'room:auction:create' };
+      const names = { state: 'room:state', act: 'room:act', chat: 'room:chat', kick: 'room:kick', 'auction:create': 'room:auction:create', transfer: 'room:host:transfer' };
       const target = names[event];
       if (!target) return Promise.reject(new Error('Unsupported room event: ' + event));
       return new Promise((resolve, reject) => {
@@ -7453,7 +7453,9 @@ function renderRooms(peers){
         kind, code, asHost: !!asHost, createIfMissing, playerId, hostToken: activeHostToken,
         ...(rejoinToken ? { rejoinToken } : {}),
         ...(recovered?.recoveryPlayerId ? { recoveryPlayerId: recovered.recoveryPlayerId } : {}),
-        name: localStorage.getItem('ipl27name') || 'Player'
+        name: localStorage.getItem('ipl27name') || 'Player',
+        ...(options.password ? { password: options.password } : {}),
+        ...(options.setPassword ? { setPassword: options.setPassword } : {})
       };
       await ensureSocketConnected();
       const result = await new Promise((resolve, reject) => socket.emit('room:join', joinInput,
@@ -7481,6 +7483,7 @@ function renderRooms(peers){
       if (options.recoveryKey) recoveryOptions.delete(options.recoveryKey);
       const channel = new CVSocketChannel(code, kind, result.role, result.hostPlayerId, joinInput, result.state);
       channel._peers(result.peers || []);
+      channel.passwordSet = result.passwordSet === true;
       activeChannel = channel;
       return channel;
     },
@@ -7510,6 +7513,62 @@ function renderRooms(peers){
   };
   // Socket.IO rooms are listed by the backend API.
   window.CVSocketClient = socket;
+
+  // Themed pop-up. Resolves with the typed password, or null when cancelled.
+  const askPassword = (code, message) => new Promise(resolve => {
+    const before = document.activeElement;
+    const bd = document.createElement('div');
+    bd.className = 'cvpw';
+    bd.setAttribute('role', 'dialog');
+    bd.setAttribute('aria-modal', 'true');
+    bd.setAttribute('aria-labelledby', 'cvpwTitle');
+    bd.innerHTML = '<div class="cvpw-card"><h2 id="cvpwTitle">Private room ' + code.toUpperCase() + '</h2>' +
+      '<p>Enter the password the host gave you.</p>' +
+      '<input type="password" maxlength="20" autocomplete="off" aria-label="Room password">' +
+      '<div class="cvpw-err" role="alert"></div>' +
+      '<div class="cvpw-row"><button type="button" class="ghost">Cancel</button><button type="button" class="primary">Join room</button></div></div>';
+    bd.querySelector('.cvpw-err').textContent = message || '';
+    document.body.appendChild(bd);
+    const input = bd.querySelector('input');
+    const done = value => { bd.remove(); try { before.focus(); } catch (_) {} resolve(value); };
+    const submit = () => {
+      if (input.value) done(input.value);
+      else bd.querySelector('.cvpw-err').textContent = 'Enter the password.';
+    };
+    bd.querySelector('.primary').onclick = submit;
+    bd.querySelector('.ghost').onclick = () => done(null);
+    bd.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target === input) submit(); if (e.key === 'Escape') done(null); });
+    input.focus();
+  });
+
+  const rawJoin = window.CVNet.join;
+  window.CVNet.join = async (roomName, asHost, createIfMissing = true, options = {}) => {
+    while (!window.cvGateWait) await new Promise(r => setTimeout(r, 100));
+    await window.cvGateWait();
+    const key = 'cvRoomPw:' + String(roomName).toLowerCase();
+    const creating = asHost && createIfMissing;
+    let setPassword = '';
+    if (creating && /^ipl-/i.test(roomName)) { try { setPassword = window.__cv.G.roomPass || ''; } catch (_) {} }
+    let password = setPassword || sessionStorage.getItem(key) || '';
+    for (;;) {
+      try {
+        const channel = await rawJoin(roomName, asHost, createIfMissing, { ...options, password, setPassword });
+        if (password) sessionStorage.setItem(key, password);
+        if (setPassword && !channel.passwordSet) {
+          setTimeout(() => toast('The server is not checking passwords yet. Anyone with the code can join.', 'err'), 1500);
+        }
+        return channel;
+      } catch (error) {
+        if (!['password_required', 'password_wrong', 'password_locked'].includes(error.code)) throw error;
+        if (creating) throw Object.assign(error, { code: 'room_exists' });
+        sessionStorage.removeItem(key);
+        const message = error.code === 'password_wrong' ? 'That password is not right. Try again.'
+          : error.code === 'password_locked' ? 'Too many tries. Wait a minute, then try again.' : '';
+        password = await askPassword(String(roomName).slice(4), message);
+        if (password === null) throw Object.assign(new Error('Cancelled'), { code: 'password_cancelled' });
+      }
+    }
+  };
 })();
 
 (()=>{R=window.CVNet||null;if(R)G.me=R.me;setNet();if(!R)return;
@@ -7690,7 +7749,7 @@ async function joinCode(code,recoveryCredential=null,resume=false){
     }
   }
   Object.assign(G,{isHost:false,solo:false,S:null,hostPeer:null,code,stampKey:'',rk:{},lastLead:-2,tr:null,ow:null,names:{},pings:{}});$('#chat').innerHTML='';
-  try{await joinRoom(code,false,true,joinOptions);}catch(e){const c=e&&e.code;toast(c==='identity_conflict'?'That saved player identity could not be verified. Choose a saved recovery option or join as a new player.':c==='franchise_unavailable'?'That franchise was just taken by someone else. Join again to see what is still available.':c==='recovery_expired'?'That option expired. Join again to refresh the list.':c==='room_not_found'?'That room is closed or no longer exists.':c==='timeout'||c==='network'||c==='server-error'||c==='socket-error'||c==='socket-closed'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t join that room ('+(c||'error')+'). Try again.');return;}
+  try{await joinRoom(code,false,true,joinOptions);}catch(e){const c=e&&e.code;if(c==='password_cancelled')return;toast(c==='identity_conflict'?'That saved player identity could not be verified. Choose a saved recovery option or join as a new player.':c==='franchise_unavailable'?'That franchise was just taken by someone else. Join again to see what is still available.':c==='recovery_expired'?'That option expired. Join again to refresh the list.':c==='room_not_found'?'That room is closed or no longer exists.':c==='timeout'||c==='network'||c==='server-error'||c==='socket-error'||c==='socket-closed'?'Couldn’t reach the connection server. Check your internet and try again.':'Couldn’t join that room ('+(c||'error')+'). Try again.');return;}
   showGame();
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Room found. Connecting to the host…';},4000);
   setTimeout(()=>{if(!G.S&&G.code===code&&NR)$('#waitMsg').textContent='Waiting for the host to initialize or resume the auction. The room will update automatically when they reconnect.';},16000);}
@@ -9165,7 +9224,7 @@ async function create(isSolo){const name=getName();if(!name)return;const o=TO;
 async function join(c){const name=getName();if(!name)return;c=String(c||'').toLowerCase().trim();
   if(!/^[a-z0-9]{4}$/.test(c)){toast('Room codes are four letters or numbers');return;}
   if(!R||!G.me){toast('Multiplayer is still connecting. Try again in a moment.');return;}
-  try{NRT=await R.join('trn-'+c,false);G.me=R.me;}catch(e){toast('Couldn’t join that room. Check your internet and try again.');NRT=null;return;}
+  try{NRT=await R.join('trn-'+c,false);G.me=R.me;}catch(e){if(e&&e.code==='password_cancelled'){NRT=null;return;}toast('Couldn’t join that room. Check your internet and try again.');NRT=null;return;}
   solo=false;host=false;code=c;hostPeer=null;S=null;lastHtml='';seatAt=0;
   if(window.CVChat)CVChat.bind({ch:NRT,me:G.me,host:false,code:c,kind:'Hand cricket',myName:()=>G.name||'Player',nameOf:chatNameT,hostId:()=>hostPeer});
   NRT.on('kick',()=>{toast('The host removed you from the room');leave();});
@@ -13110,7 +13169,7 @@ window.cvFinale={start:start,close:teardown};
 (function(){
 var btn=document.getElementById('hostTabBtn'),cnt=document.getElementById('hostTabN');
 if(!btn)return;
-var panel=null,tab='players',armed=null,armT=null,hooked=new WeakSet();
+var panel=null,tab='players',picked=null,armed=null,armT=null,hooked=new WeakSet();
 function ch(){try{return window.CVNet&&CVNet.hostCh&&CVNet.hostCh();}catch(e){return null;}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function nameMap(c){var n=c.names(),i=0,m={};c.peers().forEach(function(p){if(p.sameTab)return;i++;m[p.peer]=n[p.peer]||('Player '+(i+1));});return m;}
@@ -13128,7 +13187,9 @@ function render(){
     h+='<div class="hp-row"><span class="hp-av">★</span><span class="hp-nm"><b>You</b><small>Host</small></span></div>';
     if(!others.length)h+='<div class="hp-empty">No one has joined yet. Share your room code.</div>';
     others.forEach(function(p){var n=nm[p.peer]||nameOf(c,p.peer);
-      h+='<div class="hp-row"><span class="hp-av">'+esc(n.slice(0,1).toUpperCase())+'</span><span class="hp-nm"><b>'+esc(n)+'</b><small>Player</small></span><button type="button" class="ghost hp-kick'+(armed===p.peer?' sure':'')+'" data-k="'+esc(p.peer)+'">'+(armed===p.peer?'Tap to confirm':'Kick')+'</button></div>';});
+      var open=picked===p.peer,off=p.presence&&p.presence.online===false;
+      h+='<button type="button" class="hp-row hp-pick" data-p="'+esc(p.peer)+'" aria-expanded="'+open+'"><span class="hp-av">'+esc(n.slice(0,1).toUpperCase())+'</span><span class="hp-nm"><b>'+esc(n)+'</b><small>'+(off?'Offline':'Player')+'</small></span></button>';
+      if(open)h+='<div class="hp-acts">'+(c.kind==='ipl'?'<button type="button" class="ghost hp-host'+(armed==='h:'+p.peer?' sure':'')+'" data-h="'+esc(p.peer)+'"'+(off?' disabled':'')+'>'+(armed==='h:'+p.peer?'Tap to confirm':'Make host')+'</button>':'')+'<button type="button" class="ghost hp-kick'+(armed===p.peer?' sure':'')+'" data-k="'+esc(p.peer)+'">'+(armed===p.peer?'Tap to confirm':'Kick')+'</button></div>';});
   }else{
     var hs=c.history().slice().reverse();
     if(!hs.length)h='<div class="hp-empty">No joins or leaves yet.</div>';
@@ -13144,6 +13205,11 @@ function build(){
   panel.addEventListener('click',function(e){
     var x=e.target.closest('.hp-x');if(x){close();return;}
     var t=e.target.closest('.hp-tabs button');if(t){tab=t.dataset.t;armed=null;render();return;}
+    var row=e.target.closest('.hp-pick');if(row){picked=picked===row.dataset.p?null:row.dataset.p;armed=null;render();return;}
+    var mh=e.target.closest('.hp-host');if(mh){var to=mh.dataset.h,hc=ch();if(!hc||hc.role!=='host')return;
+      if(armed!=='h:'+to){armed='h:'+to;clearTimeout(armT);armT=setTimeout(function(){armed=null;render();},3500);render();return;}
+      clearTimeout(armT);armed=null;picked=null;render();
+      hc.emit('transfer',{peer:to}).catch(function(err){toast(err&&err.code==='timeout'?'The server does not support changing the host yet.':'Could not change the host. Try again.','err');});return;}
     var k=e.target.closest('.hp-kick');if(k){var id=k.dataset.k,c=ch();if(!c)return;
       if(armed!==id){armed=id;clearTimeout(armT);armT=setTimeout(function(){armed=null;render();},3500);render();return;}
       clearTimeout(armT);armed=null;c.kick(id);render();}
@@ -25500,7 +25566,6 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
       '<div class="cv-cr-hd"><div class="cv-cr-hd-l"><span class="cv-cr-step">02</span><h3>Join Room</h3></div><small>Enter code to join</small></div>' +
       '<div class="cv-jr-body" id="cvJrBody">' +
         '<div class="cv-cr-field"><label for="code">Room Code</label></div>' +
-        '<div class="cv-cr-field" id="cvJoinPassWrap" style="display:none"><label for="cvJoinPass">Room Password</label><input id="cvJoinPass" type="password" maxlength="20" placeholder="Enter room password…"></div>' +
         '<div class="cv-cr-or">OR</div>' +
         '<div class="cv-jr-tip">Ask your host for the 4-character room code (and password if it is a private room).</div>' +
       '</div>';
@@ -25514,7 +25579,6 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
     var pWrap = document.getElementById('cvPassWrap');
     var rName = document.getElementById('cvRoomName');
     var rPass = document.getElementById('cvRoomPass');
-    var jPass = document.getElementById('cvJoinPass');
     try {
       rName.value = localStorage.getItem('cv_room_name') || '';
       var vis = localStorage.getItem('cv_room_vis') || 'private';
@@ -25533,25 +25597,12 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
     bPriv.addEventListener('click', function () { setVis('private'); });
     bPub.addEventListener('click', function () { setVis('public'); });
     rName.addEventListener('input', function () { try { localStorage.setItem('cv_room_name', rName.value.trim()); } catch (e) {} });
-    rPass.addEventListener('input', function () { try { localStorage.setItem('cv_room_pass', rPass.value); } catch (e) {} });
-    var codeInp = document.getElementById('code');
-    if (codeInp) {
-      codeInp.addEventListener('input', function () {
-        var val = (codeInp.value || '').trim().toLowerCase();
-        var savedPass = '';
-        try { savedPass = localStorage.getItem('cv_pass_' + val) || ''; } catch (e) {}
-        document.getElementById('cvJoinPassWrap').style.display = savedPass ? '' : 'none';
-      });
-    }
     if (hostBtn) {
       hostBtn.addEventListener('click', function () {
         if (window.__cv && window.__cv.G) {
           var g = window.__cv.G;
           g.roomName = (rName.value || '').trim() || 'Cricket Verse Room';
           g.roomPass = bPriv.getAttribute('aria-pressed') === 'true' ? (rPass.value || '') : '';
-          setTimeout(function () {
-            if (g.code && g.roomPass) try { localStorage.setItem('cv_pass_' + g.code, g.roomPass); } catch (e) {}
-          }, 800);
         }
       }, true);
     }
@@ -27016,6 +27067,25 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
 .cva-mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding-right:40px}
 .cva-mhead h2{margin:0;font:800 clamp(20px,3vw,26px)/1.15 Sora,Outfit,sans-serif;color:#fff}
 .cva-mhead small{display:block;margin-top:3px;font:500 13px/1.3 Manrope,sans-serif;color:#93a4bf}
+.cva-card:has(.cvp){max-width:880px!important;width:100%;background:#0c121d!important;border-radius:6px!important}
+.cvp{color:#e6ebf2;font-family:Manrope,system-ui,sans-serif;text-align:left}
+.cvp header,.cvp footer{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cvp header>img,.cvp header>i{width:72px;height:72px;object-fit:cover;border-radius:4px;background:#1a2232;display:grid;place-items:center;font:700 28px system-ui}
+.cvp header>div{flex:1;min-width:180px}.cvp h3{margin:0;font-size:22px}.cvp p{margin:4px 0;font-size:13px;color:#98a4b8}.cvp p.ok{color:#6fcf97}
+.cvp h4{margin:24px 0 8px;font-size:16px;border-bottom:1px solid #263044;padding-bottom:8px}
+.cvp form{margin-top:14px;padding:14px;border:1px solid #263044;background:#121a28;display:grid;gap:10px}.cvp form[hidden]{display:none}
+.cvp label{display:grid;gap:4px;font-size:12px;color:#98a4b8}.cvp input{background:#0c121d;color:#e6ebf2;border:1px solid #303b52;border-radius:3px;padding:9px}.cvp input[readonly]{opacity:.6}
+.cvp-btn{background:transparent!important;color:#e6ebf2!important;border:1px solid #3a465e!important;border-radius:3px!important;padding:8px 14px!important;cursor:pointer}.cvp-btn.main{background:#e5a93c!important;color:#0c121d!important}
+.cvp-stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:18px;border:1px solid #263044;background:#121a28}
+.cvp-stats>div{padding:12px 14px;border-left:1px solid #263044}.cvp-stats>div:first-child{border:0}.cvp-stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.cvp-stats span{font-size:12px;color:#98a4b8}
+.cvp details{border-bottom:1px solid #222b3d}.cvp summary{display:flex;gap:12px;align-items:center;padding:11px 4px;cursor:pointer}.cvp summary:hover,.cvp details[open]>summary{background:#121a28}
+.cvp em{font-style:normal;font-weight:700;width:48px;text-align:center}.cvp em.r1{color:#e5a93c}.cvp summary span{flex:1;min-width:0}.cvp summary b,.cvp summary small{display:block}.cvp small{color:#98a4b8;font-size:12px}.cvp summary strong{font-size:13px}
+.cvp ul{list-style:none;margin:6px 0 12px;padding:0}.cvp li{display:flex;justify-content:space-between;padding:5px 8px;font-size:13px;border-top:1px solid #1d2536}
+.cvp footer{margin-top:24px;font-size:11px;color:#6f7b91}.cvp footer span{flex:1;word-break:break-all}
+.cvp :focus-visible{outline:2px solid #e5a93c;outline-offset:2px}
+.cvp-peek{display:flex!important;gap:10px;align-items:center;text-align:left;border-bottom:1px solid #263044!important;border-radius:0!important}
+.cvp-peek img,.cvp-peek i{width:40px;height:40px;border-radius:4px;object-fit:cover;display:grid;place-items:center;background:#1a2232}.cvp-peek b,.cvp-peek small{display:block}.cvp-peek small{color:#98a4b8;font-size:11px}
+@media(max-width:560px){.cvp-stats{grid-template-columns:1fr 1fr}.cvp-stats>div{border-top:1px solid #263044}}
 .cva-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
 .cva-tab{min-height:36px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.04)!important;color:#c2cfe3!important;font:600 13px/1 Outfit,sans-serif!important}
 .cva-tab.on{background:var(--tm-a,#e5a93c)!important;color:#0b1019!important;border-color:transparent!important}
@@ -27071,6 +27141,23 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
   .cva-lb-row{grid-template-columns:28px 34px minmax(0,1fr) auto;gap:8px;padding:9px 10px}
 }
 @media(prefers-reduced-motion:reduce){.cva-bd,.cva-card,.cva-spin{animation:none!important}}
+</style>
+
+<style id="cv-gate-pw">
+.cvpw{position:fixed;inset:0;z-index:2147482550;display:grid;place-items:center;padding:16px;background:rgba(var(--tm-bg-rgb,13,17,16),.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cvpw-card,html body .cva-bd .cva-card{background:var(--tm-bg,#0d1110);color:var(--tm-ink,#f4f1e8);border:1px solid rgba(var(--tm-a-rgb,232,180,74),.5)}
+.cvpw-card{width:min(400px,100%);box-sizing:border-box;padding:24px;border-radius:18px;box-shadow:0 24px 70px #000b}
+.cvpw-card h2{margin:0 0 6px;font-size:24px;color:var(--tm-a,#e8b44a)}
+.cvpw-card p{margin:0 0 14px}
+.cvpw input,.cva-name{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border-radius:12px;font-size:17px;background:var(--tm-bg,#0d1110);color:var(--tm-ink,#f4f1e8);border:1px solid rgba(var(--tm-a-rgb,232,180,74),.55)}
+.cvpw-err{min-height:22px;margin:8px 0;color:#ff9b9b;font-size:14px}
+.cvpw-row{display:flex;gap:10px}
+.cvpw-row button{flex:1;min-height:46px}
+.cva-namelbl{display:block;margin:6px 0 0;text-align:center;font-size:14px}
+#hostPanel .hp-pick{width:100%;border:0;color:inherit;text-align:left;cursor:pointer;min-height:52px}
+#hostPanel .hp-acts{display:flex;gap:8px}
+#hostPanel .hp-acts button{flex:1;min-height:40px}
+#hostPanel .hp-acts .sure{outline:2px solid currentColor}
 </style>
 
 <script id="cv-auth-js">
@@ -27141,6 +27228,12 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
   let activeModal = null;
   let authSub = null;
   let lastSavedAuction = null;
+  let guestOk = false;
+  let loggedOut = false;
+  const isGuest = () => { try { return guestOk || sessionStorage.getItem(GUEST_KEY) === '1'; } catch (_) { return guestOk; } };
+  window.cvGateWait = () => new Promise(resolve => {
+    (function wait() { if (authReady && (session || isGuest())) resolve(); else setTimeout(wait, 200); })();
+  });
 
   const isKeySafe = key => {
     if (!key || typeof key !== 'string') return false;
@@ -27162,7 +27255,7 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
     const serverUrl = (window.CV_SOCKET_URL || '').replace(/\/$/, '');
     if (serverUrl) {
       try {
-        const r = await fetch(serverUrl + '/api/auth-config', { cache: 'no-store' });
+        const r = await fetch(serverUrl + '/api/auth-config', { cache: 'no-store', signal: AbortSignal.timeout(6000) });
         if (r.ok) {
           const data = await r.json();
           if (data && data.enabled && data.supabaseUrl && isKeySafe(data.supabaseAnonKey)) {
@@ -27312,7 +27405,13 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
     const dm = $('#cvaMenuRoot');
     if (dm) {
       if (signedIn) {
+        const m = session.user.user_metadata || {};
+        const pv = safeAvatarUrl(profile?.avatar_url || m.avatar_url || m.picture);
         dm.innerHTML =
+          '<button type="button" role="menuitem" class="cvp-peek" data-cva-act="profile">' +
+            (pv ? '<img src="' + esc(pv) + '" alt="" referrerpolicy="no-referrer">' : '<i>' + esc(initialOf(profile?.display_name)) + '</i>') +
+            '<span><b>' + esc(profile?.display_name || 'Player') + '</b><small>' + (isGoogle(session.user) ? 'Google connected' : 'Signed in') + '</small>' +
+            '<small>' + (+profile?.total_auctions || 0) + ' auctions, ' + (+profile?.total_wins || 0) + ' wins</small></span></button>' +
           '<button type="button" role="menuitem" data-cva-act="profile">My Profile</button>' +
           '<button type="button" role="menuitem" data-cva-act="auctions">My Auctions</button>' +
           '<button type="button" role="menuitem" data-cva-act="squads">My Team Squads</button>' +
@@ -27332,6 +27431,7 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
           '<button type="button" role="menuitem" data-cva-act="login">Sign in with Google</button>' +
           '<button type="button" role="menuitem" data-cva-act="leaderboard">Leaderboard</button>' +
           '<button type="button" role="menuitem" data-cva-act="auctions">My Auctions</button>' +
+          '<button type="button" role="menuitem" data-cva-act="logout">Log out</button>' +
           '<div class="cva-sep" role="separator"></div>';
         $('#cvaLogoutBtn')?.classList.add('hide');
         $('#cvaLogoutSep')?.classList.add('hide');
@@ -27357,7 +27457,8 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
       } else {
         mm.innerHTML =
           '<button type="button" data-cva-act="login">Sign in with Google</button>' +
-          '<button type="button" data-cva-act="leaderboard">Leaderboard</button><hr>';
+          '<button type="button" data-cva-act="leaderboard">Leaderboard</button>' +
+          '<button type="button" data-cva-act="logout">Log out</button><hr>';
       }
     }
   }
@@ -27370,20 +27471,21 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
     setTimeout(() => el.remove(), 220);
   }
 
-  function mountModal(html, wide) {
+  function mountModal(html, wide, required) {
     closeModal();
     const bd = document.createElement('div');
     bd.className = 'cva-bd';
     bd.setAttribute('role', 'dialog');
     bd.setAttribute('aria-modal', 'true');
-    bd.innerHTML = '<div class="cva-card' + (wide ? ' wide' : '') + '"><button type="button" class="cva-x" aria-label="Close">×</button>' + html + '</div>';
+    bd.innerHTML = '<div class="cva-card' + (wide ? ' wide' : '') + '">' + (required ? '' : '<button type="button" class="cva-x" aria-label="Close">×</button>') + html + '</div>';
+    if (required) bd.dataset.required = '1';
     document.body.appendChild(bd);
     activeModal = bd;
-    bd.addEventListener('click', e => { if (e.target === bd || e.target.closest('.cva-x')) closeModal(); });
+    bd.addEventListener('click', e => { if ((e.target === bd && !required) || e.target.closest('.cva-x')) closeModal(); });
     return bd;
   }
 
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && activeModal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && activeModal && !activeModal.dataset.required) closeModal(); });
 
   async function signInWithGoogle(btn, errEl) {
     if (errEl) errEl.textContent = '';
@@ -27409,22 +27511,40 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
     }
   }
 
-  async function signOut() {
-    if (!sb) { session = null; profile = null; updateNavUI(); return; }
+  // Leave any room, forget this player and bring the sign-in pop-up back.
+  function showSignedOut() {
+    if (loggedOut) return;
+    loggedOut = true; guestOk = false; session = null; profile = null; lastSavedAuction = null;
     try {
-      const { error } = await sb.auth.signOut();
-      if (error) throw error;
-      session = null; profile = null; lastSavedAuction = null;
-      try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (_) {}
-      updateNavUI();
-      closeModal();
-      notify('Signed out. You can keep playing as Guest.', 'ok');
+      const leaveBtn = $('#leaveBtn');
+      if (leaveBtn && !leaveBtn.classList.contains('hide')) leaveBtn.click();
+    } catch (_) {}
+    try {
+      sessionStorage.removeItem(GUEST_KEY);
+      sessionStorage.removeItem('cvActiveRoom');
+      Object.keys(sessionStorage).filter(k => k.startsWith('cvRoomPw:')).forEach(k => sessionStorage.removeItem(k));
+      localStorage.removeItem(LOCAL_NAME_KEY);
+    } catch (_) {}
+    const nm = $('#nm'); if (nm) nm.value = '';
+    try { if (window.__cv && window.__cv.G) window.__cv.G.name = ''; } catch (_) {}
+    const uc = $('#ucName'); if (uc) uc.textContent = 'Player';
+    updateNavUI();
+    openLoginModal('You are logged out. Sign in with Google, or enter a name to play as a guest.', '', true);
+  }
+
+  async function signOut() {
+    try {
+      if (sb && session) {
+        const { error } = await sb.auth.signOut();
+        if (error) throw error;
+      }
+      showSignedOut();
     } catch (err) {
       notify(err?.message || 'Could not sign out right now', 'err');
     }
   }
 
-  function openLoginModal(customMessage, errorMessage) {
+  function openLoginModal(customMessage, errorMessage, required) {
     const sub = customMessage || 'Sign in with Google to save your auctions, track your best squads, and climb the global leaderboard — or jump straight in as a guest.';
     const bd = mountModal(
       '<div class="cva-head">' +
@@ -27435,6 +27555,8 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
       '</div>' +
       '<div class="cva-actions">' +
         '<button type="button" class="cva-gbtn" id="cvaGoogleBtn">' + GOOGLE_SVG + '<span>Continue with Google</span></button>' +
+        '<label class="cva-namelbl" for="cvaGuestName">Or play as a guest</label>' +
+        '<input id="cvaGuestName" class="cva-name" maxlength="16" autocomplete="nickname" placeholder="Enter your name">' +
         '<button type="button" class="cva-guestbtn" id="cvaGuestBtn">Continue as Guest</button>' +
       '</div>' +
       '<div class="cva-err" id="cvaLoginErr" role="alert">' + esc(errorMessage || (!sb && configLoaded ? initError : '')) + '</div>' +
@@ -27444,78 +27566,135 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
         '<div class="cva-perk"><b>Rankings</b>Global leaderboard</div>' +
       '</div>' +
       '<p class="cva-note">Guest players can still create rooms, join friends, and play Hand Cricket without signing in.</p>',
-      false
+      false,
+      required
     );
     const gBtn = bd.querySelector('#cvaGoogleBtn');
     const errEl = bd.querySelector('#cvaLoginErr');
     gBtn.addEventListener('click', () => signInWithGoogle(gBtn, errEl));
-    bd.querySelector('#cvaGuestBtn').addEventListener('click', () => {
+    const nameIn = bd.querySelector('#cvaGuestName');
+    let saved = '';
+    try { saved = localStorage.getItem(LOCAL_NAME_KEY) || ''; } catch (_) {}
+    nameIn.value = saved === 'Player' ? '' : saved;
+    const playAsGuest = () => {
+      const name = nameIn.value.trim();
+      if (!name) { errEl.textContent = 'Enter your name to play as a guest.'; nameIn.focus(); return; }
+      applyProfileName(name);
+      guestOk = true; loggedOut = false;
       try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (_) {}
       closeModal();
-    });
+      updateNavUI();
+    };
+    bd.querySelector('#cvaGuestBtn').addEventListener('click', playAsGuest);
+    nameIn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') playAsGuest(); });
   }
 
   function renderProfileView(container) {
     if (!session || !profile) {
-      container.innerHTML = '<div class="cva-empty"><b>Sign in to view your profile</b>Track your auctions, best points, team ratings, and wins across devices.<div style="margin-top:14px"><button type="button" class="cva-gbtn" id="cvaInlineGoogle" style="max-width:300px">' + GOOGLE_SVG + '<span>Continue with Google</span></button></div><div class="cva-err" id="cvaInlineErr"></div></div>';
+      container.innerHTML = '<div class="cva-empty"><b>Sign in to view your profile</b>Track your auctions, finishes and saved teams across devices.<div style="margin-top:14px"><button type="button" class="cva-gbtn" id="cvaInlineGoogle" style="max-width:300px">' + GOOGLE_SVG + '<span>Continue with Google</span></button></div><div class="cva-err" id="cvaInlineErr"></div></div>';
       const gb = container.querySelector('#cvaInlineGoogle');
       gb?.addEventListener('click', () => signInWithGoogle(gb, container.querySelector('#cvaInlineErr')));
       return;
     }
-    const avatarUrl = safeAvatarUrl(profile.avatar_url || session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture);
-    const avHtml = avatarUrl
-      ? '<img class="cva-prof-av" src="' + esc(avatarUrl) + '" alt="' + esc(profile.display_name) + '" referrerpolicy="no-referrer">'
-      : '<div class="cva-prof-av">' + esc(initialOf(profile.display_name)) + '</div>';
-    container.innerHTML =
-      '<div class="cva-prof-top">' + avHtml +
-        '<div class="cva-prof-meta">' +
-          '<h3>' + esc(profile.display_name) + '</h3>' +
-          '<p>' + esc(profile.email || session.user.email || '') + '</p>' +
-          '<p>Joined ' + esc(fmtDate(profile.created_at || session.user.created_at)) + '</p>' +
-        '</div>' +
-        '<button type="button" class="cva-btn danger sm" id="cvaProfLogout">Logout</button>' +
-      '</div>' +
-      '<div class="cva-stats">' +
-        '<div class="cva-stat"><span>Auctions Played</span><b>' + (+profile.total_auctions || 0) + '</b></div>' +
-        '<div class="cva-stat"><span>Auction Wins</span><b>' + (+profile.total_wins || 0) + '</b></div>' +
-        '<div class="cva-stat"><span>Best Points</span><b>' + (+profile.best_auction_points || 0) + '</b></div>' +
-        '<div class="cva-stat"><span>Best Team Rating</span><b>' + (Number(profile.best_team_rating) || 0).toFixed(1) + '</b></div>' +
-      '</div>' +
-      '<div class="cva-form">' +
-        '<div><label for="cvaDispName">Editable display name (shown in auctions &amp; leaderboard)</label>' +
-          '<div class="cva-row"><input id="cvaDispName" maxlength="24" value="' + esc(profile.display_name) + '" placeholder="Your display name"><button type="button" class="cva-btn" id="cvaSaveName">Save name</button></div>' +
-          '<div class="cva-err" id="cvaProfErr"></div>' +
-        '</div>' +
-        '<div><label>Unique User ID</label>' +
-          '<div class="cva-idrow"><span>' + esc(profile.id || session.user.id) + '</span><button type="button" class="cva-btn sec sm" id="cvaCopyId">Copy ID</button></div>' +
-        '</div>' +
-      '</div>';
-    container.querySelector('#cvaProfLogout')?.addEventListener('click', signOut);
-    container.querySelector('#cvaCopyId')?.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(profile.id || session.user.id); notify('User ID copied', 'ok'); }
+    const u = session.user, meta = u.user_metadata || {};
+    const pic = safeAvatarUrl(profile.avatar_url || meta.avatar_url || meta.picture);
+    const linked = isGoogle(u);
+    const tile = (label, val, id) => '<div><b' + (id ? ' data-s="' + id + '"' : '') + '>' + val + '</b><span>' + label + '</span></div>';
+    container.innerHTML = '<div class="cvp">' +
+      '<header>' + (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer">' : '<i>' + esc(initialOf(profile.display_name)) + '</i>') +
+        '<div><h3>' + esc(profile.display_name) + '</h3><p>' + esc(u.email || profile.email || '') + '</p>' +
+        '<p class="' + (linked ? 'ok' : '') + '">' + (linked ? 'Google account connected' : 'Google account not connected') + ', joined ' + esc(fmtDate(profile.created_at || u.created_at)) + '</p></div>' +
+        '<button type="button" class="cvp-btn" data-edit>Edit profile</button></header>' +
+      '<form hidden><label>Display name<input name="dn" maxlength="24" required value="' + esc(profile.display_name) + '"></label>' +
+        '<label>Avatar image link (leave blank for your Google photo)<input name="av" type="url" value="' + esc(profile.avatar_url || '') + '"></label>' +
+        '<label>Google email (locked)<input value="' + esc(u.email || '') + '" readonly></label>' +
+        '<div class="cva-err" role="alert"></div><button class="cvp-btn main">Save changes</button></form>' +
+      '<section class="cvp-stats">' + tile('Auctions played', +profile.total_auctions || 0) + tile('Best position', '…', 'best') + tile('Podium finishes', '…', 'pod') + tile('Saved teams', '…', 'teams') + '</section>' +
+      '<h4>My auction history</h4><div data-h>Loading auctions…</div>' +
+      '<h4>My saved teams</h4><div data-t>Loading teams…</div>' +
+      '<footer><span>User ID ' + esc(u.id) + '</span><button type="button" class="cvp-btn" data-copy>Copy ID</button><button type="button" class="cvp-btn" data-out>Log out</button></footer></div>';
+
+    const root = container.querySelector('.cvp'), form = root.querySelector('form');
+    root.querySelector('[data-edit]').onclick = () => { form.hidden = !form.hidden; };
+    root.querySelector('[data-out]').onclick = signOut;
+    root.querySelector('[data-copy]').onclick = async () => {
+      try { await navigator.clipboard.writeText(u.id); notify('User ID copied', 'ok'); }
       catch (_) { notify('Copy not available on this browser', 'warn'); }
-    });
-    container.querySelector('#cvaSaveName')?.addEventListener('click', async () => {
-      const inp = container.querySelector('#cvaDispName');
-      const err = container.querySelector('#cvaProfErr');
-      const btn = container.querySelector('#cvaSaveName');
+    };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const err = form.querySelector('.cva-err'), btn = form.querySelector('button');
+      const name = form.elements.dn.value.trim().slice(0, 24), av = form.elements.av.value.trim();
       err.textContent = '';
-      const val = String(inp.value || '').trim().slice(0, 24);
-      if (!val) { err.textContent = 'Display name cannot be empty.'; return; }
-      btn.disabled = true; btn.textContent = 'Saving…';
+      if (!name) { err.textContent = 'Enter a display name.'; return; }
+      const changes = {};
+      if (name !== profile.display_name) changes.display_name = name;
+      if (av !== (profile.avatar_url || '')) {
+        if (av && !safeAvatarUrl(av)) { err.textContent = 'Use a valid https image link.'; return; }
+        changes.avatar_url = av || null;
+      }
+      if (!Object.keys(changes).length) { form.hidden = true; return; }
+      btn.disabled = true;
       try {
-        const { data, error } = await sb.from('profiles').update({ display_name: val }).eq('id', session.user.id).select('*').single();
+        let fellBack = false;
+        let { data, error } = await sb.from('profiles').update(changes).eq('id', u.id).select('*').single();
+        if (error && error.code === '42501' && 'avatar_url' in changes) {
+          if (!('display_name' in changes)) {
+            err.textContent = 'Run the latest Supabase migration (20261224193000_allow_profile_avatar_update.sql) to edit avatar URLs.';
+            btn.disabled = false;
+            return;
+          }
+          ({ data, error } = await sb.from('profiles').update({ display_name: changes.display_name }).eq('id', u.id).select('*').single());
+          fellBack = !error;
+        }
         if (error) throw error;
         profile = data;
         applyProfileName(profile.display_name);
         updateNavUI();
-        notify('Display name updated', 'ok');
+        notify(fellBack ? 'Display name saved (run migration to change avatar URL)' : 'Profile saved', fellBack ? 'warn' : 'ok');
         renderProfileView(container);
-      } catch (e) {
-        err.textContent = e?.message || 'Could not update display name.';
-        btn.disabled = false; btn.textContent = 'Save name';
-      }
-    });
+      } catch (x) { err.textContent = x?.message || 'Could not save your profile.'; btn.disabled = false; }
+    };
+    loadProfileData(root);
+  }
+
+  function isGoogle(u) {
+    const m = u?.app_metadata || {};
+    return m.provider === 'google' || (m.providers || []).includes('google');
+  }
+
+  async function loadProfileData(root) {
+    const get = async (table, order) => {
+      try {
+        const { data, error } = await sb.from(table).select('*').eq('user_id', session.user.id).order(order, { ascending: false }).limit(500);
+        if (error) throw error;
+        return data || [];
+      } catch (_) { return null; }
+    };
+    const [hist, teams] = await Promise.all([get('auction_history', 'completed_at'), get('saved_squads', 'created_at')]);
+    const set = (k, v) => { root.querySelector('[data-s="' + k + '"]').textContent = v; };
+    const ord = n => n ? n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th') : '-';
+    const type = m => ({ mini: 'Mini', mega: 'Mega', real: 'Mini 2027' })[m] || m || 'Not recorded';
+    const code = c => c ? String(c).toUpperCase() : 'No room';
+    const squad = list => (Array.isArray(list) && list.length) ? '<ul>' + list.map(p => '<li><span>' + esc(p.n || p.name || 'Player') + ' <small>' + esc(p.role || '') + '</small></span><b>' + (p.pts != null ? esc(p.pts) + ' pts' : '') + '</b></li>').join('') + '</ul>' : '<p>No players recorded.</p>';
+    const ranks = (hist || []).map(r => +r.finish_rank).filter(n => n > 0);
+    set('best', hist ? ord(ranks.length ? Math.min(...ranks) : 0) : '-');
+    set('pod', hist ? ranks.filter(n => n <= 3).length : '-');
+    set('teams', teams ? teams.length : '-');
+
+    root.querySelector('[data-h]').innerHTML = !hist ? '<p>Could not load your auctions. Reopen this page to try again.</p>' : !hist.length ? '<p>No completed auctions yet. Finish one while signed in and it will appear here.</p>' :
+      hist.map(r => '<details><summary><em class="r' + (+r.finish_rank) + '">' + ord(+r.finish_rank) + '</em>' +
+        '<span><b>Room ' + esc(code(r.room_code)) + '</b><small>' + esc(type(r.mode)) + ', ' + esc(fmtDate(r.completed_at)) + ', ' + esc(r.franchise_name) + '</small></span>' +
+        '<strong>' + (r.total_points != null ? (+r.total_points) + ' pts' : '-') + '</strong></summary>' +
+        '<p>Room name: not recorded. Finished ' + ord(+r.finish_rank) + ' of ' + esc(r.total_players) + '. Rating ' + (r.team_rating != null ? Number(r.team_rating).toFixed(1) : 'not recorded') + '. Spent ' + fmtLakhs(r.spent_lakhs) + '.</p>' + squad(r.squad) + '</details>').join('');
+
+    root.querySelector('[data-t]').innerHTML = !teams ? '<p>Could not load your teams. Reopen this page to try again.</p>' : !teams.length ? '<p>No saved teams yet. Use Save team after an auction.</p>' :
+      teams.map(t => {
+        const m = t.source_room_code && (hist || []).find(r => r.room_code === t.source_room_code && r.franchise_name === t.franchise_name && +r.total_points === +t.total_points);
+        const n = Array.isArray(t.players) ? t.players.length : 0;
+        return '<details><summary><em>' + esc(t.franchise_code || 'Team') + '</em><span><b>' + esc(t.name) + '</b><small>' + esc(t.franchise_name) + ', ' + n + ' players, saved ' + esc(t.saved_date || fmtDate(t.created_at)) +
+          (m && m.team_rating != null ? ', rating ' + Number(m.team_rating).toFixed(1) : '') + '</small></span><strong>View squad</strong></summary>' + squad(t.players) + '</details>';
+      }).join('');
   }
 
   async function renderAuctionsView(container) {
@@ -27761,15 +27940,9 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
   function waitForIntroThenMaybePrompt(urlError) {
     const check = () => {
       if (document.body.classList.contains('cv-intro-on')) { setTimeout(check, 260); return; }
-      if (urlError) { openLoginModal('Google sign-in could not be completed. Please try again or continue as Guest.', urlError); return; }
-      if (session || authReady === false) return;
-      let dismissed = false;
-      try { dismissed = sessionStorage.getItem(GUEST_KEY) === '1'; } catch (_) {}
-      let hasRoomFlow = false;
-      try {
-        hasRoomFlow = !!(new URLSearchParams(location.search).get('room') || sessionStorage.getItem('cvActiveRoom'));
-      } catch (_) {}
-      if (!dismissed && !hasRoomFlow && sb) openLoginModal();
+      if (session) return;
+      if (urlError) { openLoginModal('Google sign-in could not be completed. Try again or continue as a guest.', urlError, !isGuest()); return; }
+      if (!isGuest()) openLoginModal('Sign in with Google, or enter a name to play as a guest.', '', true);
     };
     setTimeout(check, 320);
   }
@@ -27789,12 +27962,12 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
         const { data } = client.auth.onAuthStateChange(async (event, nextSession) => {
           session = nextSession;
           if (event === 'SIGNED_IN' && session) {
+            loggedOut = false;
             await ensureProfile();
             if (activeModal && activeModal.querySelector('#cvaGoogleBtn')) closeModal();
             if (lastSavedAuction) recordAuctionResult(lastSavedAuction);
           } else if (event === 'SIGNED_OUT') {
-            profile = null;
-            updateNavUI();
+            showSignedOut();
           } else if (event === 'TOKEN_REFRESHED' && session) {
             updateNavUI();
           }
