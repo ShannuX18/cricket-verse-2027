@@ -5189,10 +5189,6 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
         </nav>
       </div>
 
-      <div class="cvfp-logos" role="group" aria-label="IPL 2027 Franchises">
-        <button type="button" class="cvf-logo" data-cvf-team="0" title="Chennai Super Kings" aria-label="View Chennai Super Kings squad"><img src="logos/CSK.svg" alt="Chennai Super Kings" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="1" title="Mumbai Indians" aria-label="View Mumbai Indians squad"><img src="logos/MI.svg" alt="Mumbai Indians" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="2" title="Royal Challengers Bengaluru" aria-label="View Royal Challengers Bengaluru squad"><img src="logos/RCB.svg" alt="Royal Challengers Bengaluru" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="3" title="Kolkata Knight Riders" aria-label="View Kolkata Knight Riders squad"><img src="logos/KKR.svg" alt="Kolkata Knight Riders" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="4" title="Sunrisers Hyderabad" aria-label="View Sunrisers Hyderabad squad"><img src="logos/SRH.svg" alt="Sunrisers Hyderabad" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="5" title="Rajasthan Royals" aria-label="View Rajasthan Royals squad"><img src="logos/RR.svg" alt="Rajasthan Royals" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="6" title="Delhi Capitals" aria-label="View Delhi Capitals squad"><img src="logos/DC.svg" alt="Delhi Capitals" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="7" title="Punjab Kings" aria-label="View Punjab Kings squad"><img src="logos/PBKS.svg" alt="Punjab Kings" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="8" title="Gujarat Titans" aria-label="View Gujarat Titans squad"><img src="logos/GT.svg" alt="Gujarat Titans" width="38" height="38" draggable="false" loading="lazy"></button><button type="button" class="cvf-logo" data-cvf-team="9" title="Lucknow Super Giants" aria-label="View Lucknow Super Giants squad"><img src="logos/LSG.svg" alt="Lucknow Super Giants" width="38" height="38" draggable="false" loading="lazy"></button>
-      </div>
-
       <div class="cvfp-bot">
         <span>&copy; <span id="cvCopyYear">2027</span> Cricket Verse</span>
         <span class="cvfp-built">BUILT FOR CRICKET FANS</span>
@@ -5318,7 +5314,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
 
 
 <div class="lib hide" id="libV" role="dialog" aria-modal="true" aria-label="Players and squads">
-  <div class="libtop"><div class="tabs" role="tablist"><button role="tab" type="button" data-lib="all">All players</button><button role="tab" type="button" data-lib="teams">Team squads</button></div><button class="ghost" type="button" id="libClose">Close</button></div>
+  <div class="libtop"><h2 class="cvlib-title" id="libTitle">All players</h2><button class="ghost" type="button" id="libClose">Close</button></div>
   <div class="libbody" id="libBody" tabindex="-1"></div>
 </div>
 <div class="treveal hide" id="tReveal" role="status" aria-live="polite"></div>
@@ -5729,11 +5725,12 @@ function cvRecolor(src,hex,dn){let donor=dn;return new Promise(res=>{const im=ne
   if(c.toBlob)c.toBlob(bl=>{if(bl)done(URL.createObjectURL(bl));else res(null);},'image/webp',.92);else done(c.toDataURL('image/webp',.92));
   }catch(e){res(null);}};
  im.src=src;});}
-function cvFigWrap(p,svg,noKit,mode){
+function cvFigWrap(p,svg,noKit,mode,cleanOnly){
  const ia=mode==='lazy'?' loading="lazy" decoding="async"':mode==='hi'?' fetchpriority="high"':' decoding="async"';
  const f=`players/${encodeURIComponent(p.n)}`,emb=CVIMG.players[p.n];
  let kit=null;if(emb&&!noKit){try{kit=cvKitFor(p);}catch(e){kit=null;}}
  const img=emb?`<img${ia} class="cvp${kit&&!kit.url&&!kit.bad?' kitp':''}"${kit?` data-kit="${esc(kit.key)}"`:''} alt="${esc(p.n)}" src="${kit&&kit.url?kit.url:emb}" onerror="this.remove()">`:`<img${ia} class="cvp" alt="" src="${f}.jpg" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='${f}.png'}else this.remove()">`;
+ if(cleanOnly)return (emb?'':svg)+img;
  return (emb?'':svg)+img+`${emb?`<span class="cvk">${cvNum(p.n)}</span>`:''}<span class="cvf">${cvFl(p.c)}${p.os?CVPL:''}</span><i class="cvr ${cvRar(p.r)}"></i>`;}
 const TI=Object.fromEntries(TEAMS.map((t,i)=>[t[0],i]));
 const RET=`CSK|Sanju Samson|IND|WK|86|1800
@@ -8478,7 +8475,7 @@ function addChat(d){if(!d||typeof d!=='object')return;const m=String(d.m||'').sl
 /* ---------- squads page ---------- */
 let sqTeam=0,sqPrev=null;
 const PLANE='<svg viewBox="0 0 24 24" aria-label="Overseas" role="img"><path fill="#fff" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>';
-function cardFig(p,t,hid,mode){return cvFigWrap(p,cvAvatar(p,t),false,mode);}
+function cardFig(p,t,hid,mode,cleanOnly){return cvFigWrap(p,cvAvatar(p,t),false,mode,cleanOnly);}
 function cardFig0(p,t,hid){const bg=TEAMS[t][2],fg=TEAMS[t][3],hel=p.role==='BAT'||p.role==='WK';
   const head=hel?'<path d="M33 40C33 21 67 21 67 40Z" fill="#2e2831"/><rect x="31" y="38" width="38" height="4" rx="2" fill="#1d1a1f"/><g stroke="#eeedeb" stroke-width="1.8"><path d="M37 45H63M39 50H61"/><path d="M44 42V52M50 42V53M56 42V52"/></g>':'<path d="M35 35C35 22 65 22 65 35Z" fill="#2e2831"/><path d="M61 32L79 36L63 38Z" fill="#1d1a1f"/>';
   return `<svg class="fig" viewBox="4 14 92 78" aria-hidden="true"><path d="M8 92C10 69 28 60 50 60S90 69 92 92Z" fill="${bg}" stroke="rgba(255,255,255,.55)" stroke-width="1"/><path d="M8 92C10 69 28 60 50 60S90 69 92 92Z" fill="url(#jsh)"/><path d="M41 60L50 69L59 60Z" fill="${fg}" opacity=".85"/><path d="M20 77C30 71 70 71 80 77L78 85C68 80 32 80 22 85Z" fill="rgba(0,0,0,.22)"/><path d="M22 79C32 74 68 74 78 79" stroke="${fg}" stroke-opacity=".5" stroke-width="1.4" fill="none"/><rect x="44" y="48" width="12" height="13" rx="4" fill="#a5a39f"/><circle cx="50" cy="39" r="15" fill="#c0bebb"/>${head}<text x="50" y="90" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="8" fill="${fg}" opacity=".9">${hid?'?':esc(initials(p.n))}</text></svg>`;}
@@ -8522,7 +8519,7 @@ function cvGoldCard(i,t,extraCls,mode,extraHtml){
         <span class="cvg-role" title="${esc(ROLE[p.role]||p.role)}">${RICON[p.role]||''}</span>
         <span class="cvg-tr"><span class="cvg-fl">${cvFl(p.c)}</span>${osHtml}${jnHtml}</span>
       </div>
-      <div class="cvg-photo">${cardFig(p,tmIdx>=0?tmIdx:0,0,mode||'lazy')}</div>
+      <div class="cvg-photo">${cardFig(p,tmIdx>=0?tmIdx:0,0,mode||'lazy',true)}</div>
       <div class="cvg-plate">
         <b class="cvg-nm" title="${esc(p.n)}">${esc(p.n)}</b>
         <span class="cvg-pdiv"></span>
@@ -8571,21 +8568,61 @@ $('#sndBtn').addEventListener('click',()=>{if(window.CVSoundPanel)CVSoundPanel.t
 $('#teamSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(b){sqTeam=+b.dataset.sq;renderSquads(true);}});
 $('#teamSeg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){sqTeam=(sqTeam+(e.key==='ArrowRight'?1:9))%10;renderSquads(true);$('#teamSeg').querySelector('[aria-selected=true]').focus();}});
 
-/* ---------- all players + team squads tabs (photo cards, no text animation) ---------- */
-{const lib=$('#libV'),body=$('#libBody');let tab='all',libT=-1;
+/* ---------- separate dedicated views: All players & Team squads ---------- */
+{const lib=$('#libV'),body=$('#libBody'),libTitle=$('#libTitle');let tab='all',libT=-1,roleF='ALL';
 const tcol=t=>TEAMS[t]?TEAMS[t][2]:'#605267';
 const libCard=(i,t)=>cvGoldCard(i,t);
 const byRating=(a,b)=>PL[b].r-PL[a].r||PL[a].n.localeCompare(PL[b].n);
-const hideR=()=>G.S&&G.S.phase!=='done';
-function allPlayers(){const seen=new Set(),first=['Virat Kohli','Shubman Gill'];
-  const list=PL.map((p,i)=>i).filter(i=>{const k=PL[i].n.toLowerCase().replace(/[^a-z]/g,'');if(seen.has(k))return false;seen.add(k);return true;}).sort(byRating);
-  const top=first.map(n=>IDX[n]).filter(i=>i!=null),all=[...top,...list.filter(i=>!top.includes(i))];
-  ALL=all;
-  return `<h2>All players</h2><p>${all.length} players from the mega and mini auctions, each listed once.</p><div class="pgwrap" id="pgWrap"><div class="pgrid libgrid pgpaged" id="pgGrid"></div></div><nav class="pager" id="pgNav" aria-label="Player pages"><button type="button" class="pgbtn" id="pgPrev" aria-label="Previous page">&#8249; Prev</button><span class="pginfo" id="pgInfo" aria-live="polite"></span><button type="button" class="pgbtn" id="pgNext" aria-label="Next page">Next &#8250;</button></nav>`;}
+const roomLive=()=>!!(G.S&&G.S.phase!=='done');
+const ROLE_FILTERS=[['ALL','All'],['BAT','Batters'],['WK','Wicketkeepers'],['AR','All-rounders'],['BOWL','Bowlers']];
+function poolIndices(){
+  const seen=new Set(),first=['Virat Kohli','Shubman Gill'];
+  const S=roomLive()?G.S:null;
+  const taken=new Set();
+  if(S){
+    (S.teams||[]).forEach((_,ti)=>{try{retIdx(S,ti).forEach(idx=>taken.add(idx));}catch(_){}});
+    (S.sold||[]).forEach(s=>taken.add(s[0]));
+  }
+  const list=PL.map((p,i)=>i).filter(i=>{
+    if(taken.has(i))return false;
+    const k=PL[i].n.toLowerCase().replace(/[^a-z]/g,'');
+    if(seen.has(k))return false;
+    seen.add(k);return true;
+  }).sort(byRating);
+  const top=first.map(n=>IDX[n]).filter(i=>i!=null&&!taken.has(i));
+  return [...top,...list.filter(i=>!top.includes(i))];
+}
+function applyRoleFilter(){
+  const base=poolIndices();
+  ALL=roleF==='ALL'?base:base.filter(i=>PL[i].role===roleF);
+  const sub=$('#libAllSub');
+  if(sub)sub.textContent=roomLive()
+    ?`${ALL.length} available player${ALL.length===1?'':'s'} in this room (not sold or retained). Official full list returns once the room closes.`
+    :`${ALL.length} official player${ALL.length===1?'':'s'} from the mega and mini auctions, each listed once.`;
+  const rf=$('#libRoleBar');
+  if(rf)rf.querySelectorAll('[data-rf]').forEach(b=>{
+    const rk=b.dataset.rf;
+    b.setAttribute('aria-pressed',String(rk===roleF));
+    const cnt=rk==='ALL'?base.length:base.filter(i=>PL[i].role===rk).length;
+    const sm=b.querySelector('small');if(sm)sm.textContent=cnt;
+  });
+}
+function allPlayers(){
+  const base=poolIndices();
+  const filters=ROLE_FILTERS.map(([rk,lbl])=>{
+    const cnt=rk==='ALL'?base.length:base.filter(i=>PL[i].role===rk).length;
+    return `<button type="button" class="cvrf-btn" data-rf="${rk}" aria-pressed="${rk===roleF}">${lbl} <small>${cnt}</small></button>`;
+  }).join('');
+  ALL=roleF==='ALL'?base:base.filter(i=>PL[i].role===roleF);
+  const sub=roomLive()
+    ?`${ALL.length} available player${ALL.length===1?'':'s'} in this room (not sold or retained). Official full list returns once the room closes.`
+    :`${ALL.length} official player${ALL.length===1?'':'s'} from the mega and mini auctions, each listed once.`;
+  return `<p class="cvlib-sub" id="libAllSub">${sub}</p><div class="cvrf-bar" id="libRoleBar" role="group" aria-label="Filter players by role">${filters}</div><div class="pgwrap" id="pgWrap"><div class="pgrid libgrid pgpaged" id="pgGrid"></div></div><nav class="pager" id="pgNav" aria-label="Player pages"><button type="button" class="pgbtn" id="pgPrev" aria-label="Previous page">&#8249; Prev</button><span class="pginfo" id="pgInfo" aria-live="polite"></span><button type="button" class="pgbtn" id="pgNext" aria-label="Next page">Next &#8250;</button></nav>`;}
 let ALL=[],pgStart=0,pgSize=25;
-function pgFit(){const grid=$('#pgGrid'),wrap=$('#pgWrap');if(!grid||!wrap||!ALL.length)return;
+function pgFit(){const grid=$('#pgGrid'),wrap=$('#pgWrap');if(!grid||!wrap)return;
+  if(!ALL.length){grid.innerHTML='<p class="mute" style="grid-column:1/-1;text-align:center;padding:32px 0">No players match this filter right now.</p>';$('#pgInfo').innerHTML='<b>0 players</b>';$('#pgPrev').disabled=true;$('#pgNext').disabled=true;return;}
   const W=wrap.clientWidth,H=wrap.clientHeight,gx=W<560?6:10,gy=W<560?6:10;pgFit._wh=W+'x'+H;
-  const probe=libCard(ALL[0],TI[PL[ALL[0]].team],'',hideR()?'':'rating '+PL[ALL[0]].r);
+  const probe=libCard(ALL[0],TI[PL[ALL[0]].team]);
   let best=null,mid=null,fallback=null;
   for(let cols=3;cols<=10;cols++){const w=(W-gx*(cols-1))/cols;if(w<92)break;
     grid.style.cssText=`grid-template-columns:repeat(${cols},minmax(0,1fr));gap:${gy}px ${gx}px`;
@@ -8601,29 +8638,31 @@ function pgFit(){const grid=$('#pgGrid'),wrap=$('#pgWrap');if(!grid||!wrap||!ALL
   grid.classList.toggle('sm',L.w<120);grid.classList.toggle('xs',L.w<88);
   pgStart=Math.min(Math.floor(pgStart/pgSize)*pgSize,Math.max(0,(Math.ceil(ALL.length/pgSize)-1)*pgSize));
   pgDraw();}
-function pgDraw(){const grid=$('#pgGrid');if(!grid)return;const pages=Math.ceil(ALL.length/pgSize),cur=Math.floor(pgStart/pgSize)+1,end=Math.min(ALL.length,pgStart+pgSize);
-  grid.innerHTML=ALL.slice(pgStart,end).map(i=>libCard(i,TI[PL[i].team],'',hideR()?'':'rating '+PL[i].r)).join('');
+function pgDraw(){const grid=$('#pgGrid');if(!grid)return;
+  if(!ALL.length){grid.innerHTML='<p class="mute" style="grid-column:1/-1;text-align:center;padding:32px 0">No players match this filter right now.</p>';$('#pgInfo').innerHTML='<b>0 players</b>';$('#pgPrev').disabled=true;$('#pgNext').disabled=true;return;}
+  const pages=Math.ceil(ALL.length/pgSize),cur=Math.floor(pgStart/pgSize)+1,end=Math.min(ALL.length,pgStart+pgSize);
+  grid.innerHTML=ALL.slice(pgStart,end).map(i=>libCard(i,TI[PL[i].team])).join('');
   $('#pgInfo').innerHTML=`<b>Page ${cur} of ${pages}</b><small>Players ${pgStart+1} to ${end} of ${ALL.length}</small>`;
   $('#pgPrev').disabled=cur<=1;$('#pgNext').disabled=cur>=pages;}
 function pgGo(d){const t=pgStart+d*pgSize;if(t<0||t>=ALL.length)return;pgStart=t;pgDraw();}
 function pgMount(){pgStart=0;requestAnimationFrame(()=>{pgFit();requestAnimationFrame(pgFit);});}
-function teamSquads(){const S=G.S,st=S?stats(S):null;
+function teamSquads(){const live=roomLive(),S=live?G.S:null,st=S?stats(S):null;
   if(libT<0){const my=S?myTeam(S):-1;libT=my>=0?my:0;}
   const t=libT,T=TEAMS[t],list=S?ownedOf(S,st,t):SQUAD[t].map(i=>({p:i,a:PL[i].price,ret:1}));
   const os=list.filter(y=>PL[y.p].os).length,own=S&&S.teams[t]&&S.teams[t].o;
   const tabs=`<div class="sqhead" role="tablist" aria-label="Franchise">${TEAMS.map((x,i)=>`<button type="button" role="tab" aria-selected="${i===t}" data-libteam="${i}">${badge(i)}${cvTabLbl(i)}</button>`).join('')}</div>`;
-  const spent=list.reduce((a,y)=>a+(Number(y.a)||0),0),purse=S&&st&&st[t]?st[t].purse:Math.max(0,MINI_PURSE-spent),showR=!hideR();
+  const spent=list.reduce((a,y)=>a+(Number(y.a)||0),0),purse=S&&st&&st[t]?st[t].purse:Math.max(0,MINI_PURSE-spent);
   const avgR=(arr)=>arr.length?(Math.round(arr.reduce((a,y)=>a+PL[y.p].r,0)/arr.length*10)/10):null;
-  const ovR=showR?avgR(list):null;
-  const roleRow=showR?ROLE_SEC.map(([rk,rl])=>{const l=list.filter(y=>PL[y.p].role===rk);return `<div class="sqp-it"><span>${rl}</span><b>${l.length}</b><small>${l.length?avgR(l)+' avg':'—'}</small></div>`;}).join(''):ROLE_SEC.map(([rk,rl])=>{const l=list.filter(y=>PL[y.p].role===rk);return `<div class="sqp-it"><span>${rl}</span><b>${l.length}</b><small>slots</small></div>`;}).join('');
+  const ovR=avgR(list);
+  const roleRow=ROLE_SEC.map(([rk,rl])=>{const l=list.filter(y=>PL[y.p].role===rk);return `<div class="sqp-it"><span>${rl}</span><b>${l.length}</b><small>${l.length?avgR(l)+' avg':'—'}</small></div>`;}).join('');
   const hero=`<div class="sqhero" style="--tc:${T[2]};${cvSqVars(t)}">${cvSqHero(t,own)}<div class="stats"><div><b>${list.length}</b><span>players</span></div><div><b>${os}</b><span>overseas</span></div><div><b>${money(spent)}</b><span>spent</span></div><div><b>${money(purse)}</b><span>purse left</span></div>${ovR!=null?`<div><b>${ovR}</b><span>avg rating</span></div>`:''}${own?`<div><b>${esc(own)}</b><span>owner</span></div>`:''}</div></div><div class="cv-sq-perf">${roleRow}</div>`;
   const secs=ROLE_SEC.map(([r,label])=>{const l=list.filter(y=>PL[y.p].role===r).sort((a,b)=>byRating(a.p,b.p));if(!l.length)return '';
-    return `<section class="rsec"><h3>${label}<small>${l.length}</small></h3><div class="pgrid libgrid">${l.map(y=>libCard(y.p,t,money(y.a),(S?(y.ret?'retained':y.rtm?'bought (RTM)':'bought'):'')+(hideR()?'':(S?', ':'')+'rating '+PL[y.p].r))).join('')}</div></section>`;}).join('')||'<p class="mute">No players in this squad yet.</p>';
-  return `<h2>Team squads</h2><p>${S?'Every franchise\u2019s squad in your current room: retained and bought players.':'Each franchise with its current retained players.'}</p>${tabs}${hero}<div class="sqroles">${secs}</div>`;}
-function openLib(which){const was=!lib.classList.contains('hide')&&tab==='teams';if(which==='teams'&&!was)libT=-1;tab=which;lib.classList.remove('hide');body.innerHTML=which==='teams'?teamSquads():allPlayers();body.classList.toggle('paged',which!=='teams');body.scrollTop=0;if(which!=='teams')pgMount();
-  lib.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lib===tab));document.body.style.overflow='hidden';body.focus();}
+    return `<section class="rsec"><h3>${label}<small>${l.length}</small></h3><div class="pgrid libgrid">${l.map(y=>libCard(y.p,t)).join('')}</div></section>`;}).join('')||'<p class="mute">No players in this squad yet.</p>';
+  return `<p class="cvlib-sub">${S?'Live squads in your current room: retained and bought players. Official squads return once the room closes.':'Official 2027 franchise squads.'}</p>${tabs}${hero}<div class="sqroles">${secs}</div>`;}
+function openLib(which){const was=!lib.classList.contains('hide')&&tab==='teams';if(which==='teams'&&!was)libT=-1;if(which==='all')roleF='ALL';tab=which;lib.dataset.view=which;if(libTitle)libTitle.textContent=which==='teams'?'Team squads':'All players';lib.classList.remove('hide');body.innerHTML=which==='teams'?teamSquads():allPlayers();body.classList.toggle('paged',which!=='teams');body.scrollTop=0;if(which!=='teams')pgMount();document.body.style.overflow='hidden';body.focus();}
 function closeLib(){lib.classList.add('hide');body.innerHTML='';body.classList.remove('paged');document.body.style.overflow='';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b){openLib(b.dataset.lib);return;}
+  const rf=e.target.closest('[data-rf]');if(rf&&lib.contains(rf)&&tab==='all'){roleF=rf.dataset.rf;pgStart=0;applyRoleFilter();pgFit();return;}
   const j=e.target.closest('[data-libteam]');if(j&&lib.contains(j)){const nextT=+j.dataset.libteam;if(nextT===libT)return;libT=nextT;const pop=document.getElementById('cvPlPop');if(pop)pop.classList.add('hide');const seg=body.querySelector('.sqhead');if(seg){seg.querySelectorAll('[data-libteam]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.libteam===libT)));const tmp=document.createElement('div');tmp.innerHTML=teamSquads();const oldH=body.querySelector('.sqhero'),newH=tmp.querySelector('.sqhero');const oldP=body.querySelector('.cv-sq-perf'),newP=tmp.querySelector('.cv-sq-perf');const oldR=body.querySelector('.sqroles'),newR=tmp.querySelector('.sqroles');if(oldH&&newH)oldH.replaceWith(newH);if(oldP&&newP)oldP.replaceWith(newP);if(oldR&&newR)oldR.replaceWith(newR);body.scrollTop=0;}else{body.innerHTML=teamSquads();body.scrollTop=0;}}});
 $('#libClose').addEventListener('click',closeLib);
 body.addEventListener('click',e=>{if(e.target.closest('#pgPrev'))pgGo(-1);else if(e.target.closest('#pgNext'))pgGo(1);});
@@ -25971,6 +26010,7 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
       }
       // Subtle team logo watermark behind every player card
       libV.querySelectorAll('.pc2[data-pi]').forEach(function (card) {
+        if (card.classList.contains('cvgcard')) return;
         var art = card.querySelector('.art');
         if (!art || art.querySelector('.cv-pc-wm')) return;
         var pi = parseInt(card.dataset.pi, 10);
@@ -28554,6 +28594,47 @@ html body .pc2.cvgcard>.art.cvg-inner{
 .libgrid.sm .cvg-nm{font-size:11.5px!important}
 .libgrid.sm .cvg-rt{min-width:34px;height:27px;padding:0 4px}
 .libgrid.sm .cvg-rt b{font-size:15px!important}
+
+/* Strip any legacy duplicate layers, logos, or old corner icons inside .cvgcard */
+html body .pc2.cvgcard::before,html body .pc2.cvgcard::after,
+html body .pc2.cvgcard>.art.cvg-inner::before,html body .pc2.cvgcard>.art.cvg-inner::after{
+  display:none!important;content:none!important;
+}
+html body .pc2.cvgcard .cv-pc-wm,
+html body .pc2.cvgcard .cvk,
+html body .pc2.cvgcard .cvf,
+html body .pc2.cvgcard .cvr,
+html body .pc2.cvgcard .pr,
+html body .pc2.cvgcard .rb,
+html body .pc2.cvgcard .os,
+html body .pc2.cvgcard .unc{
+  display:none!important;
+}
+.cvg-wm{
+  position:absolute!important;left:50%!important;top:44%!important;transform:translate(-50%,-50%)!important;
+  width:72%!important;height:66%!important;object-fit:contain!important;opacity:.16!important;
+  filter:brightness(1.08) saturate(1)!important;pointer-events:none!important;z-index:0!important;
+}
+
+/* Dedicated full-screen All players / Team squads views */
+#libV .libtop{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:12px max(2vw,16px)!important;background:#070c18!important;border-bottom:1px solid rgba(244,203,96,.22)!important}
+#libV .cvlib-title{margin:0!important;font:800 clamp(20px,2.4vw,26px)/1.1 Sora,Outfit,sans-serif!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+#libV .cvlib-sub{margin:0 0 12px!important;color:#9eb0cc!important;font:500 14px/1.4 Manrope,sans-serif!important}
+#libV .cvrf-bar{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin:0 0 14px!important}
+#libV .cvrf-btn{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+  min-height:38px!important;padding:0 15px!important;border-radius:999px!important;
+  border:1px solid rgba(255,255,255,.16)!important;background:rgba(255,255,255,.05)!important;
+  color:#d9e4f5!important;font:700 13.5px/1 Outfit,sans-serif!important;cursor:pointer!important;
+  transition:background .15s,border-color .15s,color .15s!important;
+}
+#libV .cvrf-btn small{font:700 11.5px/1 Sora,sans-serif!important;opacity:.75!important}
+#libV .cvrf-btn:hover{background:rgba(255,255,255,.12)!important}
+#libV .cvrf-btn[aria-pressed="true"]{
+  background:linear-gradient(135deg,#f4cb60,#d89d28)!important;color:#080e1a!important;
+  border-color:transparent!important;-webkit-text-fill-color:#080e1a!important;
+}
+#libV .cvrf-btn[aria-pressed="true"] small{opacity:.85!important;color:#080e1a!important}
 
 /* Ensure live auction #pcard rating meter is always visible */
 #pcard .rate.hide{display:flex!important}
