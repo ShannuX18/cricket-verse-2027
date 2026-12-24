@@ -5069,7 +5069,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
         <figure class="tilted-card tc-opt tc-mini tc-minimal" data-tc data-rotate="12" data-scale="1.05" data-glare="0.5" data-shadow="0.5" data-radius="15" data-perspective="800" data-smoothness="0.6" data-parallax="1" data-interactive tabindex="0">
           <div class="tilted-card__shadow" aria-hidden="true"></div>
           <div class="tilted-card__body" style="--tc-radius:15px;--tc-glare-rgb:216,180,104">
-            <button class="tilted-card__face tilted-card__front mode" type="button" role="radio" data-mode="real" aria-pressed="true" aria-checked="true" aria-label="Mini Auction Goa 2027" tabindex="-1">
+            <button class="tilted-card__face tilted-card__front mode" type="button" role="radio" data-mode="mini" aria-pressed="true" aria-checked="true" aria-label="Mini Auction" tabindex="-1">
               <div class="tilted-card__layer tc-layer-fg tc-layer-center" style="--tc-depth:30">
                 <h2 class="tc-big-title">Mini Auction</h2>
               </div>
@@ -6559,7 +6559,7 @@ function stats(S){const st=TEAMS.map((T,t)=>{const r=retIdx(S,t);return{sp:0,n:r
   for(const [p,t,a,rt] of S.sold){const x=st[t];x.sp+=a;x.n++;if(PL[p].os)x.os++;x.r[PL[p].role]++;x.pl.push([p,a,rt]);}st.forEach((x,t)=>x.purse=purseOf(S,t)-x.sp);return st;}
 function canTake(S,st,t,p,amt){const x=st[t];return x.purse>=amt&&x.n<MAXSQ&&(!p.os||x.os<MAXOS);}
 
-const G={name:'',me:null,isHost:false,solo:false,S:null,hostPeer:null,deadline:0,code:'',stampKey:'',rk:{},mode:'real',tab:'log',lastLead:-2,shown:0,opts:{blind:0,purse:0,pool:999,timer:10,gap:2,humans:4,ai:6,trade:1}};
+const G={name:'',me:null,isHost:false,solo:false,S:null,hostPeer:null,deadline:0,code:'',stampKey:'',rk:{},mode:'mini',tab:'log',lastLead:-2,shown:0,opts:{blind:0,purse:0,pool:999,timer:10,gap:2,humans:4,ai:6,trade:1}};
 let R=null,NR=null,H=null;
 function toast(m,kind){const t=$('#toast');if(!t)return;const txt=String(m||'');let k=kind;if(!k){if(/\b(copied|saved|confirmed|ready|approved|traded|updated|joined|switched|completed|success|welcome back|sound on|sent)\b/i.test(txt))k='ok';else if(/\b(could not|couldn['’]t|cannot|can['’]t|invalid|error|failed|not enough|full|over the|must|no room|declined|unavailable|expired|offline|enter (?:your|the|a)|check your|missing|short of)\b/i.test(txt))k='err';else k='info';}t.dataset.kind=k;t.setAttribute('role',k==='err'?'alert':'status');t.textContent=txt;t.classList.remove('hide');t.style.animation='none';void t.offsetWidth;t.style.animation='';clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hide'),k==='err'?4200:3000);}window.cvToast=toast;
 function twice(k,m){const n=Date.now();if(twice.k===k&&n-twice.t<4000){twice.k=null;return true;}twice.k=k;twice.t=n;toast(m);return false;}
@@ -8085,7 +8085,7 @@ function renderArena0(S,st,my){
     else{const x=st[my],c=retCost(retIdx(S,my));$('#myTitle').innerHTML=`${esc(TEAMS[my][1])} <small><span class="${pcCls(x.purse)}">${money(x.purse)}</span> left, squad ${x.n} of 25, ${MAXOS-x.os} overseas left${x.n<MINSQ?`, <span class="shorttxt">need ${MINSQ-x.n} more to reach 23</span>`:''}</small>`;
       $('#mySq').innerHTML=ownedHTML(ownedOf(S,st,my),my);}});
   once('next',S.i+':'+S.order.length+':'+(G.isHost&&G.nxSel?1:0),()=>{const nb=$('#nxBar');if(nb)nb.classList.toggle('hide',!G.isHost||S.phase==='done');if(!G.isHost)G.nxSel=0;const sel=G.nxSel&&G.isHost;G.nxPick=(G.nxPick||[]).filter(q=>S.order.indexOf(q)>S.i);nxSync();const up=S.order.slice(S.i+1,S.i+(sel?41:11)),left=S.order.length-S.i-1;{const cu=PL[S.order[S.i]],inP=S.order.slice(S.i+1).filter(q=>poolNo(PL[q])===poolNo(cu)).length;$('#nextNote').textContent=!left?'last lot':blind(S)?left+' more in the pool':inP+' more in Pool '+poolNo(cu)+(left>inP?', '+(left-inP)+' in later pools':'');}
-    $('#next').innerHTML=up.length?up.map((q,k)=>{const P=PL[q],bl=blind(S),tm=TI[P.team]??-1;return `<div class="nc${k===0?' first':''}${!bl&&k>0&&poolNo(P)!==poolNo(PL[up[k-1]])?' newpool':''}${sel&&(G.nxPick||[]).includes(q)?' picked':''}${sel?' selmode':''}${bl?' blindnc':''}" data-p="${q}" data-pi="${bl?'':q}">${bl?`<div class="art blindart" style="--tc:${tm>=0?TEAMS[tm][2]:'#605267'}"><span class="k">${k===0?'Next':'?'}</span>${tm>=0?`<span class="tb">${badge(tm)}</span>`:''}<span class="rb" title="${ROLE[P.role]}">${RICON[P.role]}</span>${cardFig(P,tm>=0?tm:1,true,k===0?'hi':'lazy')}${sel?'<span class="tick" aria-hidden="true">✓</span>':''}</div><b title="Mystery player">${MYSTERY}</b><small>${ROLE[P.role]}</small>`:cvGoldCard(q,tm,'nextcard'+(k===0?' next1':''),k===0?'hi':'lazy',sel?'<span class="tick" aria-hidden="true">✓</span>':'')}</div>`;}).join(''):'<p class="mute" style="margin:0">This is the last lot.</p>';});}
+    $('#next').innerHTML=up.length?up.map((q,k)=>{const P=PL[q],bl=blind(S),tm=TI[P.team]??-1,col=tm>=0?TEAMS[tm][2]:'#605267';return `<div class="nc${k===0?' first':''}${!bl&&k>0&&poolNo(P)!==poolNo(PL[up[k-1]])?' newpool':''}${sel&&(G.nxPick||[]).includes(q)?' picked':''}${sel?' selmode':''}${bl?' blindnc':''}" data-p="${q}"><div class="art${bl?' blindart':''}" style="--tc:${col}"><span class="k">${k===0?'Next':bl?money(P.b):'Pool '+poolNo(P)}</span>${bl&&tm>=0?`<span class="tb">${badge(tm)}</span>`:''}<span class="rb" title="${ROLE[P.role]}">${RICON[P.role]}</span>${cardFig(P,tm>=0?tm:1,bl,k===0?'hi':'lazy')}${sel?'<span class="tick" aria-hidden="true">✓</span>':''}</div><b title="${bl?'Mystery player':esc(P.n)}">${bl?MYSTERY:esc(P.n)}</b><small>${bl?ROLE[P.role]:poolName(P)}${k===0?', base '+money(P.b):''}</small></div>`;}).join(''):'<p class="mute" style="margin:0">This is the last lot.</p>';});}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-rtmgo]');if(!g)return;const S=G.S;if(!S||!S.rtm)return;
   const inp=g.parentElement.querySelector('[data-rtmin]'),cr=parseFloat(inp&&inp.value);
   if(!(cr>0)||cr>500){toast('Enter the raise in ₹ Cr, for example 2');return;}
@@ -8493,7 +8493,7 @@ const RICON={
  WK:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21v-6.5L4.6 11a1.6 1.6 0 0 1 2.6-1.8L9 11V5a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v6V5.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6z"/></svg>'};
 const ricon=r=>`<span class="ricon" aria-hidden="true">${RICON[r]}</span>`;
 const GAVEL='<svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-40 16 16)"><rect x="7" y="5" width="16" height="9" rx="2.5" fill="#fff"/><rect x="5" y="6.5" width="3" height="6" rx="1" fill="#ffd2c7"/><rect x="22" y="6.5" width="3" height="6" rx="1" fill="#ffd2c7"/><rect x="13.5" y="13" width="3" height="15" rx="1.5" fill="#ffe3dc"/></g><rect x="17" y="27" width="13" height="3" rx="1.5" fill="#fff" opacity=".7"/></svg>';
-window.__cv={get NR(){return NR},get SFX(){return SFX},act:a=>act(a),tOf:tOf,stats:stats,canTake:canTake,ubPrice:ubPrice,ROLE:ROLE,get G(){return G},PL:PL,poolNo:poolNo,poolName:poolName,TEAMS:TEAMS,TI:TI,money:money,esc:esc,GAVEL:GAVEL,get cardFig(){return cardFig},get RICON(){return RICON},get PLANE(){return PLANE},get tcol(){return tcol},get cvFl(){return cvFl},get blind(){return blind},get MYSTERY(){return MYSTERY},get CVSTATS(){return typeof CVSTATS!=='undefined'?CVSTATS:null},get CVIMG(){return typeof CVIMG!=='undefined'?CVIMG:null},get CTRY(){return typeof CTRY!=='undefined'?CTRY:null},get INFO(){return typeof INFO!=='undefined'?INFO:null},get teamScore(){return typeof teamScore==='function'?teamScore:null},get squadOf(){return typeof squadOf==='function'?squadOf:null},get ptsOf(){return typeof ptsOf==='function'?ptsOf:null},get ownedOf(){return typeof ownedOf==='function'?ownedOf:null},get retIdx(){return typeof retIdx==='function'?retIdx:null},get hideR(){return G.S&&G.S.phase!=='done'}};
+window.__cv={get NR(){return NR},get SFX(){return SFX},act:a=>act(a),tOf:tOf,stats:stats,canTake:canTake,ubPrice:ubPrice,ROLE:ROLE,get G(){return G},PL:PL,poolNo:poolNo,poolName:poolName,TEAMS:TEAMS,TI:TI,money:money,esc:esc,GAVEL:GAVEL,get myTeam(){return typeof myTeam==='function'?myTeam:null},get cardFig(){return cardFig},get RICON(){return RICON},get PLANE(){return PLANE},get tcol(){return tcol},get cvFl(){return cvFl},get blind(){return blind},get MYSTERY(){return MYSTERY},get CVSTATS(){return typeof CVSTATS!=='undefined'?CVSTATS:null},get CVIMG(){return typeof CVIMG!=='undefined'?CVIMG:null},get CTRY(){return typeof CTRY!=='undefined'?CTRY:null},get INFO(){return typeof INFO!=='undefined'?INFO:null},get teamScore(){return typeof teamScore==='function'?teamScore:null},get squadOf(){return typeof squadOf==='function'?squadOf:null},get ptsOf(){return typeof ptsOf==='function'?ptsOf:null},get ownedOf(){return typeof ownedOf==='function'?ownedOf:null},get retIdx(){return typeof retIdx==='function'?retIdx:null},get hideR(){return G.S&&G.S.phase!=='done'}};
 function cvStars(r){const n=Math.max(1,Math.min(5,Math.round(((Number(r)||60)-55)/45*10)/2));let h='<span class="cv-stars" aria-label="Rating '+esc(r)+'">';for(let i=1;i<=5;i++){h+=n>=i?'<i class="st on">★</i>':n>=i-0.5?'<i class="st half">★</i>':'<i class="st">★</i>';}return h+'<b class="stn">'+esc(r)+'</b></span>';}
 window.__cvStars=cvStars;
 const ROLE_SEC=[['BAT','Batters'],['WK','Wicketkeepers'],['AR','All-rounders'],['BOWL','Bowlers']];
@@ -10653,7 +10653,7 @@ body #scrHome .hcard.hcH:hover:not(:disabled){background:linear-gradient(135deg,
 /* Mega / Mini and Normal / Blind boxes: colour change on hover */
 body #scrAuc .mode,body #scrAucStyle .smode{transition:background .25s,border-color .25s,transform .25s!important}
 body #scrAuc .mode[data-mode="mega"]:hover:not(:disabled){background:linear-gradient(135deg,#3b0764,#8b5cf6)!important;border-color:#c4b5fd!important;box-shadow:0 18px 30px -16px #8b5cf6cc!important;transform:translateY(-4px)!important}
-body #scrAuc .mode[data-mode="real"]:hover:not(:disabled){background:linear-gradient(135deg,#064e3b,#10b981)!important;border-color:#6ee7b7!important;box-shadow:0 18px 30px -16px #10b981cc!important;transform:translateY(-4px)!important}
+body #scrAuc .mode[data-mode="real"]:hover:not(:disabled),body #scrAuc .mode[data-mode="mini"]:hover:not(:disabled){background:linear-gradient(135deg,#064e3b,#10b981)!important;border-color:#6ee7b7!important;box-shadow:0 18px 30px -16px #10b981cc!important;transform:translateY(-4px)!important}
 body #scrAucStyle .smode[data-blind="0"]:hover{background:linear-gradient(135deg,#1e3a8a,#3b82f6)!important;border-color:#93c5fd!important;box-shadow:0 18px 30px -16px #3b82f6cc!important;transform:translateY(-4px)!important}
 body #scrAucStyle .smode[data-blind="1"]:hover{background:linear-gradient(135deg,#581c87,#d946ef)!important;border-color:#f0abfc!important;box-shadow:0 18px 30px -16px #d946efcc!important;transform:translateY(-4px)!important}
 /* glitch name reveal */
@@ -10699,7 +10699,7 @@ body #scrHome .hcard.hcH:hover:not(:disabled){background:linear-gradient(135deg,
 /* Mega / Mini and Normal / Blind boxes: colour change on hover */
 body #scrAuc .mode,body #scrAucStyle .smode{transition:background .25s,border-color .25s,transform .25s!important}
 body #scrAuc .mode[data-mode="mega"]:hover:not(:disabled){background:linear-gradient(135deg,#2c3530,var(--tm-a,#eabf66))!important;border-color:#f4f1e8!important;box-shadow:0 18px 30px -16px color-mix(in srgb,var(--tm-a,#eabf66) 80%,transparent)!important;transform:translateY(-4px)!important}
-body #scrAuc .mode[data-mode="real"]:hover:not(:disabled){background:linear-gradient(135deg,#232b26,#319c76)!important;border-color:#83d0b4!important;box-shadow:0 18px 30px -16px #319c76cc!important;transform:translateY(-4px)!important}
+body #scrAuc .mode[data-mode="real"]:hover:not(:disabled),body #scrAuc .mode[data-mode="mini"]:hover:not(:disabled){background:linear-gradient(135deg,#232b26,#319c76)!important;border-color:#83d0b4!important;box-shadow:0 18px 30px -16px #319c76cc!important;transform:translateY(-4px)!important}
 body #scrAucStyle .smode[data-blind="0"]:hover{background:linear-gradient(135deg,#85692e,#e7b34a)!important;border-color:var(--tm-a,#edce8e)!important;box-shadow:0 18px 30px -16px #e7b34acc!important;transform:translateY(-4px)!important}
 body #scrAucStyle .smode[data-blind="1"]:hover{background:linear-gradient(135deg,#82662d,#e8b54d)!important;border-color:#f4f1e8!important;box-shadow:0 18px 30px -16px #e8b54dcc!important;transform:translateY(-4px)!important}
 /* glitch name reveal */
@@ -22575,7 +22575,8 @@ html[data-skin] body #scrAucStyle .tilted-card.tc-minimal .tilted-card__front.sm
 html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="mega"] {
   border-top: 2px solid var(--tm-lo,#C99A3B) !important;
 }
-html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"] {
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"],
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="mini"] {
   border-top: 2px solid var(--tm-pos, #38B88A) !important;
 }
 
@@ -22613,7 +22614,10 @@ html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[da
 }
 html[data-skin] body #scrAuc .tilted-card.tc-minimal:hover .tilted-card__front.mode[data-mode="real"],
 html[data-skin] body #scrAuc .tilted-card.tc-minimal[data-active] .tilted-card__front.mode[data-mode="real"],
-html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"]:hover {
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"]:hover,
+html[data-skin] body #scrAuc .tilted-card.tc-minimal:hover .tilted-card__front.mode[data-mode="mini"],
+html[data-skin] body #scrAuc .tilted-card.tc-minimal[data-active] .tilted-card__front.mode[data-mode="mini"],
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="mini"]:hover {
   background: linear-gradient(135deg, #064e3b, var(--tm-pos, #38B88A)) !important;
   background-image: linear-gradient(135deg, #064e3b, var(--tm-pos, #38B88A)) !important;
   border-color: #75D9B5 !important;
@@ -23070,7 +23074,8 @@ html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[da
 }
 html[data-skin] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcH,
 html[data-skin] body #scrAucStyle .tilted-card.tc-minimal .tilted-card__front.smode[data-blind="1"],
-html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"] {
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"],
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="mini"] {
   border-top: 2px solid var(--tm-c2, #B89242) !important;
 }
 html[data-skin] body #scrHome .tilted-card.tc-minimal .tilted-card__front.hcP {
@@ -23106,7 +23111,10 @@ html[data-skin] body #scrAucStyle .tilted-card.tc-minimal[data-active] .tilted-c
 html[data-skin] body #scrAucStyle .tilted-card.tc-minimal .tilted-card__front.smode[data-blind="1"]:hover,
 html[data-skin] body #scrAuc .tilted-card.tc-minimal:hover .tilted-card__front.mode[data-mode="real"],
 html[data-skin] body #scrAuc .tilted-card.tc-minimal[data-active] .tilted-card__front.mode[data-mode="real"],
-html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"]:hover {
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="real"]:hover,
+html[data-skin] body #scrAuc .tilted-card.tc-minimal:hover .tilted-card__front.mode[data-mode="mini"],
+html[data-skin] body #scrAuc .tilted-card.tc-minimal[data-active] .tilted-card__front.mode[data-mode="mini"],
+html[data-skin] body #scrAuc .tilted-card.tc-minimal .tilted-card__front.mode[data-mode="mini"]:hover {
   background: linear-gradient(135deg, color-mix(in srgb, var(--tm-c2, #B89242) 18%, var(--tm-s1, #171D1A)) 0%, color-mix(in srgb, var(--tm-c2, #B89242) 44%, var(--tm-bg, #0D1110)) 100%) !important;
   background-image: linear-gradient(135deg, color-mix(in srgb, var(--tm-c2, #B89242) 18%, var(--tm-s1, #171D1A)) 0%, color-mix(in srgb, var(--tm-c2, #B89242) 44%, var(--tm-bg, #0D1110)) 100%) !important;
   border-color: var(--tm-c2, #D9A73E) !important;
@@ -25887,11 +25895,23 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
     dt.appendChild(btn);
     btn.addEventListener('click', openMySquadModal);
   }
+  function resolveMyTeam(C, S) {
+    if (!C || !S || !Array.isArray(S.teams)) return -1;
+    if (typeof C.myTeam === 'function') {
+      var idx = C.myTeam(S);
+      if (idx >= 0) return idx;
+    }
+    var me = C.G && C.G.me;
+    if (!me) return -1;
+    return S.teams.findIndex(function (x) {
+      return x && (x.pk === me || (Array.isArray(x.ns) && x.ns.some(function (q) { return q && q.pk === me; })));
+    });
+  }
   function syncMySquadLogo() {
     var lg = document.getElementById('dtMySqLg');
     var C = window.__cv;
     if (!lg || !C || !C.G || !C.G.S) return;
-    var my = (typeof C.myTeam === 'function') ? C.myTeam(C.G.S) : -1;
+    var my = resolveMyTeam(C, C.G.S);
     var src = (my >= 0 && C.TEAMS && C.TEAMS[my]) ? getLogo(C.TEAMS[my][0]) : MAIN_LOGO;
     if (lg.getAttribute('src') !== src) lg.src = src;
   }
@@ -25899,32 +25919,51 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
     var old = document.getElementById('cvMySqM');
     if (old) old.remove();
     var C = window.__cv, S = C && C.G && C.G.S;
-    var my = (S && typeof C.myTeam === 'function') ? C.myTeam(S) : -1;
-    var code = (my >= 0 && C.TEAMS[my]) ? C.TEAMS[my][0] : '';
+    var my = resolveMyTeam(C, S);
+    var code = (my >= 0 && C.TEAMS && C.TEAMS[my]) ? C.TEAMS[my][0] : '';
+    var wmUrl = code ? getLogo(code) : MAIN_LOGO;
     var bd = document.createElement('div');
     bd.id = 'cvMySqM';
     bd.className = 'cv-modal-bd';
     bd.setAttribute('role', 'dialog');
     bd.setAttribute('aria-modal', 'true');
     var content = '';
+    var meta = '';
     if (!S || my < 0) {
-      content = '<p class="mute">Select a franchise to view your squad.</p>';
+      content = '<p class="mute" style="position:relative;z-index:1">Select a franchise to view your squad.</p>';
     } else {
+      var st = (typeof C.stats === 'function') ? C.stats(S) : null;
+      var mySt = st && st[my];
+      if (mySt) {
+        meta = '<div class="cv-mysq-stats"><span>Purse left: <b>' + fmtMoney(mySt.purse) + '</b></span><span>Squad: <b>' + mySt.n + ' / 25</b></span><span>Overseas: <b>' + mySt.os + ' / 8</b></span></div>';
+      }
       var list = (S.sold || []).filter(function (x) { return x[1] === my; }).map(function (x) { return { p: x[0], a: x[2], tag: x[3] ? 'RTM' : 'SOLD' }; });
       var ret = (S.ret && S.ret[my]) || [];
       ret.forEach(function (pi) { if (C.PL[pi]) list.unshift({ p: pi, a: C.PL[pi].price || C.PL[pi].b || 0, tag: 'RET' }); });
-      content = list.length ? '<div class="gf-xi-grid">' + list.map(function (it) {
-        var p = C.PL[it.p] || {}, ph = getPlayerPhoto(p.n);
-        return '<div class="gf-xi-card">' + (ph ? '<img src="' + ph + '" alt="' + esc(p.n) + '">' : '') + '<b>' + esc(p.n) + '</b><small style="color:#A3ACBA">' + esc((C.ROLE && C.ROLE[p.role]) || p.role) + ' · ' + esc(it.tag) + '</small><span style="color:#E8B44A;font-weight:800">' + fmtMoney(it.a) + '</span></div>';
-      }).join('') + '</div>' : '<p class="mute">No players in your squad yet.</p>';
+      if (list.length) {
+        var roles = [['BAT', 'Batters'], ['WK', 'Wicketkeepers'], ['AR', 'All-rounders'], ['BOWL', 'Bowlers']];
+        content = roles.map(function (rg) {
+          var sub = list.filter(function (it) { return C.PL[it.p] && C.PL[it.p].role === rg[0]; })
+            .sort(function (a, b) { return (C.PL[b.p].r || 0) - (C.PL[a.p].r || 0); });
+          if (!sub.length) return '';
+          var cards = sub.map(function (it) {
+            if (typeof window.__cvGoldCard === 'function') return window.__cvGoldCard(it.p, my);
+            var p = C.PL[it.p] || {}, ph = getPlayerPhoto(p.n);
+            return '<div class="gf-xi-card">' + (ph ? '<img src="' + ph + '" alt="' + esc(p.n) + '">' : '') + '<b>' + esc(p.n) + '</b><small style="color:#A3ACBA">' + esc((C.ROLE && C.ROLE[p.role]) || p.role) + ' · ' + esc(it.tag) + '</small><span style="color:#E8B44A;font-weight:800">' + fmtMoney(it.a) + '</span></div>';
+          }).join('');
+          return '<div class="orole"><h5>' + rg[1] + ' <small>' + sub.length + '</small></h5><div class="pgrid cvggrid">' + cards + '</div></div>';
+        }).join('');
+      } else {
+        content = '<p class="mute" style="position:relative;z-index:1">No players in your squad yet.</p>';
+      }
     }
     bd.innerHTML =
-      '<div class="cv-modal-box" style="width:min(96vw,820px);max-height:86vh;overflow-y:auto">' +
+      '<div class="cv-modal-box cv-mysq-modal-wm" style="width:min(96vw,920px);max-height:86vh;overflow-y:auto;--cv-mysq-wm:url(\'' + wmUrl + '\')">' +
         '<button type="button" class="cv-rec-x" aria-label="Close">×</button>' +
-        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
-          '<img src="' + getLogo(code) + '" alt="" style="width:36px;height:36px;object-fit:contain">' +
-          '<h3 style="margin:0">' + (code ? esc(C.TEAMS[my][1]) + ' — My Squad' : 'My Squad') + '</h3>' +
-        '</div>' + content +
+        '<div class="cv-mysq-hd">' +
+          '<img src="' + wmUrl + '" alt="" style="width:40px;height:40px;object-fit:contain">' +
+          '<div><h3 style="margin:0">' + (code ? esc(C.TEAMS[my][1]) + ' — My Squad' : 'My Squad') + '</h3>' + meta + '</div>' +
+        '</div><div class="cv-mysq-body">' + content + '</div>' +
       '</div>';
     document.body.appendChild(bd);
     bd.addEventListener('click', function (e) { if (e.target === bd || e.target.closest('.cv-rec-x')) bd.remove(); });
@@ -28482,8 +28521,23 @@ html body #libV.cv-wm-on::before{position:fixed!important;inset:0!important;poin
     gap:10px!important;
   }
 }
-#next .nc.nextcard{flex:0 0 162px!important;width:162px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
-#next .nc.nextcard .cvgcard{width:100%!important}
+/* My Squad modal watermark & layout */
+#cvMySqM .cv-modal-box.cv-mysq-modal-wm{position:relative!important;overflow-x:hidden!important;background:#0a1120!important}
+#cvMySqM .cv-modal-box.cv-mysq-modal-wm::before{
+  content:""!important;position:absolute!important;inset:0!important;
+  background-image:var(--cv-mysq-wm,none)!important;
+  background-repeat:no-repeat!important;background-position:center 52%!important;
+  background-size:min(62%,340px)!important;
+  opacity:.13!important;pointer-events:none!important;z-index:0!important;
+}
+#cvMySqM .cv-mysq-hd,#cvMySqM .cv-mysq-body,#cvMySqM .cv-rec-x{position:relative!important;z-index:1!important}
+#cvMySqM .cv-mysq-hd{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-right:32px}
+#cvMySqM .cv-mysq-stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px;font:600 13px/1.2 Outfit,sans-serif;color:#a8b8d0}
+#cvMySqM .cv-mysq-stats b{color:#f5cb5c}
+#cvMySqM .orole{margin:0 0 16px}
+#cvMySqM .orole h5{margin:0 0 8px;font:700 14px/1.1 Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#f5cb5c}
+#cvMySqM .orole h5 small{color:#9eb0cc;margin-left:4px}
+
 #trDeal .cv-deal-swap{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;flex-wrap:wrap!important}
 #trDeal .cv-deal-swap .cvgcard{width:min(218px,43vw)!important;flex:none!important}
 
@@ -28521,11 +28575,6 @@ html body .pc2.cvgcard>.art.cvg-inner{
   border:1.5px solid color-mix(in srgb,var(--cca,#e8be5f) 60%,rgba(255,255,255,.18))!important;
   box-shadow:0 12px 28px rgba(0,0,0,.62),0 0 18px color-mix(in srgb,var(--cca,#e8be5f) 20%,transparent)!important;
 }
-#next .nc.nextcard.next1 .cvgcard>.art.cvg-inner{
-  border-color:#f3c859!important;
-  box-shadow:0 14px 32px rgba(0,0,0,.7),0 0 24px rgba(243,200,89,.52)!important;
-}
-
 /* Single centered background watermark logo (team logo or main Cricket Verse logo if no team) */
 .cvg-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .cvg-wm{
