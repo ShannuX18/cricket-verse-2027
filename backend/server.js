@@ -487,6 +487,26 @@ async function restoreOpenAuctions() {
 }
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'cricket-verse-realtime', timestamp: new Date().toISOString() }));
+
+// Public-only Supabase Auth configuration for the frontend browser client.
+// Never exposes SUPABASE_SERVICE_ROLE_KEY.
+app.get('/api/auth-config', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const anonKey = (process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '').trim();
+  const isSecret = anonKey.startsWith('sb_secret_');
+  let isServiceRole = false;
+  const jwtParts = anonKey.split('.');
+  if (jwtParts.length === 3) {
+    try {
+      const payload = JSON.parse(Buffer.from(jwtParts[1], 'base64url').toString('utf8'));
+      isServiceRole = payload?.role === 'service_role';
+    } catch { /* ignore non-JWT publishable keys */ }
+  }
+  if (!supabaseUrl || !anonKey || isSecret || isServiceRole || anonKey === serviceKey) {
+    return res.json({ enabled: false, supabaseUrl: null, supabaseAnonKey: null });
+  }
+  res.json({ enabled: true, supabaseUrl: supabaseUrl.replace(/\/$/, ''), supabaseAnonKey: anonKey });
+});
 app.get('/api/rooms', async (_req, res) => {
   try {
     res.set('Cache-Control', 'no-store');

@@ -5367,6 +5367,7 @@ window.CV_SOUND_DATA={"sold05": "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAA
   window.CVAudio=api;})();
 </script>
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -8709,13 +8710,23 @@ function svRender(){const l=svLoad();$('#savedSec').classList.toggle('hide',!l.l
 function renderSaveBox(S,sc,order){const my=myTeam(S),b=$('#saveBox');
   if(my<0||!sc[my].n){b.classList.add('hide');return;}b.classList.remove('hide');
   const def=S.teams[my].o?S.teams[my].o+' '+TEAMS[my][0]:TEAMS[my][1];
-  b.innerHTML=`<h4>Save your team <small>${esc(TEAMS[my][1])}, ${sc[my].total} pts</small></h4><p class="mute" style="margin:0 0 12px">Every real player can name their own squad and keep it on their device.</p><div class="pkrow"><input id="svName" maxlength="24" placeholder="Your team name" value="${esc(def)}" aria-label="Team name"><button class="primary" id="svBtn">Save team</button></div>`;
-  G.sv={my,total:sc[my].total,rank:order.indexOf(my)+1,of:order.length};}
+  const signedIn=!!(window.cvAuth&&window.cvAuth.isAuthenticated&&window.cvAuth.isAuthenticated());
+  const note=signedIn?'Save this squad to your Cricket Verse account (and locally on this device). Your completed auction result is saved to your profile automatically.':'Every real player can name their own squad and keep it on their device. Sign in with Google to save permanently across devices and appear on the leaderboard.';
+  b.innerHTML=`<h4>Save your team <small>${esc(TEAMS[my][1])}, ${sc[my].total} pts</small></h4><p class="mute" style="margin:0 0 12px">${note}</p><div class="pkrow"><input id="svName" maxlength="24" placeholder="Your team name" value="${esc(def)}" aria-label="Team name"><button class="primary" id="svBtn">Save team</button></div>${signedIn?'<div class="cva-save-row" id="cvaSaveStatus"></div>':'<div class="cva-save-row"><button type="button" class="cva-inline-btn" id="cvaSaveGoogleBtn">Sign in with Google to save permanently</button></div>'}`;
+  const soldMap=Object.fromEntries((S.sold||[]).filter(x=>x[1]===my).map(x=>[x[0],x[2]]));
+  const spent=(stMap=>stMap||0)(soldMap?Object.values(soldMap).reduce((a,v)=>a+(+v||0),0):0);
+  const squad=squadOf(S,my).sort((a,b)=>ptsOf(b)-ptsOf(a)).map(i=>({n:PL[i].n,role:PL[i].role,os:!!PL[i].os,pts:ptsOf(i),cost:soldMap[i]!=null?soldMap[i]:(PL[i].price||PL[i].b||0),how:soldMap[i]!=null?'Bought':'Retained'}));
+  G.sv={my,total:sc[my].total,base:sc[my].base||0,bonus:sc[my].bonus||0,rating:sc[my].rating!=null?sc[my].rating:null,rank:order.indexOf(my)+1,of:order.length,spent,mode:(S.cfg&&S.cfg.mode)||((G.code==='solo')?'solo':'mini'),roomCode:(G.code&&/^[a-z0-9]{4}$/i.test(G.code))?G.code.toLowerCase():null,frCode:TEAMS[my][0],frName:TEAMS[my][1],squad};
+  if(window.cvAuth&&typeof window.cvAuth.onAuctionComplete==='function'){try{window.cvAuth.onAuctionComplete(G.sv);}catch(_){}}}
 document.addEventListener('click',e=>{const S=G.S;let b;
+  if(b=e.target.closest('#cvaSaveGoogleBtn')){if(window.cvAuth&&window.cvAuth.openLogin)window.cvAuth.openLogin('Sign in with Google to permanently save this auction result and squad to your profile.');return;}
   if(b=e.target.closest('#svBtn')){if(!S||!G.sv)return;const name=$('#svName').value.trim().slice(0,24);if(!name){toast('Enter a team name');return;}
     const my=G.sv.my,sold=Object.fromEntries(S.sold.filter(x=>x[1]===my).map(x=>[x[0],x[2]]));
     const players=squadOf(S,my).sort((a,b)=>ptsOf(b)-ptsOf(a)).map(i=>({n:PL[i].n,role:PL[i].role,os:PL[i].os,pts:ptsOf(i),cost:sold[i]!=null?sold[i]:PL[i].price||PL[i].b,how:sold[i]!=null?'Bought':'Retained'}));
-    const l=svLoad();l.unshift({id:Date.now(),name,fr:TEAMS[my][1],pts:G.sv.total,rank:G.sv.rank,of:G.sv.of,date:new Date().toLocaleDateString(),players});svStore(l);svRender();toast('Saved as '+name);return;}
+    const entry={id:Date.now(),name,fr:TEAMS[my][1],frCode:TEAMS[my][0],pts:G.sv.total,rank:G.sv.rank,of:G.sv.of,date:new Date().toLocaleDateString(),roomCode:G.sv.roomCode||null,players};
+    const l=svLoad();l.unshift(entry);svStore(l);svRender();toast('Saved as '+name);
+    if(window.cvAuth&&typeof window.cvAuth.saveSquad==='function'){window.cvAuth.saveSquad(entry).then(r=>{if(r&&r.cloud)toast('Saved to your Google account');}).catch(()=>{});}
+    return;}
   if(b=e.target.closest('[data-svdel]')){svStore(svLoad().filter(t=>t.id!==+b.dataset.svdel));svRender();}});
 svRender();
 
@@ -24404,7 +24415,8 @@ html[data-skin] .pc2 .art > .fig {
       if (k === 'hc' || k === 'quick') { $('#goHc')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       if (k === 'pub') { $('#goPub')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       if (k === 'franchise') { document.querySelector('[data-lib="teams"]')?.click(); return; }
-      if (k === 'profiles') { $('#ucRename')?.click(); return; }
+      if (k === 'profiles') { if (window.cvAuth && window.cvAuth.openProfile) { window.cvAuth.openProfile(); return; } $('#ucRename')?.click(); return; }
+      if (k === 'leaderboard') { if (window.cvAuth && window.cvAuth.openLeaderboard) { window.cvAuth.openLeaderboard(); return; } }
       if (k === 'leaderboard' || k === 'results') {
         if (window.cvFinale && window.cvFinale.openTab) { window.cvFinale.openTab(k === 'results' ? 'podium' : 'ranks'); return; }
         const res = $('#resV');
@@ -26958,5 +26970,861 @@ if(t)new MutationObserver(show).observe(t,{childList:true});
 var e=document.getElementById('net'),x=document.getElementById('netTxt');
 function net(){var m=x.textContent;e.dataset.tone=/could ?n.t|could not/i.test(m)?'err':/online/i.test(m)?'ok':'warn'}
 if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,subtree:true});net()}})();</script>
+
+<style id="cv-auth-css">
+/* Cricket Verse Google Auth, Welcome Experience & Account Views */
+.cva-av{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;border:1.5px solid var(--tm-a,#e5a93c);background:#121a2a}
+.cva-av.hide{display:none!important}
+.cva-bd{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse 80% 65% at 50% 25%,rgba(20,38,70,.72),rgba(5,9,18,.92) 72%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:cvaFade .22s ease-out both}
+.cva-bd.out{animation:cvaFadeOut .2s ease-in forwards}
+@keyframes cvaFade{from{opacity:0}}@keyframes cvaFadeOut{to{opacity:0}}
+@keyframes cvaRise{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes cvaSpin{to{transform:rotate(360deg)}}
+.cva-card{position:relative;width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(165deg,rgba(15,24,42,.98),rgba(8,12,22,.99));color:#f4f6f9;box-shadow:0 28px 80px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.12);padding:28px 26px 24px;font-family:Outfit,Manrope,system-ui,sans-serif;animation:cvaRise .28s cubic-bezier(.2,.9,.3,1.15) both}
+.cva-card.wide{width:min(760px,100%);padding:24px 24px 22px}
+.cva-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,transparent,var(--tm-a,#e5a93c),#5ea0ff,transparent);border-radius:20px 20px 0 0;pointer-events:none}
+.cva-x{position:absolute;top:14px;right:14px;width:36px!important;min-width:0!important;height:36px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid rgba(255,255,255,.16)!important;background:rgba(255,255,255,.06)!important;color:#e6ecf5!important;font:600 20px/1 system-ui,sans-serif!important;display:grid;place-items:center}
+.cva-x:hover{background:rgba(255,255,255,.14)!important}
+.cva-logo{display:flex;justify-content:center;margin:4px 0 14px}
+.cva-logo img{height:58px;width:auto;max-width:85%;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.55))}
+.cva-badge{display:inline-flex;align-items:center;gap:6px;margin:0 auto 10px;padding:4px 12px;border-radius:999px;border:1px solid rgba(229,169,60,.45);background:rgba(229,169,60,.12);color:#f7d27a;font:700 11px/1.2 Sora,Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.cva-head{text-align:center}
+.cva-head h2{margin:0 0 8px;font:800 clamp(24px,4vw,30px)/1.12 Sora,Outfit,sans-serif;letter-spacing:-.02em;color:#fff}
+.cva-head p{margin:0 auto 20px;max-width:38ch;font:400 15px/1.5 Manrope,system-ui,sans-serif;color:#b8c4d9}
+.cva-actions{display:grid;gap:11px;margin-top:6px}
+.cva-gbtn,.cva-guestbtn,.cva-btn,.cva-inline-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 18px;border-radius:12px;font:700 15px/1.2 Outfit,Manrope,sans-serif;cursor:pointer;transition:transform .14s ease,filter .14s ease,background-color .14s ease,border-color .14s ease}
+.cva-gbtn{width:100%;background:#ffffff!important;color:#111827!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.cva-gbtn:hover:not(:disabled){filter:brightness(.96);transform:translateY(-1px)}
+.cva-gbtn svg{width:20px;height:20px;flex:none}
+.cva-guestbtn{width:100%;background:rgba(255,255,255,.07)!important;color:#e5ecf7!important;border:1px solid rgba(255,255,255,.18)!important}
+.cva-guestbtn:hover:not(:disabled){background:rgba(255,255,255,.13)!important}
+.cva-btn{min-height:42px;padding:0 16px;font-size:14px;background:var(--tm-a,#e5a93c)!important;color:#0b1019!important;border:0!important}
+.cva-btn.sec{background:rgba(255,255,255,.08)!important;color:#eef2f8!important;border:1px solid rgba(255,255,255,.18)!important}
+.cva-btn.danger{background:rgba(237,68,68,.16)!important;color:#ff9b9b!important;border:1px solid rgba(237,68,68,.4)!important}
+.cva-btn:hover:not(:disabled){filter:brightness(1.08)}
+.cva-btn.sm{min-height:34px;padding:0 12px;font-size:13px;border-radius:9px}
+.cva-inline-btn{min-height:38px;padding:0 14px;font-size:13.5px;border-radius:10px;background:rgba(255,255,255,.08)!important;color:#f5d580!important;border:1px solid rgba(229,169,60,.45)!important}
+.cva-inline-btn:hover{background:rgba(229,169,60,.16)!important}
+.cva-save-row{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:#9fb0c9}
+.cva-perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 4px}
+.cva-perk{padding:10px 8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);text-align:center;font:600 12px/1.3 Manrope,sans-serif;color:#b8c6dc}
+.cva-perk b{display:block;font:800 15px/1.2 Sora,sans-serif;color:#fff;margin-bottom:2px}
+.cva-err{margin:12px 0 0;padding:10px 13px;border-radius:10px;background:rgba(237,68,68,.14);border:1px solid rgba(237,68,68,.42);color:#ffc4c4;font:500 13.5px/1.4 Manrope,sans-serif}
+.cva-err:empty{display:none}
+.cva-note{margin:12px 0 0;text-align:center;font:500 12.5px/1.45 Manrope,sans-serif;color:#8a9bb8}
+.cva-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent;animation:cvaSpin .75s linear infinite;flex:none}
+.cva-mhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding-right:40px}
+.cva-mhead h2{margin:0;font:800 clamp(20px,3vw,26px)/1.15 Sora,Outfit,sans-serif;color:#fff}
+.cva-mhead small{display:block;margin-top:3px;font:500 13px/1.3 Manrope,sans-serif;color:#93a4bf}
+.cva-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.cva-tab{min-height:36px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.04)!important;color:#c2cfe3!important;font:600 13px/1 Outfit,sans-serif!important}
+.cva-tab.on{background:var(--tm-a,#e5a93c)!important;color:#0b1019!important;border-color:transparent!important}
+.cva-prof-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);margin-bottom:16px}
+.cva-prof-av{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--tm-a,#e5a93c);background:#121a2a;flex:none;display:grid;place-items:center;font:800 28px/1 Sora,sans-serif;color:#fff}
+.cva-prof-meta{min-width:0;flex:1}
+.cva-prof-meta h3{margin:0 0 4px;font:800 21px/1.15 Sora,sans-serif;color:#fff;overflow-wrap:anywhere}
+.cva-prof-meta p{margin:0;font:500 13.5px/1.4 Manrope,sans-serif;color:#9eb0cc;overflow-wrap:anywhere}
+.cva-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.cva-stat{padding:14px 12px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
+.cva-stat span{display:block;font:600 12px/1.3 Manrope,sans-serif;color:#93a4bf;margin-bottom:6px}
+.cva-stat b{display:block;font:800 24px/1.1 Sora,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.cva-form{display:grid;gap:12px;padding:16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09)}
+.cva-form label{font:600 12.5px/1.3 Manrope,sans-serif;color:#a9bad4;margin:0 0 4px}
+.cva-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cva-row input{flex:1;min-width:160px;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(5,9,18,.75);color:#fff;font:600 15px/1.2 Outfit,sans-serif}
+.cva-idrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font:500 12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#a9bad4;background:rgba(5,9,18,.55);border:1px solid rgba(255,255,255,.1);padding:9px 12px;border-radius:10px;word-break:break-all}
+.cva-list{display:grid;gap:10px;max-height:58vh;overflow:auto;padding-right:2px}
+.cva-item{border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden}
+.cva-item>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px}
+.cva-item>summary::-webkit-details-marker{display:none}
+.cva-item-main{min-width:0;flex:1}
+.cva-item-main b{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 15.5px/1.25 Outfit,sans-serif;color:#fff}
+.cva-item-main small{display:block;margin-top:3px;font:500 12.5px/1.35 Manrope,sans-serif;color:#9bb0ce}
+.cva-item-pts{text-align:right;flex:none}
+.cva-item-pts b{display:block;font:800 19px/1.1 Sora,sans-serif;color:var(--tm-a,#e5a93c);font-variant-numeric:tabular-nums}
+.cva-item-pts small{font:600 11.5px/1.2 Manrope,sans-serif;color:#93a4bf}
+.cva-item-body{padding:0 15px 14px;border-top:1px solid rgba(255,255,255,.08)}
+.cva-sqgrid{display:grid;gap:5px;margin:10px 0 12px;max-height:220px;overflow:auto}
+.cva-sqrow{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.24);font:500 13px/1.3 Manrope,sans-serif;color:#dce5f4}
+.cva-sqrow small{color:#8fa2bf;margin-left:6px}
+.cva-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font:700 11px/1.2 Outfit,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,.1);color:#dbe6f7}
+.cva-pill.win{background:rgba(64,205,120,.2);color:#7ef2aa;border:1px solid rgba(64,205,120,.4)}
+.cva-lb{display:grid;gap:7px;max-height:58vh;overflow:auto}
+.cva-lb-row{display:grid;grid-template-columns:36px 40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
+.cva-lb-row.me{border-color:rgba(229,169,60,.65);background:rgba(229,169,60,.09)}
+.cva-lb-rk{font:800 16px/1 Sora,sans-serif;color:#9eb0cc;text-align:center;font-variant-numeric:tabular-nums}
+.cva-lb-row.top1 .cva-lb-rk{color:#ffd86b}.cva-lb-row.top2 .cva-lb-rk{color:#d8e1f0}.cva-lb-row.top3 .cva-lb-rk{color:#e0a472}
+.cva-lb-av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#172236;display:grid;place-items:center;font:700 15px/1 Sora,sans-serif;color:#fff;border:1.5px solid rgba(255,255,255,.18)}
+.cva-lb-name b{display:block;font:700 15px/1.25 Outfit,sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cva-lb-name small{display:block;font:500 12px/1.3 Manrope,sans-serif;color:#93a4bf}
+.cva-lb-score{text-align:right;font-variant-numeric:tabular-nums}
+.cva-lb-score b{display:block;font:800 17px/1.1 Sora,sans-serif;color:#fff}
+.cva-lb-score small{font:600 11.5px/1.2 Manrope,sans-serif;color:var(--tm-a,#e5a93c)}
+.cva-empty{padding:26px 18px;text-align:center;border-radius:14px;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.14);color:#a5b5cf;font:500 14px/1.5 Manrope,sans-serif}
+.cva-empty b{display:block;color:#fff;font:700 16px/1.3 Outfit,sans-serif;margin-bottom:6px}
+#ucMenu .cva-sep{height:1px;background:rgba(255,255,255,.12);margin:4px 6px}
+#ucMenu .cva-danger{color:#ff9b9b!important}
+@media(max-width:600px){
+  .cva-card{padding:22px 18px 18px;border-radius:16px}
+  .cva-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cva-perks{grid-template-columns:1fr;gap:6px}
+  .cva-lb-row{grid-template-columns:28px 34px minmax(0,1fr) auto;gap:8px;padding:9px 10px}
+}
+@media(prefers-reduced-motion:reduce){.cva-bd,.cva-card,.cva-spin{animation:none!important}}
+</style>
+
+<script id="cv-auth-js">
+(() => {
+  'use strict';
+  const GUEST_KEY = 'cvAuthGuestDismissed';
+  const LOCAL_SAVED_KEY = 'ipl27saved';
+  const LOCAL_NAME_KEY = 'ipl27name';
+  const SYNCED_KEY = 'cvAuthSyncedAuctions';
+  const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-.9 2.3-2 3l3.2 2.5c1.9-1.7 3-4.3 3-7.3 0-.7-.1-1.4-.2-2.1H12z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2l-3.3 2.5C4.6 19.7 8 22 12 22z"/><path fill="#4A90E2" d="M6.3 13.9c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9L3 7.6C2.4 8.9 2 10.4 2 12s.4 3.1 1 4.4l3.3-2.5z"/><path fill="#FBBC05" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8 2 4.6 4.3 3 7.6l3.3 2.5C7.1 7.7 9.4 5.9 12 5.9z"/></svg>';
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const notify = (msg, kind) => {
+    try { if (typeof window.cvToast === 'function') { window.cvToast(msg, kind || 'info'); return; } } catch (_) {}
+    const t = $('#toast'); if (t) { t.dataset.kind = kind || 'info'; t.textContent = msg; }
+  };
+  const safeAvatarUrl = url => (typeof url === 'string' && /^https:\/\//i.test(url.trim())) ? url.trim() : '';
+  const initialOf = name => (String(name || 'P').trim()[0] || 'P').toUpperCase();
+  const fmtDate = iso => {
+    if (!iso) return '—';
+    try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (_) { return String(iso); }
+  };
+  const fmtLakhs = n => {
+    const v = Math.max(0, Number(n) || 0);
+    return v >= 100 ? '₹' + (v / 100).toFixed(v % 100 === 0 ? 0 : 2) + ' Cr' : '₹' + v + ' L';
+  };
+  const readLocalSaved = () => { try { const a = JSON.parse(localStorage.getItem(LOCAL_SAVED_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } };
+  const readSyncedSet = () => { try { return new Set(JSON.parse(sessionStorage.getItem(SYNCED_KEY) || '[]')); } catch (_) { return new Set(); } };
+  const writeSyncedSet = set => { try { sessionStorage.setItem(SYNCED_KEY, JSON.stringify([...set].slice(-50))); } catch (_) {} };
+  const hasOAuthParams = () => {
+    try {
+      const q = new URLSearchParams(location.search);
+      if (q.has('code') || q.has('error') || q.has('error_description')) return true;
+      const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      if (h.has('access_token') || h.has('refresh_token') || h.has('error')) return true;
+    } catch (_) {}
+    return false;
+  };
+  const cleanOAuthParams = () => {
+    try {
+      const url = new URL(location.href);
+      let changed = false;
+      for (const k of ['code', 'error', 'error_code', 'error_description']) {
+        if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true; }
+      }
+      if (url.hash && /access_token=|refresh_token=|error=|error_description=/.test(url.hash)) {
+        url.hash = '';
+        changed = true;
+      }
+      if (changed) history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    } catch (_) {}
+  };
+  const oauthErrorFromUrl = () => {
+    try {
+      const q = new URLSearchParams(location.search);
+      const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+      return q.get('error_description') || h.get('error_description') || q.get('error') || h.get('error') || '';
+    } catch (_) { return ''; }
+  };
+
+  let sb = null;
+  let configLoaded = false;
+  let authReady = false;
+  let session = null;
+  let profile = null;
+  let initError = '';
+  let activeModal = null;
+  let authSub = null;
+  let lastSavedAuction = null;
+
+  const isKeySafe = key => {
+    if (!key || typeof key !== 'string') return false;
+    if (key.startsWith('sb_secret_')) return false;
+    const parts = key.split('.');
+    if (parts.length === 3) {
+      try {
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (payload && payload.role === 'service_role') return false;
+      } catch (_) {}
+    }
+    return true;
+  };
+
+  async function resolveSupabaseConfig() {
+    if (window.CV_SUPABASE_URL && isKeySafe(window.CV_SUPABASE_ANON_KEY)) {
+      return { url: String(window.CV_SUPABASE_URL).replace(/\/$/, ''), anonKey: String(window.CV_SUPABASE_ANON_KEY).trim() };
+    }
+    const serverUrl = (window.CV_SOCKET_URL || '').replace(/\/$/, '');
+    if (serverUrl) {
+      try {
+        const r = await fetch(serverUrl + '/api/auth-config', { cache: 'no-store' });
+        if (r.ok) {
+          const data = await r.json();
+          if (data && data.enabled && data.supabaseUrl && isKeySafe(data.supabaseAnonKey)) {
+            return { url: String(data.supabaseUrl).replace(/\/$/, ''), anonKey: String(data.supabaseAnonKey).trim() };
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async function initClient() {
+    if (configLoaded) return sb;
+    configLoaded = true;
+    const cfg = await resolveSupabaseConfig();
+    if (!cfg) {
+      initError = 'Google Login is not configured yet for this deployment (missing public Supabase URL / anon key). Guest mode is fully available.';
+      return null;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      initError = 'Authentication library failed to load. Please refresh or continue as Guest.';
+      return null;
+    }
+    // Single singleton Supabase browser client (never duplicated).
+    if (!window.CVSupabase) {
+      window.CVSupabase = window.supabase.createClient(cfg.url, cfg.anonKey, {
+        auth: {
+          flowType: 'pkce',
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storageKey: 'cv-supabase-auth'
+        }
+      });
+    }
+    sb = window.CVSupabase;
+    return sb;
+  }
+
+  function applyProfileName(name) {
+    const clean = String(name || '').trim().slice(0, 16);
+    if (!clean) return;
+    try { localStorage.setItem(LOCAL_NAME_KEY, clean); } catch (_) {}
+    const nm = $('#nm'); if (nm) nm.value = clean;
+    try { if (window.__cv && window.__cv.G) window.__cv.G.name = clean; } catch (_) {}
+    const uc = $('#ucName'); if (uc) uc.textContent = clean;
+  }
+
+  async function ensureProfile() {
+    if (!sb || !session || !session.user) { profile = null; return null; }
+    const u = session.user;
+    try {
+      const { data, error } = await sb.rpc('ensure_my_profile');
+      if (!error && data) {
+        profile = data;
+      } else {
+        const { data: row } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+        if (row) profile = row;
+      }
+    } catch (_) {}
+    if (!profile) {
+      const meta = u.user_metadata || {};
+      const fallbackName = String(meta.full_name || meta.name || (u.email || '').split('@')[0] || 'Player').trim().slice(0, 24);
+      profile = {
+        id: u.id,
+        email: u.email || '',
+        display_name: fallbackName,
+        avatar_url: safeAvatarUrl(meta.avatar_url || meta.picture),
+        total_auctions: 0,
+        total_wins: 0,
+        best_auction_points: 0,
+        best_team_rating: 0,
+        created_at: u.created_at || new Date().toISOString()
+      };
+    }
+    applyProfileName(profile.display_name);
+    updateNavUI();
+    return profile;
+  }
+
+  function getAvatarEl() {
+    const btn = $('#ucBtn');
+    if (!btn) return null;
+    let av = $('#ucAvatar');
+    if (!av) {
+      av = document.createElement('img');
+      av.id = 'ucAvatar';
+      av.className = 'cva-av hide';
+      av.alt = '';
+      av.referrerPolicy = 'no-referrer';
+      av.onerror = () => av.classList.add('hide');
+      btn.insertBefore(av, btn.firstChild);
+    }
+    return av;
+  }
+
+  function ensureDesktopMenuItems() {
+    const menu = $('#ucMenu');
+    if (!menu || $('#cvaMenuRoot')) return;
+    const root = document.createElement('div');
+    root.id = 'cvaMenuRoot';
+    menu.insertBefore(root, menu.firstChild);
+  }
+
+  function ensureMobileMenuItems() {
+    const nav = document.querySelector('#cvMobDrawer .cv-mob-nav');
+    if (!nav || $('#cvaMobRoot')) return;
+    const root = document.createElement('div');
+    root.id = 'cvaMobRoot';
+    nav.insertBefore(root, nav.firstChild);
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button[data-cva-act]');
+      if (!b) return;
+      document.querySelector('#cvMobDrawer')?.classList.add('hide');
+      $('#cvMobBtn')?.setAttribute('aria-expanded', 'false');
+      handleMenuAction(b.dataset.cvaAct);
+    });
+  }
+
+  function handleMenuAction(act) {
+    $('#ucMenu')?.classList.add('hide');
+    $('#ucBtn')?.setAttribute('aria-expanded', 'false');
+    if (act === 'login') openLoginModal();
+    else if (act === 'profile') openAccountModal('profile');
+    else if (act === 'auctions') openAccountModal('auctions');
+    else if (act === 'squads') openAccountModal('squads');
+    else if (act === 'leaderboard') openAccountModal('leaderboard');
+    else if (act === 'logout') signOut();
+  }
+
+  function updateNavUI() {
+    const av = getAvatarEl();
+    const ucName = $('#ucName');
+    const signedIn = !!(session && session.user);
+    if (signedIn && profile) {
+      const avatarUrl = safeAvatarUrl(profile.avatar_url || session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture);
+      if (av) {
+        if (avatarUrl) { av.src = avatarUrl; av.classList.remove('hide'); }
+        else av.classList.add('hide');
+      }
+      if (ucName) ucName.textContent = String(profile.display_name || 'Player').slice(0, 16);
+    } else {
+      if (av) av.classList.add('hide');
+    }
+
+    ensureDesktopMenuItems();
+    const dm = $('#cvaMenuRoot');
+    if (dm) {
+      if (signedIn) {
+        dm.innerHTML =
+          '<button type="button" role="menuitem" data-cva-act="profile">My Profile</button>' +
+          '<button type="button" role="menuitem" data-cva-act="auctions">My Auctions</button>' +
+          '<button type="button" role="menuitem" data-cva-act="squads">My Team Squads</button>' +
+          '<button type="button" role="menuitem" data-cva-act="leaderboard">Leaderboard</button>' +
+          '<div class="cva-sep" role="separator"></div>';
+        let lo = $('#cvaLogoutBtn');
+        if (!lo) {
+          lo = document.createElement('button');
+          lo.type = 'button'; lo.id = 'cvaLogoutBtn'; lo.className = 'cva-danger';
+          lo.setAttribute('role', 'menuitem'); lo.dataset.cvaAct = 'logout'; lo.textContent = 'Logout';
+          const sep = document.createElement('div'); sep.className = 'cva-sep'; sep.id = 'cvaLogoutSep';
+          $('#ucMenu').append(sep, lo);
+        }
+        lo.classList.remove('hide'); $('#cvaLogoutSep')?.classList.remove('hide');
+      } else {
+        dm.innerHTML =
+          '<button type="button" role="menuitem" data-cva-act="login">Sign in with Google</button>' +
+          '<button type="button" role="menuitem" data-cva-act="leaderboard">Leaderboard</button>' +
+          '<button type="button" role="menuitem" data-cva-act="auctions">My Auctions</button>' +
+          '<div class="cva-sep" role="separator"></div>';
+        $('#cvaLogoutBtn')?.classList.add('hide');
+        $('#cvaLogoutSep')?.classList.add('hide');
+      }
+      dm.onclick = e => {
+        const b = e.target.closest('button[data-cva-act]');
+        if (b) handleMenuAction(b.dataset.cvaAct);
+      };
+      const lo = $('#cvaLogoutBtn');
+      if (lo && !lo._bound) { lo._bound = true; lo.addEventListener('click', () => handleMenuAction('logout')); }
+    }
+
+    ensureMobileMenuItems();
+    const mm = $('#cvaMobRoot');
+    if (mm) {
+      if (signedIn) {
+        mm.innerHTML =
+          '<button type="button" data-cva-act="profile">My Profile (' + esc(String(profile?.display_name || 'Player').slice(0, 14)) + ')</button>' +
+          '<button type="button" data-cva-act="auctions">My Auctions</button>' +
+          '<button type="button" data-cva-act="squads">My Team Squads</button>' +
+          '<button type="button" data-cva-act="leaderboard">Leaderboard</button>' +
+          '<button type="button" data-cva-act="logout">Logout</button><hr>';
+      } else {
+        mm.innerHTML =
+          '<button type="button" data-cva-act="login">Sign in with Google</button>' +
+          '<button type="button" data-cva-act="leaderboard">Leaderboard</button><hr>';
+      }
+    }
+  }
+
+  function closeModal() {
+    if (!activeModal) return;
+    const el = activeModal;
+    activeModal = null;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 220);
+  }
+
+  function mountModal(html, wide) {
+    closeModal();
+    const bd = document.createElement('div');
+    bd.className = 'cva-bd';
+    bd.setAttribute('role', 'dialog');
+    bd.setAttribute('aria-modal', 'true');
+    bd.innerHTML = '<div class="cva-card' + (wide ? ' wide' : '') + '"><button type="button" class="cva-x" aria-label="Close">×</button>' + html + '</div>';
+    document.body.appendChild(bd);
+    activeModal = bd;
+    bd.addEventListener('click', e => { if (e.target === bd || e.target.closest('.cva-x')) closeModal(); });
+    return bd;
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && activeModal) closeModal(); });
+
+  async function signInWithGoogle(btn, errEl) {
+    if (errEl) errEl.textContent = '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="cva-spin" aria-hidden="true"></span><span>Connecting to Google…</span>'; }
+    try {
+      const client = await initClient();
+      if (!client) throw new Error(initError || 'Google Login is not configured on this site yet.');
+      const redirectUrl = new URL(location.origin + location.pathname);
+      const roomParam = new URLSearchParams(location.search).get('room');
+      if (roomParam && /^[a-z0-9]{4}$/i.test(roomParam)) redirectUrl.searchParams.set('room', roomParam);
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl.toString(),
+          queryParams: { prompt: 'select_account' }
+        }
+      });
+      if (error) throw error;
+    } catch (err) {
+      if (errEl) errEl.textContent = err?.message || 'Could not start Google sign-in. Please try again.';
+      notify(err?.message || 'Google sign-in failed', 'err');
+      if (btn) { btn.disabled = false; btn.innerHTML = GOOGLE_SVG + '<span>Continue with Google</span>'; }
+    }
+  }
+
+  async function signOut() {
+    if (!sb) { session = null; profile = null; updateNavUI(); return; }
+    try {
+      const { error } = await sb.auth.signOut();
+      if (error) throw error;
+      session = null; profile = null; lastSavedAuction = null;
+      try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (_) {}
+      updateNavUI();
+      closeModal();
+      notify('Signed out. You can keep playing as Guest.', 'ok');
+    } catch (err) {
+      notify(err?.message || 'Could not sign out right now', 'err');
+    }
+  }
+
+  function openLoginModal(customMessage, errorMessage) {
+    const sub = customMessage || 'Sign in with Google to save your auctions, track your best squads, and climb the global leaderboard — or jump straight in as a guest.';
+    const bd = mountModal(
+      '<div class="cva-head">' +
+        '<div class="cva-logo"><img src="images/logo/logo-topbar.webp" alt="Cricket Verse 2027" width="180" height="66"></div>' +
+        '<div class="cva-badge">Elite Arena</div>' +
+        '<h2>Welcome to Cricket Verse</h2>' +
+        '<p>' + esc(sub) + '</p>' +
+      '</div>' +
+      '<div class="cva-actions">' +
+        '<button type="button" class="cva-gbtn" id="cvaGoogleBtn">' + GOOGLE_SVG + '<span>Continue with Google</span></button>' +
+        '<button type="button" class="cva-guestbtn" id="cvaGuestBtn">Continue as Guest</button>' +
+      '</div>' +
+      '<div class="cva-err" id="cvaLoginErr" role="alert">' + esc(errorMessage || (!sb && configLoaded ? initError : '')) + '</div>' +
+      '<div class="cva-perks">' +
+        '<div class="cva-perk"><b>History</b>Saved auction results</div>' +
+        '<div class="cva-perk"><b>Squads</b>Cloud team locker</div>' +
+        '<div class="cva-perk"><b>Rankings</b>Global leaderboard</div>' +
+      '</div>' +
+      '<p class="cva-note">Guest players can still create rooms, join friends, and play Hand Cricket without signing in.</p>',
+      false
+    );
+    const gBtn = bd.querySelector('#cvaGoogleBtn');
+    const errEl = bd.querySelector('#cvaLoginErr');
+    gBtn.addEventListener('click', () => signInWithGoogle(gBtn, errEl));
+    bd.querySelector('#cvaGuestBtn').addEventListener('click', () => {
+      try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (_) {}
+      closeModal();
+    });
+  }
+
+  function renderProfileView(container) {
+    if (!session || !profile) {
+      container.innerHTML = '<div class="cva-empty"><b>Sign in to view your profile</b>Track your auctions, best points, team ratings, and wins across devices.<div style="margin-top:14px"><button type="button" class="cva-gbtn" id="cvaInlineGoogle" style="max-width:300px">' + GOOGLE_SVG + '<span>Continue with Google</span></button></div><div class="cva-err" id="cvaInlineErr"></div></div>';
+      const gb = container.querySelector('#cvaInlineGoogle');
+      gb?.addEventListener('click', () => signInWithGoogle(gb, container.querySelector('#cvaInlineErr')));
+      return;
+    }
+    const avatarUrl = safeAvatarUrl(profile.avatar_url || session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture);
+    const avHtml = avatarUrl
+      ? '<img class="cva-prof-av" src="' + esc(avatarUrl) + '" alt="' + esc(profile.display_name) + '" referrerpolicy="no-referrer">'
+      : '<div class="cva-prof-av">' + esc(initialOf(profile.display_name)) + '</div>';
+    container.innerHTML =
+      '<div class="cva-prof-top">' + avHtml +
+        '<div class="cva-prof-meta">' +
+          '<h3>' + esc(profile.display_name) + '</h3>' +
+          '<p>' + esc(profile.email || session.user.email || '') + '</p>' +
+          '<p>Joined ' + esc(fmtDate(profile.created_at || session.user.created_at)) + '</p>' +
+        '</div>' +
+        '<button type="button" class="cva-btn danger sm" id="cvaProfLogout">Logout</button>' +
+      '</div>' +
+      '<div class="cva-stats">' +
+        '<div class="cva-stat"><span>Auctions Played</span><b>' + (+profile.total_auctions || 0) + '</b></div>' +
+        '<div class="cva-stat"><span>Auction Wins</span><b>' + (+profile.total_wins || 0) + '</b></div>' +
+        '<div class="cva-stat"><span>Best Points</span><b>' + (+profile.best_auction_points || 0) + '</b></div>' +
+        '<div class="cva-stat"><span>Best Team Rating</span><b>' + (Number(profile.best_team_rating) || 0).toFixed(1) + '</b></div>' +
+      '</div>' +
+      '<div class="cva-form">' +
+        '<div><label for="cvaDispName">Editable display name (shown in auctions &amp; leaderboard)</label>' +
+          '<div class="cva-row"><input id="cvaDispName" maxlength="24" value="' + esc(profile.display_name) + '" placeholder="Your display name"><button type="button" class="cva-btn" id="cvaSaveName">Save name</button></div>' +
+          '<div class="cva-err" id="cvaProfErr"></div>' +
+        '</div>' +
+        '<div><label>Unique User ID</label>' +
+          '<div class="cva-idrow"><span>' + esc(profile.id || session.user.id) + '</span><button type="button" class="cva-btn sec sm" id="cvaCopyId">Copy ID</button></div>' +
+        '</div>' +
+      '</div>';
+    container.querySelector('#cvaProfLogout')?.addEventListener('click', signOut);
+    container.querySelector('#cvaCopyId')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(profile.id || session.user.id); notify('User ID copied', 'ok'); }
+      catch (_) { notify('Copy not available on this browser', 'warn'); }
+    });
+    container.querySelector('#cvaSaveName')?.addEventListener('click', async () => {
+      const inp = container.querySelector('#cvaDispName');
+      const err = container.querySelector('#cvaProfErr');
+      const btn = container.querySelector('#cvaSaveName');
+      err.textContent = '';
+      const val = String(inp.value || '').trim().slice(0, 24);
+      if (!val) { err.textContent = 'Display name cannot be empty.'; return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        const { data, error } = await sb.from('profiles').update({ display_name: val }).eq('id', session.user.id).select('*').single();
+        if (error) throw error;
+        profile = data;
+        applyProfileName(profile.display_name);
+        updateNavUI();
+        notify('Display name updated', 'ok');
+        renderProfileView(container);
+      } catch (e) {
+        err.textContent = e?.message || 'Could not update display name.';
+        btn.disabled = false; btn.textContent = 'Save name';
+      }
+    });
+  }
+
+  async function renderAuctionsView(container) {
+    if (!session || !sb) {
+      container.innerHTML = '<div class="cva-empty"><b>Save your auction history</b>Sign in with Google to store completed auctions, ranks, team ratings, and full squads.<div style="margin-top:14px"><button type="button" class="cva-gbtn" id="cvaAucGoogle" style="max-width:300px">' + GOOGLE_SVG + '<span>Continue with Google</span></button></div><div class="cva-err" id="cvaAucErr"></div></div>';
+      const gb = container.querySelector('#cvaAucGoogle');
+      gb?.addEventListener('click', () => signInWithGoogle(gb, container.querySelector('#cvaAucErr')));
+      return;
+    }
+    container.innerHTML = '<div class="cva-empty"><span class="cva-spin" style="display:inline-block;margin-bottom:8px"></span><br>Loading your auctions…</div>';
+    try {
+      const { data, error } = await sb.from('auction_history').select('*').order('completed_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      if (!data || !data.length) {
+        container.innerHTML = '<div class="cva-empty"><b>No saved auctions yet</b>Complete any auction while signed in and your result, rank, and squad will appear here automatically.</div>';
+        return;
+      }
+      container.innerHTML = '<div class="cva-list">' + data.map(row => {
+        const players = Array.isArray(row.squad) ? row.squad : [];
+        return '<details class="cva-item">' +
+          '<summary>' +
+            '<div class="cva-item-main">' +
+              '<b>' + esc(row.franchise_name) + (row.won ? ' <span class="cva-pill win">Winner</span>' : '') + ' <span class="cva-pill">' + esc(row.mode || 'mini') + '</span></b>' +
+              '<small>Rank #' + row.finish_rank + ' of ' + row.total_players + (row.room_code ? ' · Room ' + esc(row.room_code.toUpperCase()) : '') + ' · ' + players.length + ' players · ' + fmtLakhs(row.spent_lakhs) + ' · ' + esc(fmtDate(row.completed_at)) + '</small>' +
+            '</div>' +
+            '<div class="cva-item-pts"><b>' + (+row.total_points || 0) + '</b><small>' + (row.team_rating != null ? 'Rating ' + Number(row.team_rating).toFixed(1) : 'pts') + '</small></div>' +
+          '</summary>' +
+          '<div class="cva-item-body">' +
+            '<div class="cva-sqgrid">' + players.map(p => '<div class="cva-sqrow"><span>' + esc(p.n) + ' <small>' + esc(p.role || '') + (p.os ? ' · OS' : '') + ' · ' + esc(p.how || '') + ' ' + fmtLakhs(p.cost) + '</small></span><b>' + (+p.pts || 0) + '</b></div>').join('') + '</div>' +
+            '<div class="cva-row" style="justify-content:flex-end"><button type="button" class="cva-btn danger sm" data-del-auc="' + esc(row.id) + '">Delete record</button></div>' +
+          '</div>' +
+        '</details>';
+      }).join('') + '</div>';
+      container.querySelectorAll('[data-del-auc]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const { error: delErr } = await sb.from('auction_history').delete().eq('id', btn.dataset.delAuc);
+            if (delErr) throw delErr;
+            await ensureProfile();
+            notify('Auction record deleted', 'ok');
+            renderAuctionsView(container);
+          } catch (e) {
+            notify(e?.message || 'Could not delete record', 'err');
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (e) {
+      container.innerHTML = '<div class="cva-empty"><b>Could not load auctions</b>' + esc(e?.message || 'Check that the Supabase migration has been applied.') + '</div>';
+    }
+  }
+
+  async function renderSquadsView(container) {
+    if (!session || !sb) {
+      const local = readLocalSaved();
+      container.innerHTML =
+        '<div class="cva-empty" style="margin-bottom:14px"><b>Sync squads across devices</b>Sign in with Google to keep your saved squads permanently in the cloud.' +
+        '<div style="margin-top:12px"><button type="button" class="cva-gbtn" id="cvaSqGoogle" style="max-width:300px">' + GOOGLE_SVG + '<span>Continue with Google</span></button></div>' +
+        '<div class="cva-err" id="cvaSqErr"></div></div>' +
+        (local.length ? '<div class="cva-list">' + local.map(t => '<details class="cva-item"><summary><div class="cva-item-main"><b>' + esc(t.name) + ' <span class="cva-pill">Local</span></b><small>' + esc(t.fr) + (t.rank ? ' · Rank #' + t.rank + ' of ' + t.of : '') + ' · ' + esc(t.date || '') + '</small></div><div class="cva-item-pts"><b>' + (+t.pts || 0) + '</b><small>pts</small></div></summary><div class="cva-item-body"><div class="cva-sqgrid">' + (t.players || []).map(p => '<div class="cva-sqrow"><span>' + esc(p.n) + ' <small>' + esc(p.how || '') + '</small></span><b>' + (+p.pts || 0) + '</b></div>').join('') + '</div></div></details>').join('') + '</div>' : '');
+      const gb = container.querySelector('#cvaSqGoogle');
+      gb?.addEventListener('click', () => signInWithGoogle(gb, container.querySelector('#cvaSqErr')));
+      return;
+    }
+    container.innerHTML = '<div class="cva-empty"><span class="cva-spin" style="display:inline-block;margin-bottom:8px"></span><br>Loading your squads…</div>';
+    try {
+      const { data, error } = await sb.from('saved_squads').select('*').order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      const local = readLocalSaved();
+      const importBtn = local.length ? '<div class="cva-row" style="justify-content:space-between;margin-bottom:12px;padding:10px 13px;border-radius:12px;background:rgba(229,169,60,.1);border:1px solid rgba(229,169,60,.35)"><span style="font:500 13px/1.35 Manrope,sans-serif;color:#f5d580">' + local.length + ' local squad' + (local.length === 1 ? '' : 's') + ' found on this device</span><button type="button" class="cva-btn sm" id="cvaImportLocal">Import to account</button></div>' : '';
+      if (!data || !data.length) {
+        container.innerHTML = importBtn + '<div class="cva-empty"><b>No saved squads in your account</b>After finishing an auction, click <b>Save team</b> to lock a squad into your Cricket Verse account.</div>';
+      } else {
+        container.innerHTML = importBtn + '<div class="cva-list">' + data.map(t => {
+          const players = Array.isArray(t.players) ? t.players : [];
+          return '<details class="cva-item"><summary><div class="cva-item-main"><b>' + esc(t.name) + ' <span class="cva-pill">' + esc(t.franchise_code || 'TEAM') + '</span></b><small>' + esc(t.franchise_name) + (t.finish_rank ? ' · Rank #' + t.finish_rank + ' of ' + t.total_players : '') + ' · ' + players.length + ' players · ' + esc(t.saved_date || fmtDate(t.created_at)) + '</small></div><div class="cva-item-pts"><b>' + (+t.total_points || 0) + '</b><small>pts</small></div></summary><div class="cva-item-body"><div class="cva-sqgrid">' + players.map(p => '<div class="cva-sqrow"><span>' + esc(p.n) + ' <small>' + esc(p.role || '') + (p.os ? ' · OS' : '') + ' · ' + esc(p.how || '') + ' ' + fmtLakhs(p.cost) + '</small></span><b>' + (+p.pts || 0) + '</b></div>').join('') + '</div><div class="cva-row" style="justify-content:flex-end"><button type="button" class="cva-btn danger sm" data-del-sq="' + esc(t.id) + '">Delete squad</button></div></div></details>';
+        }).join('') + '</div>';
+      }
+      container.querySelector('#cvaImportLocal')?.addEventListener('click', async e => {
+        const b = e.currentTarget; b.disabled = true; b.textContent = 'Importing…';
+        try {
+          const existingNames = new Set((data || []).map(x => x.name + '|' + (x.saved_date || '') + '|' + x.total_points));
+          const rows = local.filter(t => !existingNames.has(t.name + '|' + (t.date || '') + '|' + (+t.pts || 0))).slice(0, 20).map(t => ({
+            user_id: session.user.id,
+            name: String(t.name || 'Saved Team').slice(0, 40),
+            franchise_code: t.frCode ? String(t.frCode).slice(0, 6) : null,
+            franchise_name: String(t.fr || 'Franchise').slice(0, 60),
+            total_points: Math.max(0, Math.min(50000, Math.round(+t.pts || 0))),
+            finish_rank: Number.isInteger(t.rank) && t.rank >= 1 && t.rank <= 10 ? t.rank : null,
+            total_players: Number.isInteger(t.of) && t.of >= 1 && t.of <= 10 ? t.of : null,
+            players: Array.isArray(t.players) ? t.players.slice(0, 40) : [],
+            saved_date: t.date || new Date().toLocaleDateString()
+          }));
+          if (rows.length) {
+            const { error: insErr } = await sb.from('saved_squads').insert(rows);
+            if (insErr) throw insErr;
+            notify('Imported ' + rows.length + ' squad' + (rows.length === 1 ? '' : 's'), 'ok');
+          } else notify('All local squads are already synced', 'info');
+          renderSquadsView(container);
+        } catch (err) {
+          notify(err?.message || 'Import failed', 'err');
+          b.disabled = false; b.textContent = 'Import to account';
+        }
+      });
+      container.querySelectorAll('[data-del-sq]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const { error: delErr } = await sb.from('saved_squads').delete().eq('id', btn.dataset.delSq);
+            if (delErr) throw delErr;
+            notify('Squad deleted', 'ok');
+            renderSquadsView(container);
+          } catch (err) {
+            notify(err?.message || 'Could not delete squad', 'err');
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (e) {
+      container.innerHTML = '<div class="cva-empty"><b>Could not load saved squads</b>' + esc(e?.message || 'Check that the Supabase migration has been applied.') + '</div>';
+    }
+  }
+
+  async function renderLeaderboardView(container) {
+    if (!sb) {
+      container.innerHTML = '<div class="cva-empty"><b>Leaderboard unavailable</b>' + esc(initError || 'Supabase configuration is required to load the global leaderboard.') + '</div>';
+      return;
+    }
+    container.innerHTML = '<div class="cva-empty"><span class="cva-spin" style="display:inline-block;margin-bottom:8px"></span><br>Loading leaderboard…</div>';
+    try {
+      const { data, error } = await sb.rpc('get_leaderboard', { p_limit: 50 });
+      if (error) throw error;
+      if (!data || !data.length) {
+        container.innerHTML = '<div class="cva-empty"><b>No ranked managers yet</b>Finish an auction while signed in with Google to claim #1 on the Cricket Verse leaderboard!</div>';
+        return;
+      }
+      const myId = session?.user?.id || '';
+      container.innerHTML = '<div class="cva-lb">' + data.map((row, idx) => {
+        const rk = idx + 1;
+        const avatar = safeAvatarUrl(row.avatar_url);
+        const avHtml = avatar
+          ? '<img class="cva-lb-av" src="' + esc(avatar) + '" alt="" referrerpolicy="no-referrer">'
+          : '<div class="cva-lb-av">' + esc(initialOf(row.display_name)) + '</div>';
+        return '<div class="cva-lb-row' + (rk <= 3 ? ' top' + rk : '') + (row.user_id === myId ? ' me' : '') + '">' +
+          '<div class="cva-lb-rk">#' + rk + '</div>' +
+          avHtml +
+          '<div class="cva-lb-name"><b>' + esc(row.display_name) + (row.user_id === myId ? ' (You)' : '') + '</b>' +
+            '<small>' + (+row.total_wins || 0) + ' win' + (+row.total_wins === 1 ? '' : 's') + ' · ' + (+row.total_auctions || 0) + ' auction' + (+row.total_auctions === 1 ? '' : 's') + ' · Best rating ' + (Number(row.best_team_rating) || 0).toFixed(1) + '</small></div>' +
+          '<div class="cva-lb-score"><b>' + (+row.best_auction_points || 0) + '</b><small>best pts</small></div>' +
+        '</div>';
+      }).join('') + '</div>';
+    } catch (e) {
+      container.innerHTML = '<div class="cva-empty"><b>Could not load leaderboard</b>' + esc(e?.message || 'Check that the Supabase migration has been applied.') + '</div>';
+    }
+  }
+
+  function openAccountModal(tab) {
+    const t = tab || 'profile';
+    const titles = { profile: ['My Profile', 'Account details and lifetime auction stats'], auctions: ['My Auctions', 'Completed auction history and results'], squads: ['My Team Squads', 'Saved squads synced to your account'], leaderboard: ['Global Leaderboard', 'Top Cricket Verse managers worldwide'] };
+    const head = titles[t] || titles.profile;
+    const bd = mountModal(
+      '<div class="cva-mhead"><div><h2 id="cvaMTitle">' + head[0] + '</h2><small id="cvaMSub">' + head[1] + '</small></div></div>' +
+      '<div class="cva-tabs" role="tablist">' +
+        '<button type="button" role="tab" class="cva-tab' + (t === 'profile' ? ' on' : '') + '" data-tab="profile">Profile</button>' +
+        '<button type="button" role="tab" class="cva-tab' + (t === 'auctions' ? ' on' : '') + '" data-tab="auctions">My Auctions</button>' +
+        '<button type="button" role="tab" class="cva-tab' + (t === 'squads' ? ' on' : '') + '" data-tab="squads">Team Squads</button>' +
+        '<button type="button" role="tab" class="cva-tab' + (t === 'leaderboard' ? ' on' : '') + '" data-tab="leaderboard">Leaderboard</button>' +
+      '</div>' +
+      '<div id="cvaView"></div>',
+      true
+    );
+    const view = bd.querySelector('#cvaView');
+    const switchTab = k => {
+      const h = titles[k] || titles.profile;
+      bd.querySelector('#cvaMTitle').textContent = h[0];
+      bd.querySelector('#cvaMSub').textContent = h[1];
+      bd.querySelectorAll('.cva-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
+      if (k === 'profile') renderProfileView(view);
+      else if (k === 'auctions') renderAuctionsView(view);
+      else if (k === 'squads') renderSquadsView(view);
+      else if (k === 'leaderboard') renderLeaderboardView(view);
+    };
+    bd.querySelectorAll('.cva-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    switchTab(t);
+  }
+
+  async function recordAuctionResult(sv) {
+    lastSavedAuction = sv;
+    if (!sb || !session || !sv || !sv.frCode) return null;
+    const dedupeKey = [session.user.id, sv.roomCode || 'solo', sv.frCode, sv.total, sv.rating ?? 'n', sv.rank].join(':');
+    const synced = readSyncedSet();
+    const stEl = $('#cvaSaveStatus');
+    if (synced.has(dedupeKey)) {
+      if (stEl) stEl.textContent = 'Auction result synced to your profile.';
+      return { skipped: true };
+    }
+    try {
+      const { error } = await sb.rpc('record_auction_result', {
+        p_room_code: sv.roomCode || null,
+        p_mode: sv.mode || 'mini',
+        p_franchise_code: sv.frCode,
+        p_franchise_name: sv.frName,
+        p_finish_rank: sv.rank,
+        p_total_players: sv.of,
+        p_total_points: Math.round(sv.total || 0),
+        p_base_points: Math.round(sv.base || 0),
+        p_bonus_points: Math.round(sv.bonus || 0),
+        p_team_rating: sv.rating != null ? Number(sv.rating) : null,
+        p_spent_lakhs: Math.round(sv.spent || 0),
+        p_squad: Array.isArray(sv.squad) ? sv.squad : []
+      });
+      if (error) throw error;
+      synced.add(dedupeKey);
+      writeSyncedSet(synced);
+      await ensureProfile();
+      if (stEl) stEl.textContent = 'Saved to your auction history & profile stats.';
+      return { saved: true };
+    } catch (e) {
+      if (stEl) stEl.textContent = 'Could not sync auction history right now.';
+      return { error: e };
+    }
+  }
+
+  async function saveSquadToCloud(entry) {
+    if (!sb || !session || !entry) return { cloud: false };
+    const { error } = await sb.from('saved_squads').insert({
+      user_id: session.user.id,
+      name: String(entry.name || 'Saved Team').slice(0, 40),
+      franchise_code: entry.frCode ? String(entry.frCode).slice(0, 6) : null,
+      franchise_name: String(entry.fr || 'Franchise').slice(0, 60),
+      total_points: Math.max(0, Math.min(50000, Math.round(+entry.pts || 0))),
+      finish_rank: Number.isInteger(entry.rank) && entry.rank >= 1 && entry.rank <= 10 ? entry.rank : null,
+      total_players: Number.isInteger(entry.of) && entry.of >= 1 && entry.of <= 10 ? entry.of : null,
+      players: Array.isArray(entry.players) ? entry.players.slice(0, 40) : [],
+      source_room_code: entry.roomCode || null,
+      saved_date: entry.date || new Date().toLocaleDateString()
+    });
+    if (error) throw error;
+    return { cloud: true };
+  }
+
+  function waitForIntroThenMaybePrompt(urlError) {
+    const check = () => {
+      if (document.body.classList.contains('cv-intro-on')) { setTimeout(check, 260); return; }
+      if (urlError) { openLoginModal('Google sign-in could not be completed. Please try again or continue as Guest.', urlError); return; }
+      if (session || authReady === false) return;
+      let dismissed = false;
+      try { dismissed = sessionStorage.getItem(GUEST_KEY) === '1'; } catch (_) {}
+      let hasRoomFlow = false;
+      try {
+        hasRoomFlow = !!(new URLSearchParams(location.search).get('room') || sessionStorage.getItem('cvActiveRoom'));
+      } catch (_) {}
+      if (!dismissed && !hasRoomFlow && sb) openLoginModal();
+    };
+    setTimeout(check, 320);
+  }
+
+  async function boot() {
+    updateNavUI();
+    const hadOAuth = hasOAuthParams();
+    const urlError = oauthErrorFromUrl();
+    const client = await initClient();
+    if (client) {
+      try {
+        const { data, error } = await client.auth.getSession();
+        if (!error && data && data.session) session = data.session;
+      } catch (_) {}
+      if (hadOAuth) cleanOAuthParams();
+      if (!authSub) {
+        const { data } = client.auth.onAuthStateChange(async (event, nextSession) => {
+          session = nextSession;
+          if (event === 'SIGNED_IN' && session) {
+            await ensureProfile();
+            if (activeModal && activeModal.querySelector('#cvaGoogleBtn')) closeModal();
+            if (lastSavedAuction) recordAuctionResult(lastSavedAuction);
+          } else if (event === 'SIGNED_OUT') {
+            profile = null;
+            updateNavUI();
+          } else if (event === 'TOKEN_REFRESHED' && session) {
+            updateNavUI();
+          }
+        });
+        authSub = data?.subscription || null;
+      }
+      if (session) await ensureProfile();
+    }
+    authReady = true;
+    updateNavUI();
+    waitForIntroThenMaybePrompt(urlError);
+  }
+
+  window.cvAuth = {
+    isAuthenticated: () => !!(session && session.user),
+    getUser: () => session?.user || null,
+    getProfile: () => profile,
+    openLogin: msg => openLoginModal(msg),
+    openProfile: () => openAccountModal('profile'),
+    openAuctions: () => openAccountModal('auctions'),
+    openSquads: () => openAccountModal('squads'),
+    openLeaderboard: () => openAccountModal('leaderboard'),
+    signOut,
+    onAuctionComplete: sv => recordAuctionResult(sv),
+    saveSquad: entry => saveSquadToCloud(entry)
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>

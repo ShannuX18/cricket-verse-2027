@@ -37,7 +37,39 @@ if (!headTag.test(html)) {
   throw new Error('Frontend HTML is missing its head element.');
 }
 
-const configScript = `<script>window.CV_SOCKET_URL=${JSON.stringify(socketUrl.origin)};</script>`;
+const configLines = [`window.CV_SOCKET_URL=${JSON.stringify(socketUrl.origin)};`];
+const supabaseUrlValue = process.env.CV_SUPABASE_URL?.trim();
+const supabaseAnonKeyValue = (process.env.CV_SUPABASE_ANON_KEY || process.env.CV_SUPABASE_PUBLISHABLE_KEY)?.trim();
+
+if (supabaseUrlValue && supabaseAnonKeyValue) {
+  let sbUrl;
+  try {
+    sbUrl = new URL(supabaseUrlValue);
+  } catch {
+    throw new Error('CV_SUPABASE_URL must be a valid HTTPS origin.');
+  }
+  if (sbUrl.protocol !== 'https:' || sbUrl.origin !== supabaseUrlValue.replace(/\/$/, '')) {
+    throw new Error('CV_SUPABASE_URL must be a public HTTPS origin without a path.');
+  }
+  if (supabaseAnonKeyValue.startsWith('sb_secret_')) {
+    throw new Error('Never pass a Supabase secret key to CV_SUPABASE_ANON_KEY.');
+  }
+  const jwtParts = supabaseAnonKeyValue.split('.');
+  if (jwtParts.length === 3) {
+    try {
+      const payload = JSON.parse(Buffer.from(jwtParts[1], 'base64url').toString('utf8'));
+      if (payload?.role === 'service_role') {
+        throw new Error('Never pass a Supabase service_role key to CV_SUPABASE_ANON_KEY.');
+      }
+    } catch (error) {
+      if (error.message.includes('service_role')) throw error;
+    }
+  }
+  configLines.push(`window.CV_SUPABASE_URL=${JSON.stringify(sbUrl.origin)};`);
+  configLines.push(`window.CV_SUPABASE_ANON_KEY=${JSON.stringify(supabaseAnonKeyValue)};`);
+}
+
+const configScript = `<script>${configLines.join('')}</script>`;
 const builtHtml = html
   .replace(headTag, match => `${match}\n${configScript}`)
   .replaceAll("'http://localhost:3001'", 'window.CV_SOCKET_URL');
