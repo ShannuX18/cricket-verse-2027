@@ -8074,6 +8074,13 @@ function renderArena0(S,st,my){
     $('#feed').innerHTML=S.sold.length+S.uns.length?S.sold.map(s=>({p:s[0],t:s[1],a:s[2],r:s[3]})).reverse().slice(0,60).map((e,k)=>`<div class="fi${k===0&&S.sold.length>prevN?' new':''}">${badge(e.t)}<span>${esc(PL[e.p].n)}${e.r?'<em>RTM</em>':''}</span><span class="m ${cvBandCls(e.a)}">${money(e.a)}</span></div>`).join('')+(S.uns.length?`<p class="mute" style="margin:10px 0 0;font-size:20px">Unsold: ${S.uns.slice(-12).reverse().map(u=>esc(PL[u].n)).join(', ')}${S.uns.length>12?' and '+(S.uns.length-12)+' more':''}</p>`:''):'<p class="mute" style="margin:0">Nothing sold yet.</p>';
   });
   once('mysq',JSON.stringify([my,my>=0?retIdx(S,my):0,my>=0?st[my]:0]),()=>{
+    const sqP=$('#mySq')&&$('#mySq').closest('.panel');
+    if(sqP){
+      const wmCode=my>=0&&TEAMS[my]?TEAMS[my][0]:'';
+      const wmUrl=wmCode?((window.__cvTeamLogo&&window.__cvTeamLogo(wmCode))||`logos/${wmCode}.svg`):'images/logo/logo-topbar.webp';
+      sqP.style.setProperty('--cv-mysq-wm',`url("${wmUrl}")`);
+      sqP.classList.add('cv-mysq-wm');
+    }
     if(my<0){$('#myTitle').textContent='You are watching';$('#mySq').innerHTML='<span class="mute">If a player leaves the room, you can continue their franchise.</span>';}
     else{const x=st[my],c=retCost(retIdx(S,my));$('#myTitle').innerHTML=`${esc(TEAMS[my][1])} <small><span class="${pcCls(x.purse)}">${money(x.purse)}</span> left, squad ${x.n} of 25, ${MAXOS-x.os} overseas left${x.n<MINSQ?`, <span class="shorttxt">need ${MINSQ-x.n} more to reach 23</span>`:''}</small>`;
       $('#mySq').innerHTML=ownedHTML(ownedOf(S,st,my),my);}});
@@ -8502,29 +8509,36 @@ const CV_CARD_PAL={
   GT:['#19466e','#060d1c','#2dd4bf'],
   LSG:['#0878a6','#1b0e05','#ff7a30']
 };
+const ROLE_LABEL={BAT:'BATTER',WK:'WICKETKEEPER',AR:'ALL-ROUNDER',BOWL:'BOWLER'};
 function cvGoldCard(i,t,extraCls,mode,extraHtml){
   const p=PL[i];if(!p)return '';
   const tmIdx=(Number.isInteger(t)&&TEAMS[t])?t:(TI[p.team]!=null?TI[p.team]:-1);
   const T=tmIdx>=0?TEAMS[tmIdx]:null;
   const code=T?T[0]:'';
-  const pal=CV_CARD_PAL[code]||['#1d3b6f','#070d1c','#e8be5f'];
-  const wm=(code&&window.__cvTeamLogo&&window.__cvTeamLogo(code))||(code?`logos/${code}.svg`:'');
+  const pal=CV_CARD_PAL[code]||['#1b355e','#08111f','#e8be5f'];
+  const wm=code?((window.__cvTeamLogo&&window.__cvTeamLogo(code))||`logos/${code}.svg`):'images/logo/logo-topbar.webp';
   const jn=typeof cvNum==='function'?cvNum(p.n):'';
-  const osHtml=p.os?`<span class="cvg-sep"></span><span class="cvg-os" title="Overseas">${PLANE}</span>`:'';
-  const jnHtml=jn!==''?`<span class="cvg-sep"></span><span class="cvg-jn" title="Jersey #${esc(jn)}">#${esc(jn)}</span>`:'';
-  return `<div class="pc2 cvgcard${extraCls?' '+extraCls:''}" data-pi="${i}" style="--cc1:${pal[0]};--cc2:${pal[1]};--cca:${pal[2]};--tc:${T?T[2]:'#1d3b6f'}">
+  const bat=p.role==='BOWL'?Math.max(40,p.r-32):p.role==='AR'?p.r-3:p.r;
+  const bowl=p.role==='BOWL'?p.r:p.role==='AR'?p.r-3:Math.max(40,p.r-32);
+  const ctry=(typeof CVCN!=='undefined'&&CVCN[p.c])?String(CVCN[p.c]).toUpperCase():String(p.c||'').toUpperCase();
+  const osTop=p.os?`<span class="cvg-ostop">OVERSEAS ${PLANE}</span>`:'';
+  const jnTop=jn!==''?`<span class="cvg-jntop">#${esc(jn)}</span>`:'<span></span>';
+  const rightChip=(jn!==''||p.os)?`<span class="cvg-rchip">${jn!==''?`<b class="cj">#${esc(jn)}</b>`:''}${p.os?`<b class="co">${PLANE} OS</b>`:''}</span>`:`<span class="cvg-rchip"><b class="cj">${esc(p.unc?'UNC':'CAP')}</b></span>`;
+  return `<div class="pc2 cvgcard${code?'':' cvg-noteam'}${extraCls?' '+extraCls:''}" data-pi="${i}" style="--cc1:${pal[0]};--cc2:${pal[1]};--cca:${pal[2]};--tc:${T?T[2]:'#1b355e'}">
     <div class="art cvg-inner">
-      <div class="cvg-bg">${wm?`<img class="cvg-wm" alt="" src="${wm}" loading="lazy" draggable="false">`:''}<i class="cvg-slash a"></i><i class="cvg-slash b"></i></div>
-      <div class="cvg-top">
-        <span class="cvg-role" title="${esc(ROLE[p.role]||p.role)}">${RICON[p.role]||''}</span>
-        <span class="cvg-tr"><span class="cvg-fl">${cvFl(p.c)}</span>${osHtml}${jnHtml}</span>
-      </div>
+      <div class="cvg-bg"><img class="cvg-wm${code?'':' mainwm'}" alt="" src="${wm}" loading="lazy" draggable="false"></div>
+      <div class="cvg-top">${jnTop}${osTop}</div>
       <div class="cvg-photo">${cardFig(p,tmIdx>=0?tmIdx:0,0,mode||'lazy',true)}</div>
-      <div class="cvg-plate">
+      <div class="cvg-banner">
         <b class="cvg-nm" title="${esc(p.n)}">${esc(p.n)}</b>
-        <span class="cvg-pdiv"></span>
-        <span class="cvg-rt" aria-label="Rating ${esc(p.r)}"><b>${esc(p.r)}</b></span>
+        <small class="cvg-sub">${esc(ctry||'CRICKET VERSE')}</small>
       </div>
+      <div class="cvg-badges">
+        <span class="cvg-lchip">${cvFl(p.c)}<b>${esc(p.c||'')}</b></span>
+        <span class="cvg-rolec"><span class="cvg-rball" title="${esc(ROLE[p.role]||p.role)}">${RICON[p.role]||''}</span><small>${ROLE_LABEL[p.role]||esc(p.role)}</small></span>
+        ${rightChip}
+      </div>
+      <div class="cvg-statbar"><span>BAT: <b>${bat}</b></span><i>•</i><span>BOWL: <b>${bowl}</b></span><i>•</i><span class="ovr">OVR: <b>${esc(p.r)}</b></span></div>
       ${extraHtml||''}
     </div>
   </div>`;
@@ -28438,7 +28452,7 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
 })();
 </script>
 <style id="cv-gold-card">
-/* ===== Unified Reference Trading Card (Gold Chamfered Frame + Team Logo BG + Flag/OS/Jersey# + Rating Box) ===== */
+/* ===== Unified Reference Player Card (Broadcast Style + Team Colors + Watermark + Jersey# + OS + Stats) ===== */
 #tmSeg{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;max-width:640px!important;margin:0 auto 18px!important}
 html[data-team] body:not(#_):not(#__) :is(#libV,#squadsV,#teamsV){background-attachment:scroll!important}
 html body #libV,html body #libV.cv-wm-on{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;z-index:2147483000!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
@@ -28446,177 +28460,187 @@ html body #libV.hide{display:none!important}
 html body #libV.cv-wm-on::before{position:fixed!important;inset:0!important;pointer-events:none!important;z-index:0!important}
 #squadsV.cv-wm-on::before{position:absolute!important}
 
-/* Grids for gold portrait cards (keep #pgGrid controlled by pgFit) */
-.pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged),.sq{
-  grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;
+/* My Squad panel watermark on Auction page */
+#arenaV .panel.cv-mysq-wm{position:relative!important;overflow:hidden!important}
+#arenaV .panel.cv-mysq-wm::before{
+  content:""!important;position:absolute!important;inset:0!important;
+  background-image:var(--cv-mysq-wm,none)!important;
+  background-repeat:no-repeat!important;background-position:center 55%!important;
+  background-size:min(64%,260px)!important;
+  opacity:.14!important;pointer-events:none!important;z-index:0!important;
+}
+#arenaV .panel.cv-mysq-wm > *{position:relative!important;z-index:1!important}
+
+/* Grids for portrait player cards (keep #pgGrid controlled by pgFit) */
+.pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged){
+  grid-template-columns:repeat(auto-fill,minmax(176px,1fr))!important;
   gap:14px!important;
 }
 @media(max-width:640px){
-  .pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged),.sq{
-    grid-template-columns:repeat(auto-fill,minmax(136px,1fr))!important;
+  .pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged){
+    grid-template-columns:repeat(auto-fill,minmax(144px,1fr))!important;
     gap:10px!important;
   }
 }
-#next .nc.nextcard{flex:0 0 156px!important;width:156px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#next .nc.nextcard{flex:0 0 162px!important;width:162px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 #next .nc.nextcard .cvgcard{width:100%!important}
 #trDeal .cv-deal-swap{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;flex-wrap:wrap!important}
-#trDeal .cv-deal-swap .cvgcard{width:min(210px,42vw)!important;flex:none!important}
+#trDeal .cv-deal-swap .cvgcard{width:min(218px,43vw)!important;flex:none!important}
 
-/* Reset legacy .pc2 outer chrome */
+/* Reset ALL legacy .pc2 outer boxes (fixes double-box glitch inside #mySq & elsewhere) */
 html body .pc2.cvgcard,
 html[data-team] body .pc2.cvgcard,
-html[data-skin] body .pc2.cvgcard{
-  position:relative!important;
-  display:block!important;
-  padding:3px!important;
-  border:0!important;
-  border-radius:14px!important;
-  background:linear-gradient(155deg,#f8da7c 0%,#a97822 24%,#f4cb60 52%,#2a68d8 78%,#f3c859 100%)!important;
-  box-shadow:0 14px 32px rgba(0,0,0,.62),0 0 18px color-mix(in srgb,var(--cca,#e8be5f) 24%,transparent)!important;
-  overflow:hidden!important;
-  cursor:pointer!important;
-  transition:transform .2s ease,box-shadow .2s ease!important;
-  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)!important;
+html[data-skin] body .pc2.cvgcard,
+html[data-skin] #mySq .pc2.cvgcard{
+  position:relative!important;display:block!important;
+  padding:0!important;border:0!important;margin:0!important;
+  background:none!important;box-shadow:none!important;
+  overflow:visible!important;cursor:pointer!important;
+  transition:transform .18s ease!important;
+  clip-path:none!important;
 }
-html body .pc2.cvgcard:hover{
-  transform:translateY(-4px) scale(1.02)!important;
-  box-shadow:0 20px 42px rgba(0,0,0,.75),0 0 28px color-mix(in srgb,var(--cca,#e8be5f) 46%,transparent)!important;
-}
-#next .nc.nextcard.next1 .cvgcard{
-  box-shadow:0 16px 36px rgba(0,0,0,.72),0 0 26px rgba(243,200,89,.62)!important;
-}
+html body .pc2.cvgcard:hover{transform:translateY(-3px) scale(1.015)!important}
+html body .pc2.cvgcard::before,html body .pc2.cvgcard::after,
+html body .pc2.cvgcard>.art.cvg-inner::before,html body .pc2.cvgcard>.art.cvg-inner::after,
+html body .pc2.cvgcard .cv-pc-wm,html body .pc2.cvgcard .cvk,html body .pc2.cvgcard .cvf,
+html body .pc2.cvgcard .cvr,html body .pc2.cvgcard .pr,html body .pc2.cvgcard .rb,
+html body .pc2.cvgcard .os,html body .pc2.cvgcard .unc{display:none!important;content:none!important}
 
-/* Inner metallic frame */
+/* Main single-layer card shell */
 html body .pc2.cvgcard>.art.cvg-inner{
   position:relative!important;
   width:100%!important;
-  aspect-ratio:4/5!important;
+  aspect-ratio:3/4!important;
   height:auto!important;
-  margin:0!important;
-  padding:0!important;
-  border-radius:11px!important;
+  margin:0!important;padding:0!important;
+  border-radius:14px!important;
   overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
   background:
-    radial-gradient(ellipse 90% 70% at 32% 38%,var(--cc1,#0b5dc7) 0%,var(--cc2,#030f26) 72%,#020612 100%)!important;
-  border:1.5px solid rgba(248,218,124,.82)!important;
-  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)!important;
+    radial-gradient(ellipse 90% 58% at 50% 34%,var(--cc1,#1b355e) 0%,var(--cc2,#08111f) 76%,#050b16 100%)!important;
+  border:1.5px solid color-mix(in srgb,var(--cca,#e8be5f) 60%,rgba(255,255,255,.18))!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.62),0 0 18px color-mix(in srgb,var(--cca,#e8be5f) 20%,transparent)!important;
 }
-.cvg-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.cvg-slash{position:absolute;top:-20%;width:22%;height:140%;transform:rotate(24deg);pointer-events:none}
-.cvg-slash.a{left:8%;background:linear-gradient(180deg,color-mix(in srgb,var(--cca,#e8be5f) 32%,transparent),transparent 78%);opacity:.45}
-.cvg-slash.b{right:14%;width:14%;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 75%);opacity:.35}
-.cvg-wm{
-  position:absolute!important;left:-8%!important;top:14%!important;width:72%!important;height:66%!important;
-  object-fit:contain!important;opacity:.22!important;filter:brightness(1.1) saturate(1.1)!important;
-  pointer-events:none!important;z-index:0!important;
+#next .nc.nextcard.next1 .cvgcard>.art.cvg-inner{
+  border-color:#f3c859!important;
+  box-shadow:0 14px 32px rgba(0,0,0,.7),0 0 24px rgba(243,200,89,.52)!important;
 }
 
-/* Top bar: role shield (left) | flag + OS plane + jersey # (right) */
+/* Single centered background watermark logo (team logo or main Cricket Verse logo if no team) */
+.cvg-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.cvg-wm{
+  position:absolute!important;left:50%!important;top:36%!important;transform:translate(-50%,-50%)!important;
+  width:72%!important;height:52%!important;object-fit:contain!important;
+  opacity:.2!important;filter:brightness(1.08) saturate(1.05)!important;
+  pointer-events:none!important;z-index:0!important;
+}
+.cvg-wm.mainwm{width:84%!important;height:40%!important;opacity:.16!important}
+
+/* Top bar: #Jersey pill (left) | OVERSEAS ✈ pill (right) */
 .cvg-top{
-  position:absolute;top:0;left:0;right:0;z-index:5;
-  display:flex;align-items:flex-start;justify-content:space-between;gap:6px;
-  padding:0!important;pointer-events:none;
+  position:absolute;top:7px;left:7px;right:7px;z-index:5;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;
 }
-.cvg-role{
-  display:grid;place-items:center;width:40px;height:36px;
-  background:linear-gradient(160deg,#0e1b33,#050b18);
-  border-right:1.5px solid #f4cb60;border-bottom:1.5px solid #f4cb60;
-  clip-path:polygon(0 0,100% 0,78% 100%,0 100%);
-  color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.6);
+.cvg-jntop{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:3px 8px;border-radius:7px;
+  background:rgba(8,15,28,.86);border:1.5px solid #e8be5f;
+  font:800 12px/1 Sora,Oswald,sans-serif;color:#ffd86b;letter-spacing:.02em;font-variant-numeric:tabular-nums;
 }
-.cvg-role svg{width:19px;height:19px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
-.cvg-tr{
-  display:inline-flex;align-items:center;gap:5px;
-  margin:7px 8px 0 0;padding:3px 8px;border-radius:7px;
-  background:rgba(5,11,24,.78);border:1px solid rgba(244,203,96,.52);
-  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+.cvg-ostop{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 8px;border-radius:7px;
+  background:linear-gradient(135deg,#0f766e,#115e59);border:1px solid rgba(94,234,212,.55);
+  font:800 9.5px/1 Outfit,Sora,sans-serif;letter-spacing:.06em;color:#fff;white-space:nowrap;
 }
-.cvg-fl img,.cvg-fl .cfl{display:block;width:22px!important;height:15px!important;object-fit:cover!important;border-radius:2px!important;margin:0!important;position:static!important}
-.cvg-sep{width:1px;height:13px;background:rgba(244,203,96,.68);flex:none}
-.cvg-os{display:inline-flex;align-items:center;color:#fff;font-size:13px;line-height:1}
-.cvg-os svg{width:13px;height:13px}
-.cvg-jn{font:800 12px/1 Sora,Oswald,sans-serif;color:#ffe28a;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.cvg-ostop svg{width:10px;height:10px;flex:none}
 
 /* Center player photo */
 .cvg-photo{
-  position:absolute;inset:12px 0 42px 0;z-index:2;
-  display:flex;align-items:flex-end;justify-content:center;
-  overflow:hidden;pointer-events:none;
+  position:absolute;top:12px;left:0;right:0;bottom:34%;z-index:2;
+  display:flex;align-items:flex-end;justify-content:center;overflow:hidden;pointer-events:none;
 }
 .cvg-photo img,.cvg-photo .cvp{
-  position:static!important;width:96%!important;height:100%!important;
-  max-width:none!important;object-fit:cover!important;object-position:top center!important;
-  transform:none!important;margin:0!important;border:0!important;border-radius:0!important;
-  filter:drop-shadow(0 10px 22px rgba(0,0,0,.65))!important;
+  position:static!important;width:90%!important;height:100%!important;max-width:none!important;
+  object-fit:cover!important;object-position:top center!important;margin:0!important;
+  border:0!important;border-radius:0!important;transform:none!important;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.62))!important;
 }
-.cvg-photo .cvk,.cvg-photo .cvf,.cvg-photo .cvr{display:none!important}
-.cvg-photo svg.fig{position:static!important;width:82%!important;height:94%!important;transform:none!important}
+.cvg-photo svg.fig{position:static!important;width:82%!important;height:96%!important;transform:none!important}
 
-/* Bottom gold-framed nameplate + octagon rating badge */
-.cvg-plate{
-  position:absolute;left:5px;right:5px;bottom:5px;z-index:6;
-  display:grid;grid-template-columns:minmax(0,1fr) 1px auto;align-items:center;gap:8px;
-  min-height:42px;padding:4px 5px 4px 12px;
-  background:linear-gradient(180deg,rgba(8,16,32,.96),rgba(3,7,18,.98));
-  border:1.5px solid #f4cb60;border-radius:9px;
-  box-shadow:0 6px 18px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.16);
-  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+/* Trapezoid gold-trimmed nameplate banner */
+.cvg-banner{
+  position:relative;z-index:5;margin:0 5px;padding:6px 10px 5px;text-align:center;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--cc1,#1b355e) 38%,#0d1b30),#08111f);
+  border-top:2px solid #e8be5f;border-bottom:2px solid #e8be5f;
+  clip-path:polygon(0 0,100% 0,95% 100%,5% 100%);
+  box-shadow:0 6px 16px rgba(0,0,0,.65);
 }
 .cvg-nm{
-  font:800 italic clamp(12.5px,1.25vw,15px)/1.12 Sora,Outfit,Manrope,sans-serif!important;
-  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  display:block;font:800 clamp(11.5px,1.1vw,14px)/1.12 Sora,Outfit,sans-serif!important;
+  text-transform:uppercase;letter-spacing:.03em;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;padding:0!important;
+}
+.cvg-sub{
+  display:block;margin-top:2px;font:600 9px/1 Outfit,sans-serif!important;
+  letter-spacing:.14em;color:#c3d0e3!important;-webkit-text-fill-color:#c3d0e3!important;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  text-shadow:0 2px 6px rgba(0,0,0,.85);margin:0!important;padding:0!important;
-}
-.cvg-pdiv{width:1px;height:22px;background:rgba(244,203,96,.7)}
-.cvg-rt{
-  display:grid;place-items:center;min-width:42px;height:34px;padding:0 6px;
-  background:linear-gradient(160deg,#122240,#050b18);
-  border:1.5px solid #f4cb60;
-  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
-}
-.cvg-rt b{
-  font:900 italic 19px/1 Oswald,Sora,sans-serif!important;
-  color:#f9cf5a!important;-webkit-text-fill-color:#f9cf5a!important;
-  font-variant-numeric:tabular-nums;margin:0!important;padding:0!important;
-  text-shadow:0 1px 6px rgba(0,0,0,.9);
 }
 
-/* Compact adjustments for dense All Players grid / narrow mobile / small upcoming cards */
-.libgrid.xs .cvg-role{width:28px;height:26px}.libgrid.xs .cvg-role svg{width:14px;height:14px}
-.libgrid.xs .cvg-tr{margin:4px 4px 0 0;padding:2px 5px;gap:3px}
-.libgrid.xs .cvg-fl .cfl{width:15px!important;height:10px!important}
-.libgrid.xs .cvg-jn{font-size:10px}
-.libgrid.xs .cvg-plate{min-height:30px;padding:2px 3px 2px 6px;gap:4px}
-.libgrid.xs .cvg-nm{font-size:10px!important}
-.libgrid.xs .cvg-rt{min-width:28px;height:24px;padding:0 3px}
-.libgrid.xs .cvg-rt b{font-size:13px!important}
-.libgrid.sm .cvg-role{width:32px;height:29px}.libgrid.sm .cvg-role svg{width:16px;height:16px}
-.libgrid.sm .cvg-plate{min-height:34px;padding:3px 4px 3px 8px;gap:5px}
-.libgrid.sm .cvg-nm{font-size:11.5px!important}
-.libgrid.sm .cvg-rt{min-width:34px;height:27px;padding:0 4px}
-.libgrid.sm .cvg-rt b{font-size:15px!important}
+/* Bottom badge row: Flag+Code | Role Medallion | Jersey/OS Chip */
+.cvg-badges{
+  position:relative;z-index:5;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;
+  padding:5px 7px 4px;
+  background:rgba(5,10,20,.92);
+}
+.cvg-lchip{
+  display:inline-flex;align-items:center;gap:4px;justify-self:start;
+  padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);
+}
+.cvg-lchip img,.cvg-lchip .cfl{display:block;width:15px!important;height:11px!important;object-fit:cover!important;border-radius:2px!important;margin:0!important;position:static!important}
+.cvg-lchip b{font:800 9.5px/1 Sora,sans-serif!important;color:#fff!important;-webkit-text-fill-color:#fff!important;margin:0!important;padding:0!important}
+.cvg-rolec{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cvg-rball{
+  display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(160deg,#15243e,#070d1a);border:1.5px solid #e8be5f;color:#f3cb63;
+  box-shadow:0 2px 10px rgba(0,0,0,.6);
+}
+.cvg-rball svg{width:14px;height:14px}
+.cvg-rolec small{font:700 7px/1 Outfit,sans-serif;letter-spacing:.08em;color:#e4ebf7;white-space:nowrap}
+.cvg-rchip{
+  display:inline-flex;align-items:center;justify-self:end;border-radius:6px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+}
+.cvg-rchip b{padding:3px 5px;font:800 9px/1 Sora,sans-serif!important;display:inline-flex;align-items:center;gap:2px;margin:0!important}
+.cvg-rchip .cj{color:#ffd86b!important;-webkit-text-fill-color:#ffd86b!important}
+.cvg-rchip .co{background:#0f766e;color:#fff!important;-webkit-text-fill-color:#fff!important}
+.cvg-rchip .co svg{width:9px;height:9px}
 
-/* Strip any legacy duplicate layers, logos, or old corner icons inside .cvgcard */
-html body .pc2.cvgcard::before,html body .pc2.cvgcard::after,
-html body .pc2.cvgcard>.art.cvg-inner::before,html body .pc2.cvgcard>.art.cvg-inner::after{
-  display:none!important;content:none!important;
+/* Bottom stat bar: BAT • BOWL • OVR */
+.cvg-statbar{
+  position:relative;z-index:5;
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  padding:4px 6px 5px;background:#040812;border-top:1px solid rgba(255,255,255,.1);
+  font:700 8.5px/1 Sora,Outfit,sans-serif;letter-spacing:.03em;color:#c7d3e6;font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-html body .pc2.cvgcard .cv-pc-wm,
-html body .pc2.cvgcard .cvk,
-html body .pc2.cvgcard .cvf,
-html body .pc2.cvgcard .cvr,
-html body .pc2.cvgcard .pr,
-html body .pc2.cvgcard .rb,
-html body .pc2.cvgcard .os,
-html body .pc2.cvgcard .unc{
-  display:none!important;
-}
-.cvg-wm{
-  position:absolute!important;left:50%!important;top:44%!important;transform:translate(-50%,-50%)!important;
-  width:72%!important;height:66%!important;object-fit:contain!important;opacity:.16!important;
-  filter:brightness(1.08) saturate(1)!important;pointer-events:none!important;z-index:0!important;
-}
+.cvg-statbar i{font-style:normal;opacity:.45}
+.cvg-statbar b{color:#f9cf5a!important;-webkit-text-fill-color:#f9cf5a!important;margin:0!important;padding:0!important;font-size:9px!important}
+.cvg-statbar .ovr b{font-size:9.5px!important}
+
+/* Compact mode for dense All Players grid */
+.libgrid.xs .cvg-top{top:4px;left:4px;right:4px}
+.libgrid.xs .cvg-jntop{padding:2px 5px;font-size:9px}
+.libgrid.xs .cvg-ostop{padding:2px 4px;font-size:7px}
+.libgrid.xs .cvg-banner{margin:0 3px;padding:3px 5px}
+.libgrid.xs .cvg-nm{font-size:9px!important}
+.libgrid.xs .cvg-sub,.libgrid.xs .cvg-rolec small{display:none!important}
+.libgrid.xs .cvg-badges{padding:3px 4px}
+.libgrid.xs .cvg-rball{width:20px;height:20px}.libgrid.xs .cvg-rball svg{width:11px;height:11px}
+.libgrid.xs .cvg-lchip{padding:2px 3px}.libgrid.xs .cvg-lchip b,.libgrid.xs .cvg-rchip b{font-size:7.5px!important}
+.libgrid.xs .cvg-statbar{font-size:7px;padding:3px 2px}.libgrid.xs .cvg-statbar i:first-of-type,.libgrid.xs .cvg-statbar span:nth-of-type(2){display:none}
+.libgrid.sm .cvg-nm{font-size:10.5px!important}
+.libgrid.sm .cvg-statbar{font-size:7.5px;padding:3px 4px}
 
 /* Dedicated full-screen All players / Team squads views */
 #libV .libtop{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:12px max(2vw,16px)!important;background:#070c18!important;border-bottom:1px solid rgba(244,203,96,.22)!important}
