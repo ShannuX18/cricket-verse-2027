@@ -7977,7 +7977,7 @@ function renderTrade(S,st,my){const T=G.tr||(G.tr={give:null,team:null,want:null
       const g=T.give,w=T.want;let deal;
       if(g==null||w==null)deal='<p class="mute" style="margin:0">Select a player on each side.</p>';
       else{const ok=tradeOK(S,my,T.team,g,w),pm=purseOf(S,my)+PL[g].price-PL[w].price,pt=purseOf(S,T.team)+PL[w].price-PL[g].price;
-        deal=`<div class="swap"><div class="nc"><div class="art" style="--tc:${TEAMS[my][2]}">${cardFig(PL[g],my)}</div><b>${esc(PL[g].n)}</b><small>${money(PL[g].price)}</small></div><div class="arr" aria-hidden="true">⇄</div><div class="nc"><div class="art" style="--tc:${TEAMS[T.team][2]}">${cardFig(PL[w],T.team)}</div><b>${esc(PL[w].n)}</b><small>${money(PL[w].price)}</small></div></div>
+        deal=`<div class="swap cv-deal-swap">${cvGoldCard(g,my,'trcard')}<div class="arr" aria-hidden="true">⇄</div>${cvGoldCard(w,T.team,'trcard')}</div>
         <p class="dealline">Your purse after: <b>${money(pm)}</b><br>${TEAMS[T.team][0]} purse after: <b>${money(pt)}</b></p>${ok?'':'<p class="tag hot">This swap breaks a purse or overseas limit</p>'}`;}
       $('#trDeal').innerHTML=deal;$('#trSend').disabled=!(g!=null&&w!=null&&tradeOK(S,my,T.team,g,w));});}
   once('troffers',JSON.stringify([S.offers,my,S.teams.map(x=>x.o)]),()=>{const os=(S.offers||[]).slice().reverse();
@@ -8081,7 +8081,7 @@ function renderArena0(S,st,my){
     else{const x=st[my],c=retCost(retIdx(S,my));$('#myTitle').innerHTML=`${esc(TEAMS[my][1])} <small><span class="${pcCls(x.purse)}">${money(x.purse)}</span> left, squad ${x.n} of 25, ${MAXOS-x.os} overseas left${x.n<MINSQ?`, <span class="shorttxt">need ${MINSQ-x.n} more to reach 23</span>`:''}</small>`;
       $('#mySq').innerHTML=ownedHTML(ownedOf(S,st,my),my);}});
   once('next',S.i+':'+S.order.length+':'+(G.isHost&&G.nxSel?1:0),()=>{const nb=$('#nxBar');if(nb)nb.classList.toggle('hide',!G.isHost||S.phase==='done');if(!G.isHost)G.nxSel=0;const sel=G.nxSel&&G.isHost;G.nxPick=(G.nxPick||[]).filter(q=>S.order.indexOf(q)>S.i);nxSync();const up=S.order.slice(S.i+1,S.i+(sel?41:11)),left=S.order.length-S.i-1;{const cu=PL[S.order[S.i]],inP=S.order.slice(S.i+1).filter(q=>poolNo(PL[q])===poolNo(cu)).length;$('#nextNote').textContent=!left?'last lot':blind(S)?left+' more in the pool':inP+' more in Pool '+poolNo(cu)+(left>inP?', '+(left-inP)+' in later pools':'');}
-    $('#next').innerHTML=up.length?up.map((q,k)=>{const P=PL[q],bl=blind(S),tm=TI[P.team]??-1,col=tm>=0?TEAMS[tm][2]:'#605267';return `<div class="nc${k===0?' first':''}${!bl&&k>0&&poolNo(P)!==poolNo(PL[up[k-1]])?' newpool':''}${sel&&(G.nxPick||[]).includes(q)?' picked':''}${sel?' selmode':''}" data-p="${q}"><div class="art${bl?' blindart':''}" style="--tc:${col}"><span class="k">${k===0?'Next':bl?money(P.b):'Pool '+poolNo(P)}</span>${bl&&tm>=0?`<span class="tb">${badge(tm)}</span>`:''}<span class="rb" title="${ROLE[P.role]}">${RICON[P.role]}</span>${cardFig(P,tm>=0?tm:1,bl,k===0?'hi':'lazy')}${sel?'<span class="tick" aria-hidden="true">✓</span>':''}</div><b title="${bl?'Mystery player':esc(P.n)}">${bl?MYSTERY:esc(P.n)}</b><small>${bl?ROLE[P.role]:poolName(P)}${k===0?', base '+money(P.b):''}</small></div>`;}).join(''):'<p class="mute" style="margin:0">This is the last lot.</p>';});}
+    $('#next').innerHTML=up.length?up.map((q,k)=>{const P=PL[q],bl=blind(S),tm=TI[P.team]??-1;return `<div class="nc${k===0?' first':''}${!bl&&k>0&&poolNo(P)!==poolNo(PL[up[k-1]])?' newpool':''}${sel&&(G.nxPick||[]).includes(q)?' picked':''}${sel?' selmode':''}${bl?' blindnc':''}" data-p="${q}" data-pi="${bl?'':q}">${bl?`<div class="art blindart" style="--tc:${tm>=0?TEAMS[tm][2]:'#605267'}"><span class="k">${k===0?'Next':'?'}</span>${tm>=0?`<span class="tb">${badge(tm)}</span>`:''}<span class="rb" title="${ROLE[P.role]}">${RICON[P.role]}</span>${cardFig(P,tm>=0?tm:1,true,k===0?'hi':'lazy')}${sel?'<span class="tick" aria-hidden="true">✓</span>':''}</div><b title="Mystery player">${MYSTERY}</b><small>${ROLE[P.role]}</small>`:cvGoldCard(q,tm,'nextcard'+(k===0?' next1':''),k===0?'hi':'lazy',sel?'<span class="tick" aria-hidden="true">✓</span>':'')}</div>`;}).join(''):'<p class="mute" style="margin:0">This is the last lot.</p>';});}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-rtmgo]');if(!g)return;const S=G.S;if(!S||!S.rtm)return;
   const inp=g.parentElement.querySelector('[data-rtmin]'),cr=parseFloat(inp&&inp.value);
   if(!(cr>0)||cr>500){toast('Enter the raise in ₹ Cr, for example 2');return;}
@@ -8493,43 +8493,88 @@ window.__cv={get NR(){return NR},get SFX(){return SFX},act:a=>act(a),tOf:tOf,sta
 function cvStars(r){const n=Math.max(1,Math.min(5,Math.round(((Number(r)||60)-55)/45*10)/2));let h='<span class="cv-stars" aria-label="Rating '+esc(r)+'">';for(let i=1;i<=5;i++){h+=n>=i?'<i class="st on">★</i>':n>=i-0.5?'<i class="st half">★</i>':'<i class="st">★</i>';}return h+'<b class="stn">'+esc(r)+'</b></span>';}
 window.__cvStars=cvStars;
 const ROLE_SEC=[['BAT','Batters'],['WK','Wicketkeepers'],['AR','All-rounders'],['BOWL','Bowlers']];
+const CV_CARD_PAL={
+  CSK:['#d1a000','#1c1402','#f9cd05'],
+  MI:['#0b5dc7','#030f26','#1d8cff'],
+  RCB:['#9e0c18','#071127','#e11d2a'],
+  KKR:['#4f2796','#0d061b','#f2c94c'],
+  SRH:['#c94200','#1a0802','#ff7a22'],
+  RR:['#b61666','#081533','#ea1a85'],
+  DC:['#1340a3','#160711','#ef233c'],
+  PBKS:['#9e121f','#12060a','#e5e7eb'],
+  GT:['#19466e','#060d1c','#2dd4bf'],
+  LSG:['#0878a6','#1b0e05','#ff7a30']
+};
+function cvGoldCard(i,t,extraCls,mode,extraHtml){
+  const p=PL[i];if(!p)return '';
+  const tmIdx=(Number.isInteger(t)&&TEAMS[t])?t:(TI[p.team]!=null?TI[p.team]:-1);
+  const T=tmIdx>=0?TEAMS[tmIdx]:null;
+  const code=T?T[0]:'';
+  const pal=CV_CARD_PAL[code]||['#1d3b6f','#070d1c','#e8be5f'];
+  const wm=(code&&window.__cvTeamLogo&&window.__cvTeamLogo(code))||(code?`logos/${code}.svg`:'');
+  const jn=typeof cvNum==='function'?cvNum(p.n):'';
+  const osHtml=p.os?`<span class="cvg-sep"></span><span class="cvg-os" title="Overseas">${PLANE}</span>`:'';
+  const jnHtml=jn!==''?`<span class="cvg-sep"></span><span class="cvg-jn" title="Jersey #${esc(jn)}">#${esc(jn)}</span>`:'';
+  return `<div class="pc2 cvgcard${extraCls?' '+extraCls:''}" data-pi="${i}" style="--cc1:${pal[0]};--cc2:${pal[1]};--cca:${pal[2]};--tc:${T?T[2]:'#1d3b6f'}">
+    <div class="art cvg-inner">
+      <div class="cvg-bg">${wm?`<img class="cvg-wm" alt="" src="${wm}" loading="lazy" draggable="false">`:''}<i class="cvg-slash a"></i><i class="cvg-slash b"></i></div>
+      <div class="cvg-top">
+        <span class="cvg-role" title="${esc(ROLE[p.role]||p.role)}">${RICON[p.role]||''}</span>
+        <span class="cvg-tr"><span class="cvg-fl">${cvFl(p.c)}</span>${osHtml}${jnHtml}</span>
+      </div>
+      <div class="cvg-photo">${cardFig(p,tmIdx>=0?tmIdx:0,0,mode||'lazy')}</div>
+      <div class="cvg-plate">
+        <b class="cvg-nm" title="${esc(p.n)}">${esc(p.n)}</b>
+        <span class="cvg-pdiv"></span>
+        <span class="cvg-rt" aria-label="Rating ${esc(p.r)}"><b>${esc(p.r)}</b></span>
+      </div>
+      ${extraHtml||''}
+    </div>
+  </div>`;
+}
+window.__cvGoldCard=cvGoldCard;
 const ownedOf=(S,st,t)=>{const c=retCost(retIdx(S,t));return[...retIdx(S,t).map((q,k)=>({p:q,a:c[k],ret:1})),...st[t].pl.map(([q,a,r])=>({p:q,a,rtm:r}))];};
-const ownedHTML=(list,t)=>ROLE_SEC.map(([r,label])=>{const l=list.filter(x=>PL[x.p].role===r).sort((a,b)=>PL[b.p].r-PL[a.p].r);if(!l.length)return '';return `<div class="orole"><h5>${label} <small>${l.length}</small></h5><div class="sq">${l.map(x=>{const p=PL[x.p],bp=p.b0!=null?p.b0:p.b;return `<div class="pc2 ${x.ret?'':'buy'}" data-pi="${x.p}" style="--tc:${TEAMS[t]?TEAMS[t][2]:'#605267'}"><div class="art"><span class="pr">${money(x.a)}</span><span class="rb" title="${ROLE[p.role]}">${RICON[p.role]}</span>${cardFig(p,TEAMS[t]?t:0,0,'lazy')}</div><b title="${esc(p.n)}">${esc(p.n)}</b><div class="cv-pcmeta"><span class="cv-fl">${cvFl(p.c)}</span><span class="cv-rl">${x.rtm?'RTM · ':x.ret?'RET · ':''}${ROLE[p.role]}</span></div><div class="cv-pstrip"><span><small>Base</small><b>${money(bp)}</b></span><span class="paid"><small>${x.ret?'Kept':'Paid'}</small><b>${money(x.a)}</b></span></div>${cvStars(p.r)}</div>`;}).join('')}</div></div>`;}).join('')||'<span class="mute">No players yet.</span>';
-function renderSquads(){const t=sqTeam,T=TEAMS[t],sq=SQUAD[t],tot=sumL(retCost(sq)),os=sq.filter(i=>PL[i].os).length;
-  const ts=$('#teamSeg');if(ts)ts.innerHTML=TEAMS.map((x,i)=>`<button role="tab" aria-selected="${i===t}" data-sq="${i}">${badge(i)}${cvTabLbl(i)}</button>`).join('');
+const ownedHTML=(list,t)=>ROLE_SEC.map(([r,label])=>{const l=list.filter(x=>PL[x.p].role===r).sort((a,b)=>PL[b.p].r-PL[a.p].r);if(!l.length)return '';return `<div class="orole"><h5>${label} <small>${l.length}</small></h5><div class="sq">${l.map(x=>cvGoldCard(x.p,t)).join('')}</div></div>`;}).join('')||'<span class="mute">No players yet.</span>';
+function renderSquads(keepTabs){const t=sqTeam,T=TEAMS[t],sq=SQUAD[t],tot=sumL(retCost(sq)),os=sq.filter(i=>PL[i].os).length;
+  const ts=$('#teamSeg');
+  if(ts){
+    if(!keepTabs||!ts.children.length)ts.innerHTML=TEAMS.map((x,i)=>`<button type="button" role="tab" aria-selected="${i===t}" data-sq="${i}">${badge(i)}${cvTabLbl(i)}</button>`).join('');
+    else ts.querySelectorAll('[data-sq]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.sq===t)));
+  }
   $('#sqSum').innerHTML=`<div class="sqhero" style="--tc:${T[2]};${cvSqVars(t)}">${cvSqHero(t,cvOwner(t))}
     <div class="stats"><div><b>${sq.length}</b><span>players</span></div><div><b>${os}</b><span>overseas</span></div><div><b>${money(tot)}</b><span>2027 salaries</span></div><div><b>${money(MINI_PURSE-tot)}</b><span>left of ₹130 Cr</span></div><div><b>${money(T[4])}</b><span>official purse left</span></div></div></div>`;
   $('#sqBody').innerHTML=ROLE_SEC.map(([r,label])=>{const list=sq.filter(i=>PL[i].role===r);if(!list.length)return '';
-    return `<section class="rsec cv-sqbody-up"><h3>${label}<small>${list.length}</small></h3><div class="pgrid">${list.map(i=>{const p=PL[i],bp=p.b0!=null?p.b0:p.b,showR=!(G.S&&G.S.phase!=='done');return `<div class="pc2" data-pi="${i}" style="--tc:${T[2]}"><div class="art"><span class="pr">${money(p.price)}</span>${p.os?`<span class="os">${PLANE}</span>`:p.unc?'<span class="unc">Uncapped</span>':''}<span class="rb" title="${ROLE[p.role]}">${RICON[p.role]}</span>${cardFig(p,t,0,'lazy')}</div><b title="${esc(p.n)}">${esc(p.n)}</b><div class="cv-pcmeta"><span class="cv-fl">${cvFl(p.c)}</span><span class="cv-rl">${ROLE[p.role]}</span></div><div class="cv-pstrip"><span><small>Base</small><b>${money(bp)}</b></span><span class="paid"><small>Salary</small><b>${money(p.price)}</b></span></div>${showR?cvStars(p.r):''}</div>`;}).join('')}</div></section>`;}).join('');}
+    return `<section class="rsec cv-sqbody-up"><h3>${label}<small>${list.length}</small></h3><div class="pgrid cvggrid">${list.map(i=>cvGoldCard(i,t)).join('')}</div></section>`;}).join('');}
 function openSquads(){if(!$('#squadsV').classList.contains('hide'))return closeSquads();sqPrev=['#lobby','#game'].find(s=>!$(s).classList.contains('hide'))||'#lobby';$(sqPrev).classList.add('hide');
   const my=G.S?myTeam(G.S):-1;if(my>=0)sqTeam=my;renderSquads();$('#squadsV').classList.remove('hide');$('#squadsBtn').textContent='Close squads';window.scrollTo(0,0);}
 function closeSquads(){$('#squadsV').classList.add('hide');$('#teamsV').classList.add('hide');$('#teamsBtn').textContent='All teams';$(sqPrev||'#lobby').classList.remove('hide');$('#squadsBtn').textContent='Squads';}
 $('#squadsBtn').addEventListener('click',()=>{if(!$('#teamsV').classList.contains('hide'))closeTeams();openSquads();});
 /* ---------- all teams view: every franchise's current squad by category ---------- */
 let tmTeam=0,tmPrev=null;
-function renderTeams0(){const S=G.S,seg=$('#tmSeg');if(!seg)return;
-  seg._n=TEAMS.map((x,i)=>`<button role="tab" aria-selected="${i===tmTeam}" data-tm="${i}">${badge(i)}${cvTabLbl(i)}</button>`).join('');
+function renderTeams0(keepTabs){const S=G.S,seg=$('#tmSeg');if(!seg)return;
+  if(!keepTabs||!seg.children.length)seg._n=TEAMS.map((x,i)=>`<button type="button" role="tab" aria-selected="${i===tmTeam}" data-tm="${i}">${badge(i)}${cvTabLbl(i)}</button>`).join('');
+  else{seg._n=undefined;seg.querySelectorAll('[data-tm]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.tm===tmTeam)));}
   if(!S){$('#tmSum')._n='<p class="mute">Join or start an auction room to see every team here.</p>';$('#tmBody')._n='';return;}
   const st=stats(S),t=tmTeam,T=TEAMS[t],x=st[t],list=ownedOf(S,st,t),own=S.teams[t]&&S.teams[t].o;
   $('#tmSum')._n=`<div class="sqhero" style="--tc:${T[2]};${cvSqVars(t)}">${cvSqHero(t,own)}<div class="stats"><div><b>${x.n}</b><span>players</span></div><div><b>${x.os}</b><span>overseas</span></div><div><b>${money(x.purse)}</b><span>purse left</span></div><div><b>${own?esc(own):'AI'}</b><span>owner</span></div></div></div>`;
   $('#tmBody')._n=ROLE_SEC.map(([r,label])=>{const l=list.filter(y=>PL[y.p].role===r).sort((a,b)=>PL[b.p].r-PL[a.p].r);if(!l.length)return '';
-    return `<section class="rsec"><h3>${label}<small>${l.length}</small></h3><div class="pgrid">${l.map(y=>{const q=PL[y.p];return `<div class="pc2"><div class="art" style="--tc:${T[2]}"><span class="pr">${money(y.a)}</span>${q.os?`<span class="os">${PLANE}</span>`:q.unc?'<span class="unc">Uncapped</span>':''}<span class="rb" title="${ROLE[q.role]}">${RICON[q.role]}</span>${cardFig(q,t,0,'lazy')}</div><b title="${esc(q.n)}">${esc(q.n)}</b><small>${q.c}${(G.S&&G.S.phase!=='done')?'':', rating '+q.r}, ${y.ret?'retained':y.rtm?'bought (RTM)':'bought'}</small></div>`;}).join('')}</div></section>`;}).join('')||'<p class="mute">No players in this squad yet.</p>';}
-function renderTeams(){renderTeams0();[$('#tmSeg'),$('#tmSum'),$('#tmBody')].forEach(e=>{if(e&&e._n!==undefined&&e._h!==e._n){e._h=e._n;e.innerHTML=e._n;}});}
+    return `<section class="rsec"><h3>${label}<small>${l.length}</small></h3><div class="pgrid cvggrid">${l.map(y=>cvGoldCard(y.p,t)).join('')}</div></section>`;}).join('')||'<p class="mute">No players in this squad yet.</p>';}
+function renderTeams(keepTabs){renderTeams0(keepTabs);[$('#tmSeg'),$('#tmSum'),$('#tmBody')].forEach(e=>{if(e&&e._n!==undefined&&e._h!==e._n){e._h=e._n;e.innerHTML=e._n;}});}
 function openTeams(){if(!$('#teamsV').classList.contains('hide'))return closeTeams();if(!$('#squadsV').classList.contains('hide'))closeSquads();
   tmPrev=['#lobby','#game'].find(q=>!$(q).classList.contains('hide'))||'#lobby';$(tmPrev).classList.add('hide');
   const my=G.S?myTeam(G.S):-1;if(my>=0)tmTeam=my;renderTeams();$('#teamsV').classList.remove('hide');$('#teamsBtn').textContent='Close teams';window.scrollTo(0,0);}
 function closeTeams(){$('#teamsV').classList.add('hide');$(tmPrev||'#lobby').classList.remove('hide');$('#teamsBtn').textContent='All teams';}
 $('#teamsBtn').addEventListener('click',openTeams);$('#tmClose').addEventListener('click',closeTeams);
-$('#tmSeg').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(b){tmTeam=+b.dataset.tm;renderTeams();}});
+$('#tmSeg').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(b){tmTeam=+b.dataset.tm;renderTeams(true);}});
 
 $('#sndBtn').addEventListener('click',()=>{if(window.CVSoundPanel)CVSoundPanel.toggle($('#sndBtn'));else{SFX.toggle();syncSnd();}});syncSnd();$('#sqClose').addEventListener('click',closeSquads);
-$('#teamSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(b){sqTeam=+b.dataset.sq;renderSquads();}});
-$('#teamSeg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){sqTeam=(sqTeam+(e.key==='ArrowRight'?1:9))%10;renderSquads();$('#teamSeg').querySelector('[aria-selected=true]').focus();}});
+$('#teamSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(b){sqTeam=+b.dataset.sq;renderSquads(true);}});
+$('#teamSeg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){sqTeam=(sqTeam+(e.key==='ArrowRight'?1:9))%10;renderSquads(true);$('#teamSeg').querySelector('[aria-selected=true]').focus();}});
 
 /* ---------- all players + team squads tabs (photo cards, no text animation) ---------- */
 {const lib=$('#libV'),body=$('#libBody');let tab='all',libT=-1;
 const tcol=t=>TEAMS[t]?TEAMS[t][2]:'#605267';
-const libCard=(i,t,pr,note)=>{const p=PL[i],tt=TEAMS[t]?t:0,bp=p.b0!=null?p.b0:p.b,showR=!hideR(),tmLbl=p.team&&p.team!=='NEW'?p.team:'';const strip=pr?`<div class="cv-pstrip"><span><small>Base</small><b>${money(bp)}</b></span><span class="paid"><small>Paid</small><b>${pr}</b></span></div>`:`<div class="cv-pstrip single"><span><small>Base</small><b>${money(bp)}</b></span>${tmLbl?`<span><small>Team</small><b>${esc(tmLbl)}</b></span>`:''}</div>`;const tagNote=note?String(note).replace(/,?\s*rating\s+\d+/i,'').trim():'';return `<div class="pc2" data-pi="${i}" style="--tc:${tcol(t)}"><div class="art">${pr?`<span class="pr">${pr}</span>`:''}<span class="rb" title="${ROLE[p.role]}">${RICON[p.role]}</span>${cardFig(p,tt,0,'lazy')}</div><b title="${esc(p.n)}">${esc(p.n)}</b><div class="cv-pcmeta"><span class="cv-fl">${cvFl(p.c)}</span><span class="cv-rl">${ROLE[p.role]}${tagNote?' · '+esc(tagNote):''}</span></div>${strip}${showR?cvStars(p.r):''}</div>`;};
+const libCard=(i,t)=>cvGoldCard(i,t);
 const byRating=(a,b)=>PL[b].r-PL[a].r||PL[a].n.localeCompare(PL[b].n);
 const hideR=()=>G.S&&G.S.phase!=='done';
 function allPlayers(){const seen=new Set(),first=['Virat Kohli','Shubman Gill'];
@@ -8542,13 +8587,14 @@ function pgFit(){const grid=$('#pgGrid'),wrap=$('#pgWrap');if(!grid||!wrap||!ALL
   const W=wrap.clientWidth,H=wrap.clientHeight,gx=W<560?6:10,gy=W<560?6:10;pgFit._wh=W+'x'+H;
   const probe=libCard(ALL[0],TI[PL[ALL[0]].team],'',hideR()?'':'rating '+PL[ALL[0]].r);
   let best=null,mid=null,fallback=null;
-  for(let cols=3;cols<=12;cols++){const w=(W-gx*(cols-1))/cols;if(w<54)break;
+  for(let cols=3;cols<=10;cols++){const w=(W-gx*(cols-1))/cols;if(w<92)break;
     grid.style.cssText=`grid-template-columns:repeat(${cols},minmax(0,1fr));gap:${gy}px ${gx}px`;
-    grid.innerHTML=probe;const c=grid.firstElementChild,art=c.querySelector('.art');
-    const textH=c.offsetHeight-art.offsetHeight+0;const rows=Math.max(1,Math.floor((H+gy)/(w+textH+gy)));
+    grid.innerHTML=probe;const c=grid.firstElementChild;
+    const ch=Math.max(w*1.2,c?c.offsetHeight:w*1.25);
+    const rows=Math.max(1,Math.floor((H+gy)/(ch+gy)));
     const n=cols*rows,o={cols,rows,n,w};
     if(!fallback||n>fallback.n)fallback=o;
-    if(n>=25&&n<=36&&w>=64&&(!best||w>best.w))best=o;if(n>=16&&n<=36&&w>=60&&(!mid||n>mid.n))mid=o;}
+    if(n>=12&&n<=24&&w>=118&&(!best||w>best.w))best=o;if(n>=8&&n<=28&&w>=96&&(!mid||n>mid.n))mid=o;}
   const L=best||mid||fallback||{cols:3,rows:3,n:9,w:80};
   pgSize=L.n;grid.dataset.cols=L.cols;grid.dataset.rows=L.rows;
   grid.style.cssText=`grid-template-columns:repeat(${L.cols},minmax(0,1fr));grid-template-rows:repeat(${L.rows},auto);gap:${gy}px ${gx}px;--cw:${Math.round(L.w)}px`;
@@ -8578,7 +8624,7 @@ function openLib(which){const was=!lib.classList.contains('hide')&&tab==='teams'
   lib.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.lib===tab));document.body.style.overflow='hidden';body.focus();}
 function closeLib(){lib.classList.add('hide');body.innerHTML='';body.classList.remove('paged');document.body.style.overflow='';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b){openLib(b.dataset.lib);return;}
-  const j=e.target.closest('[data-libteam]');if(j&&lib.contains(j)){libT=+j.dataset.libteam;body.innerHTML=teamSquads();body.scrollTop=0;}});
+  const j=e.target.closest('[data-libteam]');if(j&&lib.contains(j)){const nextT=+j.dataset.libteam;if(nextT===libT)return;libT=nextT;const pop=document.getElementById('cvPlPop');if(pop)pop.classList.add('hide');const seg=body.querySelector('.sqhead');if(seg){seg.querySelectorAll('[data-libteam]').forEach(b=>b.setAttribute('aria-selected',String(+b.dataset.libteam===libT)));const tmp=document.createElement('div');tmp.innerHTML=teamSquads();const oldH=body.querySelector('.sqhero'),newH=tmp.querySelector('.sqhero');const oldP=body.querySelector('.cv-sq-perf'),newP=tmp.querySelector('.cv-sq-perf');const oldR=body.querySelector('.sqroles'),newR=tmp.querySelector('.sqroles');if(oldH&&newH)oldH.replaceWith(newH);if(oldP&&newP)oldP.replaceWith(newP);if(oldR&&newR)oldR.replaceWith(newR);body.scrollTop=0;}else{body.innerHTML=teamSquads();body.scrollTop=0;}}});
 $('#libClose').addEventListener('click',closeLib);
 body.addEventListener('click',e=>{if(e.target.closest('#pgPrev'))pgGo(-1);else if(e.target.closest('#pgNext'))pgGo(1);});
 {let rz=0;addEventListener('resize',()=>{if(rz)return;rz=requestAnimationFrame(()=>{rz=0;if(lib.classList.contains('hide')||tab!=='all')return;const w=$('#pgWrap');if(w&&pgFit._wh===w.clientWidth+'x'+w.clientHeight)return;pgFit();});});}
@@ -23888,8 +23934,8 @@ html[data-skin] .pc2 .art > .fig {
     const st = statsMap[p.n];
     const esc = C.esc || (s => String(s));
     const bp = p.b0 != null ? p.b0 : p.b;
-    const showR = !C.hideR;
-    const stars = showR && window.__cvStars ? window.__cvStars(p.r) : '';
+    const showR = true;
+    const stars = window.__cvStars ? window.__cvStars(p.r) : '';
     const ctry = ctryMap[p.c] || p.c || '—';
 
     let statHTML = '';
@@ -23936,11 +23982,17 @@ html[data-skin] .pc2 .art > .fig {
   }
 
   const isTouch = () => window.matchMedia && matchMedia('(hover: none), (pointer: coarse)').matches;
+  const CARD_SEL = '#libBody .pc2[data-pi], #sqBody .pc2[data-pi], #tmBody .pc2[data-pi], #mySq .pc2[data-pi], #trDeal .pc2[data-pi], #next .nc[data-p]:not(.blindnc)';
+  const piOfCard = card => {
+    const raw = card.dataset.pi || card.dataset.p;
+    if (raw === '' || raw == null) return NaN;
+    return +raw;
+  };
   document.addEventListener('pointerover', e => {
     if (isTouch()) return;
-    const card = e.target && e.target.closest && e.target.closest('#libBody .pc2[data-pi], #sqBody .pc2[data-pi], #mySq .pc2[data-pi]');
+    const card = e.target && e.target.closest && e.target.closest(CARD_SEL);
     if (!card) return;
-    const pi = +card.dataset.pi;
+    const pi = piOfCard(card);
     if (!Number.isFinite(pi)) return;
     clearTimeout(hideT);
     if (curPi === pi && !pop.classList.contains('hide')) return;
@@ -23953,7 +24005,7 @@ html[data-skin] .pc2 .art > .fig {
   });
   document.addEventListener('pointerout', e => {
     if (isTouch()) return;
-    const card = e.target && e.target.closest && e.target.closest('#libBody .pc2[data-pi], #sqBody .pc2[data-pi], #mySq .pc2[data-pi]');
+    const card = e.target && e.target.closest && e.target.closest(CARD_SEL);
     if (!card) return;
     if (e.relatedTarget && card.contains(e.relatedTarget)) return;
     clearTimeout(hideT);
@@ -23966,12 +24018,12 @@ html[data-skin] .pc2 .art > .fig {
     new MutationObserver(() => { if (libEl.classList.contains('hide')) hidePop(); }).observe(libEl, { attributes: true, attributeFilter: ['class'] });
   }
   document.addEventListener('click', e => {
-    if (e.target && e.target.closest && e.target.closest('#libClose, [data-lib], [data-libteam], .skip')) hidePop();
+    if (e.target && e.target.closest && e.target.closest('#libClose, [data-lib], [data-libteam], [data-sq], [data-tm], .skip')) hidePop();
   }, true);
 
   // Mobile tap-to-view details
   document.addEventListener('click', e => {
-    const card = e.target && e.target.closest && e.target.closest('#libBody .pc2[data-pi], #sqBody .pc2[data-pi], #mySq .pc2[data-pi]');
+    const card = e.target && e.target.closest && e.target.closest(CARD_SEL);
     if (!card) return;
     if (!isTouch()) return;
     if (e.target.closest('button, a')) return;
@@ -25024,7 +25076,8 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
   margin: 0 auto 18px !important;
 }
 #libV .sqhead button[data-libteam],
-#teamSeg button[data-sq] {
+#teamSeg button[data-sq],
+#tmSeg button[data-tm] {
   display: grid !important;
   place-items: center !important;
   padding: 10px !important;
@@ -25035,24 +25088,30 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
   font-size: 0 !important;
   gap: 0 !important;
   overflow: hidden !important;
+  cursor: pointer !important;
 }
 #libV .sqhead button[data-libteam] > :not(.badge):not(img),
-#teamSeg button[data-sq] > :not(.badge):not(img) {
+#teamSeg button[data-sq] > :not(.badge):not(img),
+#tmSeg button[data-tm] > :not(.badge):not(img) {
   display: none !important;
 }
 #libV .sqhead button[data-libteam] .badge,
 #libV .sqhead button[data-libteam] img,
 #teamSeg button[data-sq] .badge,
-#teamSeg button[data-sq] img {
+#teamSeg button[data-sq] img,
+#tmSeg button[data-tm] .badge,
+#tmSeg button[data-tm] img {
   width: 38px !important;
   height: 38px !important;
   object-fit: contain !important;
   background: transparent !important;
   box-shadow: none !important;
   border: 0 !important;
+  pointer-events: none !important;
 }
 #libV .sqhead button[aria-selected="true"],
-#teamSeg button[aria-selected="true"] {
+#teamSeg button[aria-selected="true"],
+#tmSeg button[aria-selected="true"] {
   border-color: var(--ea-gold, var(--tm-a,#E8B44A)) !important;
   background: color-mix(in srgb, var(--ea-gold, var(--tm-a,#E8B44A)) 18%, transparent) !important;
 }
@@ -26837,7 +26896,7 @@ var keep=/\.sw\b|data-t=|data-team=["']?(csk|mi|rcb|kkr|srh|rr|dc|pbks|gt|lsg)|\
 function walk(rules){for(var i=0;i<rules.length;i++){var r=rules[i];
   if(r.style&&!(r.selectorText&&keep.test(r.selectorText))&&!done.has(r)){var o=r.style.cssText,n=cache[o];if(n===undefined)n=cache[o]=swap(o);if(n!==o){done.set(r,o);r.style.cssText=n}}
   if(r.cssRules&&r.cssRules.length)walk(r.cssRules)}}
-function sheets(){if(!cur)return;Array.prototype.forEach.call(document.styleSheets,function(s){var id=s.ownerNode&&s.ownerNode.id;if(id==='cv-team-worlds'||id==='cv-team-glass')return;try{walk(s.cssRules)}catch(e){}})}
+function sheets(){if(!cur)return;Array.prototype.forEach.call(document.styleSheets,function(s){var id=s.ownerNode&&s.ownerNode.id;if(id==='cv-team-worlds'||id==='cv-team-glass'||id==='cv-gold-card')return;try{walk(s.cssRules)}catch(e){}})}
 function apply(){var c=(R.dataset.team||'').toUpperCase();if(c===cur)return;
  done.forEach(function(o,r){r.style.cssText=o});done.clear();cache={};cur=P[c]?c:'';
  var st=R.style,names=['a','hi','lo','c2','pos','pos2','bg','bg2','s1','s2','s3','line','on'];
@@ -28339,5 +28398,165 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
   },true);
 })();
 </script>
+<style id="cv-gold-card">
+/* ===== Unified Reference Trading Card (Gold Chamfered Frame + Team Logo BG + Flag/OS/Jersey# + Rating Box) ===== */
+#tmSeg{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;max-width:640px!important;margin:0 auto 18px!important}
+html[data-team] body:not(#_):not(#__) :is(#libV,#squadsV,#teamsV){background-attachment:scroll!important}
+#libV.cv-wm-on::before,#squadsV.cv-wm-on::before{position:absolute!important}
+
+/* Grids for gold portrait cards (keep #pgGrid controlled by pgFit) */
+.pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged),.sq{
+  grid-template-columns:repeat(auto-fill,minmax(168px,1fr))!important;
+  gap:14px!important;
+}
+@media(max-width:640px){
+  .pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged),.sq{
+    grid-template-columns:repeat(auto-fill,minmax(136px,1fr))!important;
+    gap:10px!important;
+  }
+}
+#next .nc.nextcard{flex:0 0 156px!important;width:156px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#next .nc.nextcard .cvgcard{width:100%!important}
+#trDeal .cv-deal-swap{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;flex-wrap:wrap!important}
+#trDeal .cv-deal-swap .cvgcard{width:min(210px,42vw)!important;flex:none!important}
+
+/* Reset legacy .pc2 outer chrome */
+html body .pc2.cvgcard,
+html[data-team] body .pc2.cvgcard,
+html[data-skin] body .pc2.cvgcard{
+  position:relative!important;
+  display:block!important;
+  padding:3px!important;
+  border:0!important;
+  border-radius:14px!important;
+  background:linear-gradient(155deg,#f8da7c 0%,#a97822 24%,#f4cb60 52%,#2a68d8 78%,#f3c859 100%)!important;
+  box-shadow:0 14px 32px rgba(0,0,0,.62),0 0 18px color-mix(in srgb,var(--cca,#e8be5f) 24%,transparent)!important;
+  overflow:hidden!important;
+  cursor:pointer!important;
+  transition:transform .2s ease,box-shadow .2s ease!important;
+  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)!important;
+}
+html body .pc2.cvgcard:hover{
+  transform:translateY(-4px) scale(1.02)!important;
+  box-shadow:0 20px 42px rgba(0,0,0,.75),0 0 28px color-mix(in srgb,var(--cca,#e8be5f) 46%,transparent)!important;
+}
+#next .nc.nextcard.next1 .cvgcard{
+  box-shadow:0 16px 36px rgba(0,0,0,.72),0 0 26px rgba(243,200,89,.62)!important;
+}
+
+/* Inner metallic frame */
+html body .pc2.cvgcard>.art.cvg-inner{
+  position:relative!important;
+  width:100%!important;
+  aspect-ratio:4/5!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
+  border-radius:11px!important;
+  overflow:hidden!important;
+  background:
+    radial-gradient(ellipse 90% 70% at 32% 38%,var(--cc1,#0b5dc7) 0%,var(--cc2,#030f26) 72%,#020612 100%)!important;
+  border:1.5px solid rgba(248,218,124,.82)!important;
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)!important;
+}
+.cvg-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.cvg-slash{position:absolute;top:-20%;width:22%;height:140%;transform:rotate(24deg);pointer-events:none}
+.cvg-slash.a{left:8%;background:linear-gradient(180deg,color-mix(in srgb,var(--cca,#e8be5f) 32%,transparent),transparent 78%);opacity:.45}
+.cvg-slash.b{right:14%;width:14%;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 75%);opacity:.35}
+.cvg-wm{
+  position:absolute!important;left:-8%!important;top:14%!important;width:72%!important;height:66%!important;
+  object-fit:contain!important;opacity:.22!important;filter:brightness(1.1) saturate(1.1)!important;
+  pointer-events:none!important;z-index:0!important;
+}
+
+/* Top bar: role shield (left) | flag + OS plane + jersey # (right) */
+.cvg-top{
+  position:absolute;top:0;left:0;right:0;z-index:5;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:6px;
+  padding:0!important;pointer-events:none;
+}
+.cvg-role{
+  display:grid;place-items:center;width:40px;height:36px;
+  background:linear-gradient(160deg,#0e1b33,#050b18);
+  border-right:1.5px solid #f4cb60;border-bottom:1.5px solid #f4cb60;
+  clip-path:polygon(0 0,100% 0,78% 100%,0 100%);
+  color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.6);
+}
+.cvg-role svg{width:19px;height:19px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
+.cvg-tr{
+  display:inline-flex;align-items:center;gap:5px;
+  margin:7px 8px 0 0;padding:3px 8px;border-radius:7px;
+  background:rgba(5,11,24,.78);border:1px solid rgba(244,203,96,.52);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.cvg-fl img,.cvg-fl .cfl{display:block;width:22px!important;height:15px!important;object-fit:cover!important;border-radius:2px!important;margin:0!important;position:static!important}
+.cvg-sep{width:1px;height:13px;background:rgba(244,203,96,.68);flex:none}
+.cvg-os{display:inline-flex;align-items:center;color:#fff;font-size:13px;line-height:1}
+.cvg-os svg{width:13px;height:13px}
+.cvg-jn{font:800 12px/1 Sora,Oswald,sans-serif;color:#ffe28a;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+
+/* Center player photo */
+.cvg-photo{
+  position:absolute;inset:12px 0 42px 0;z-index:2;
+  display:flex;align-items:flex-end;justify-content:center;
+  overflow:hidden;pointer-events:none;
+}
+.cvg-photo img,.cvg-photo .cvp{
+  position:static!important;width:96%!important;height:100%!important;
+  max-width:none!important;object-fit:cover!important;object-position:top center!important;
+  transform:none!important;margin:0!important;border:0!important;border-radius:0!important;
+  filter:drop-shadow(0 10px 22px rgba(0,0,0,.65))!important;
+}
+.cvg-photo .cvk,.cvg-photo .cvf,.cvg-photo .cvr{display:none!important}
+.cvg-photo svg.fig{position:static!important;width:82%!important;height:94%!important;transform:none!important}
+
+/* Bottom gold-framed nameplate + octagon rating badge */
+.cvg-plate{
+  position:absolute;left:5px;right:5px;bottom:5px;z-index:6;
+  display:grid;grid-template-columns:minmax(0,1fr) 1px auto;align-items:center;gap:8px;
+  min-height:42px;padding:4px 5px 4px 12px;
+  background:linear-gradient(180deg,rgba(8,16,32,.96),rgba(3,7,18,.98));
+  border:1.5px solid #f4cb60;border-radius:9px;
+  box-shadow:0 6px 18px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.16);
+  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+}
+.cvg-nm{
+  font:800 italic clamp(12.5px,1.25vw,15px)/1.12 Sora,Outfit,Manrope,sans-serif!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 2px 6px rgba(0,0,0,.85);margin:0!important;padding:0!important;
+}
+.cvg-pdiv{width:1px;height:22px;background:rgba(244,203,96,.7)}
+.cvg-rt{
+  display:grid;place-items:center;min-width:42px;height:34px;padding:0 6px;
+  background:linear-gradient(160deg,#122240,#050b18);
+  border:1.5px solid #f4cb60;
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,0 calc(100% - 8px),0 8px);
+}
+.cvg-rt b{
+  font:900 italic 19px/1 Oswald,Sora,sans-serif!important;
+  color:#f9cf5a!important;-webkit-text-fill-color:#f9cf5a!important;
+  font-variant-numeric:tabular-nums;margin:0!important;padding:0!important;
+  text-shadow:0 1px 6px rgba(0,0,0,.9);
+}
+
+/* Compact adjustments for dense All Players grid / narrow mobile / small upcoming cards */
+.libgrid.xs .cvg-role{width:28px;height:26px}.libgrid.xs .cvg-role svg{width:14px;height:14px}
+.libgrid.xs .cvg-tr{margin:4px 4px 0 0;padding:2px 5px;gap:3px}
+.libgrid.xs .cvg-fl .cfl{width:15px!important;height:10px!important}
+.libgrid.xs .cvg-jn{font-size:10px}
+.libgrid.xs .cvg-plate{min-height:30px;padding:2px 3px 2px 6px;gap:4px}
+.libgrid.xs .cvg-nm{font-size:10px!important}
+.libgrid.xs .cvg-rt{min-width:28px;height:24px;padding:0 3px}
+.libgrid.xs .cvg-rt b{font-size:13px!important}
+.libgrid.sm .cvg-role{width:32px;height:29px}.libgrid.sm .cvg-role svg{width:16px;height:16px}
+.libgrid.sm .cvg-plate{min-height:34px;padding:3px 4px 3px 8px;gap:5px}
+.libgrid.sm .cvg-nm{font-size:11.5px!important}
+.libgrid.sm .cvg-rt{min-width:34px;height:27px;padding:0 4px}
+.libgrid.sm .cvg-rt b{font-size:15px!important}
+
+/* Ensure live auction #pcard rating meter is always visible */
+#pcard .rate.hide{display:flex!important}
+</style>
 </body>
 </html>
