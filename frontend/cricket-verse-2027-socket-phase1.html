@@ -5314,7 +5314,7 @@ s[0].classList.remove('on');requestAnimationFrame(()=>requestAnimationFrame(()=>
 
 
 <div class="lib hide" id="libV" role="dialog" aria-modal="true" aria-label="Players and squads">
-  <div class="libtop"><h2 class="cvlib-title" id="libTitle">All players</h2><button class="ghost" type="button" id="libClose">Close</button></div>
+  <div class="libtop"><div class="tabs" role="tablist"><button role="tab" type="button" data-lib="all">All players</button><button role="tab" type="button" data-lib="teams">Team squads</button></div><button class="ghost" type="button" id="libClose">Close</button></div>
   <div class="libbody" id="libBody" tabindex="-1"></div>
 </div>
 <div class="treveal hide" id="tReveal" role="status" aria-live="polite"></div>
@@ -8568,8 +8568,8 @@ $('#sndBtn').addEventListener('click',()=>{if(window.CVSoundPanel)CVSoundPanel.t
 $('#teamSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(b){sqTeam=+b.dataset.sq;renderSquads(true);}});
 $('#teamSeg').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){sqTeam=(sqTeam+(e.key==='ArrowRight'?1:9))%10;renderSquads(true);$('#teamSeg').querySelector('[aria-selected=true]').focus();}});
 
-/* ---------- separate dedicated views: All players & Team squads ---------- */
-{const lib=$('#libV'),body=$('#libBody'),libTitle=$('#libTitle');let tab='all',libT=-1,roleF='ALL';
+/* ---------- unified overlay views: All players & Team squads ---------- */
+{const lib=$('#libV'),body=$('#libBody');let tab='all',libT=-1,roleF='ALL';
 const tcol=t=>TEAMS[t]?TEAMS[t][2]:'#605267';
 const libCard=(i,t)=>cvGoldCard(i,t);
 const byRating=(a,b)=>PL[b].r-PL[a].r||PL[a].n.localeCompare(PL[b].n);
@@ -8659,7 +8659,7 @@ function teamSquads(){const live=roomLive(),S=live?G.S:null,st=S?stats(S):null;
   const secs=ROLE_SEC.map(([r,label])=>{const l=list.filter(y=>PL[y.p].role===r).sort((a,b)=>byRating(a.p,b.p));if(!l.length)return '';
     return `<section class="rsec"><h3>${label}<small>${l.length}</small></h3><div class="pgrid libgrid">${l.map(y=>libCard(y.p,t)).join('')}</div></section>`;}).join('')||'<p class="mute">No players in this squad yet.</p>';
   return `<p class="cvlib-sub">${S?'Live squads in your current room: retained and bought players. Official squads return once the room closes.':'Official 2027 franchise squads.'}</p>${tabs}${hero}<div class="sqroles">${secs}</div>`;}
-function openLib(which){const was=!lib.classList.contains('hide')&&tab==='teams';if(which==='teams'&&!was)libT=-1;if(which==='all')roleF='ALL';tab=which;lib.dataset.view=which;if(libTitle)libTitle.textContent=which==='teams'?'Team squads':'All players';lib.classList.remove('hide');body.innerHTML=which==='teams'?teamSquads():allPlayers();body.classList.toggle('paged',which!=='teams');body.scrollTop=0;if(which!=='teams')pgMount();document.body.style.overflow='hidden';body.focus();}
+function openLib(which){const was=!lib.classList.contains('hide')&&tab==='teams';if(which==='teams'&&!was)libT=-1;if(which==='all')roleF='ALL';tab=which;lib.dataset.view=which;lib.classList.remove('hide');body.innerHTML=which==='teams'?teamSquads():allPlayers();body.classList.toggle('paged',which!=='teams');body.scrollTop=0;if(which!=='teams')pgMount();lib.querySelectorAll('.libtop [role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.lib===tab)));document.body.style.overflow='hidden';body.focus();}
 function closeLib(){lib.classList.add('hide');body.innerHTML='';body.classList.remove('paged');document.body.style.overflow='';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b){openLib(b.dataset.lib);return;}
   const rf=e.target.closest('[data-rf]');if(rf&&lib.contains(rf)&&tab==='all'){roleF=rf.dataset.rf;pgStart=0;applyRoleFilter();pgFit();return;}
@@ -25154,8 +25154,7 @@ html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
   border-color: var(--ea-gold, var(--tm-a,#E8B44A)) !important;
   background: color-mix(in srgb, var(--ea-gold, var(--tm-a,#E8B44A)) 18%, transparent) !important;
 }
-/* Team Squad Background Watermark */
-#libV.cv-wm-on,
+/* Team Squad Background Watermark (keep #libV fixed fullscreen!) */
 #squadsV.cv-wm-on {
   position: relative;
 }
@@ -28442,7 +28441,10 @@ if(e&&x){new MutationObserver(net).observe(x,{childList:true,characterData:true,
 /* ===== Unified Reference Trading Card (Gold Chamfered Frame + Team Logo BG + Flag/OS/Jersey# + Rating Box) ===== */
 #tmSeg{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;max-width:640px!important;margin:0 auto 18px!important}
 html[data-team] body:not(#_):not(#__) :is(#libV,#squadsV,#teamsV){background-attachment:scroll!important}
-#libV.cv-wm-on::before,#squadsV.cv-wm-on::before{position:absolute!important}
+html body #libV,html body #libV.cv-wm-on{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;z-index:2147483000!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+html body #libV.hide{display:none!important}
+html body #libV.cv-wm-on::before{position:fixed!important;inset:0!important;pointer-events:none!important;z-index:0!important}
+#squadsV.cv-wm-on::before{position:absolute!important}
 
 /* Grids for gold portrait cards (keep #pgGrid controlled by pgFit) */
 .pgrid.cvggrid,#libBody .pgrid.libgrid:not(.pgpaged),.sq{
