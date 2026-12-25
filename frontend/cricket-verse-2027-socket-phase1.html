@@ -8361,7 +8361,7 @@ function renderPick(S,st,my){if(luPick(S,st,my))return;const has=my>=0;{const n=
       return `<div class="pkrow"><button class="prow" data-xi="${i}" aria-pressed="${on}" ${blocked||rd?'disabled':''}><span class="ck"></span><span><b>${ricon(p.role)} ${esc(p.n)}</b><small>${ROLE[p.role]}, ${cvFl(p.c)}${p.os?CVPL:''}, rank #${RANKOF[i]}</small></span><span class="rt">${p.r}</span><span class="cost">${ptsOf(i)} pts</span></button>${on?`<button class="impbtn" data-imp="${i}" aria-pressed="${i===imp}" ${rd?'disabled':''}>${i===imp?'Impact ✓':'Impact'}</button>`:''}</div>`;}).join('');});
   once('pkothers',JSON.stringify([S.xi,S.xiReady,S.teams,my]),()=>{$('#pkOthers').innerHTML=TEAMS.map((x,i)=>i===my||!S.xi[i].length&&!active(S,i)?'':`<div class="orow">${badge(i)}<span><b>${S.teams[i].o?esc(S.teams[i].o):x[0]}</b> <span class="mute">${teamScore(S,i).total} pts</span></span>${S.teams[i].pk?(S.xiReady[i]?'<span class="tag ok">Ready</span>':'<span class="tag">Picking</span>'):'<span class="tag info">AI</span>'}</div>`).join('');});}
 function renderResults(S,st){HC.capture(S);once('res',JSON.stringify([S.xi,S.xiImp,S.sold.length,S.teams.map(x=>x.o),S.lu||null]),()=>{
-  const sc=TEAMS.map((_,t)=>teamScore(S,t)),order=TEAMS.map((_,t)=>t).filter(t=>sc[t].n>0).sort((a,b)=>sc[b].total-sc[a].total);
+  const sc=TEAMS.map((_,t)=>teamScore(S,t)),sz=TEAMS.map((_,t)=>squadOf(S,t).length),ok=t=>sz[t]>=MINSQ,order=TEAMS.map((_,t)=>t).filter(t=>sc[t].n>0).sort((a,b)=>(ok(b)-ok(a))||(sc[b].total-sc[a].total));
   renderSaveBox(S,sc,order);});}
 /* perf: assign text only when it changed. Re-assigning identical text replaces the text node and wakes every body-wide MutationObserver */
 const cvSetTxt=(e,v)=>{v=String(v);if(e.textContent!==v)e.textContent=v;};
@@ -23772,7 +23772,1447 @@ html[data-skin] .pc2 .art > .fig {
 })();
 </script>
 <style id="cv-mega-upgrade">
-/* ======================================================================
+/* ==========================================================================
+   CRICKET VERSE 2027 — MEGA UPGRADE STYLES
+   Covers:
+   1. 10 Peak-Detail Franchise Themes (CSK, MI, RCB, KKR, SRH, RR, DC, PBKS, GT, LSG)
+   2. Create Room / Join Room Redesign (Reference #1)
+   3. Franchise Selection Overhaul (colored cards, owner names, joined strip, no popup)
+   4. Retentions (player photos, rating high->low, price, overseas secondary color)
+   5. Trade Window Redesign (Reference #2 — face crops, 3-column layout)
+   6. Auction View Previous-Team Logo + Particle Dissolve + My Squad Tab + Pool Tabs
+   7. All Teams / Squads (5+5 logo-only selector, team watermark, card logo watermark)
+   8. Ultimate Final Leaderboard — Grand Finale (7 tabs, 10->1 reveals, podium, dugout, awards)
+   ========================================================================== */
+
+/* ---------- 1. 10 PEAK-DETAIL FRANCHISE THEMES ---------- */
+html[data-team="csk"]{--tm-a:#F9CD05;--tm-hi:#FFE254;--tm-lo:#C9A200;--tm-on:#171200;--tm-c2:#2B7FFF;--tm-bg:#100E05;--tm-bg2:#161307;--tm-s1:#1D190A;--tm-s2:#29230E;--tm-s3:#352E13;--tm-line:#453C1A;--tm-a-rgb:249,205,5;--tm-lo-rgb:201,162,0;--tm-bg-rgb:16,14,5;--tm-s1-rgb:29,25,10;--ft-c1:#F9CD05;--ft-c2:#2B7FFF;--ft-bg:#100E05;--ft-p1:#1D190A;--ft-p2:#29230E;--ft-p3:#352E13;--ft-bd:rgba(249,205,5,.32);--ft-ink:#171200}
+html[data-team="mi"]{--tm-a:#3D9BFF;--tm-hi:#7DBCFF;--tm-lo:#1F6FD0;--tm-on:#04101F;--tm-c2:#E5B94C;--tm-bg:#040B16;--tm-bg2:#07111F;--tm-s1:#0B182B;--tm-s2:#11223B;--tm-s3:#182D4C;--tm-line:#223B61;--tm-a-rgb:61,155,255;--tm-lo-rgb:31,111,208;--tm-bg-rgb:4,11,22;--tm-s1-rgb:11,24,43;--ft-c1:#3D9BFF;--ft-c2:#E5B94C;--ft-bg:#040B16;--ft-p1:#0B182B;--ft-p2:#11223B;--ft-p3:#182D4C;--ft-bd:rgba(61,155,255,.32);--ft-ink:#04101F}
+html[data-team="rcb"]{--tm-a:#E0202A;--tm-hi:#FF5F66;--tm-lo:#A8121B;--tm-on:#FFFFFF;--tm-c2:#E8BD52;--tm-bg:#110506;--tm-bg2:#19080A;--tm-s1:#210C0E;--tm-s2:#2E1215;--tm-s3:#3B181C;--tm-line:#4D2227;--tm-a-rgb:224,32,42;--tm-lo-rgb:168,18,27;--tm-bg-rgb:17,5,6;--tm-s1-rgb:33,12,14;--ft-c1:#E0202A;--ft-c2:#E8BD52;--ft-bg:#110506;--ft-p1:#210C0E;--ft-p2:#2E1215;--ft-p3:#3B181C;--ft-bd:rgba(224,32,42,.32);--ft-ink:#FFFFFF}
+html[data-team="kkr"]{--tm-a:#A57CFF;--tm-hi:#C3A6FF;--tm-lo:#7A52D6;--tm-on:#12062B;--tm-c2:#F2C94C;--tm-bg:#0C0716;--tm-bg2:#120B20;--tm-s1:#19102C;--tm-s2:#23173D;--tm-s3:#2D1F4E;--tm-line:#3C2B65;--tm-a-rgb:165,124,255;--tm-lo-rgb:122,82,214;--tm-bg-rgb:12,7,22;--tm-s1-rgb:25,16,44;--ft-c1:#A57CFF;--ft-c2:#F2C94C;--ft-bg:#0C0716;--ft-p1:#19102C;--ft-p2:#23173D;--ft-p3:#2D1F4E;--ft-bd:rgba(165,124,255,.32);--ft-ink:#12062B}
+html[data-team="srh"]{--tm-a:#FF7A1F;--tm-hi:#FFA45C;--tm-lo:#D95A06;--tm-on:#1C0B00;--tm-c2:#FFC400;--tm-bg:#120803;--tm-bg2:#1A0C05;--tm-s1:#231107;--tm-s2:#31190B;--tm-s3:#40210F;--tm-line:#542D17;--tm-a-rgb:255,122,31;--tm-lo-rgb:217,90,6;--tm-bg-rgb:18,8,3;--tm-s1-rgb:35,17,7;--ft-c1:#FF7A1F;--ft-c2:#FFC400;--ft-bg:#120803;--ft-p1:#231107;--ft-p2:#31190B;--ft-p3:#40210F;--ft-bd:rgba(255,122,31,.32);--ft-ink:#1C0B00}
+html[data-team="rr"]{--tm-a:#FF4FA3;--tm-hi:#FF86C0;--tm-lo:#D12A7C;--tm-on:#240113;--tm-c2:#3B82F6;--tm-bg:#130611;--tm-bg2:#1B0919;--tm-s1:#240D21;--tm-s2:#32132F;--tm-s3:#41193D;--tm-line:#55234F;--tm-a-rgb:255,79,163;--tm-lo-rgb:209,42,124;--tm-bg-rgb:19,6,17;--tm-s1-rgb:36,13,33;--ft-c1:#FF4FA3;--ft-c2:#3B82F6;--ft-bg:#130611;--ft-p1:#240D21;--ft-p2:#32132F;--ft-p3:#41193D;--ft-bd:rgba(255,79,163,.32);--ft-ink:#240113}
+html[data-team="dc"]{--tm-a:#4D8DFF;--tm-hi:#85B1FF;--tm-lo:#2A66D6;--tm-on:#030E29;--tm-c2:#EF3B42;--tm-bg:#050A17;--tm-bg2:#081022;--tm-s1:#0C172E;--tm-s2:#132140;--tm-s3:#1A2C54;--tm-line:#263B6C;--tm-a-rgb:77,141,255;--tm-lo-rgb:42,102,214;--tm-bg-rgb:5,10,23;--tm-s1-rgb:12,23,46;--ft-c1:#4D8DFF;--ft-c2:#EF3B42;--ft-bg:#050A17;--ft-p1:#0C172E;--ft-p2:#132140;--ft-p3:#1A2C54;--ft-bd:rgba(77,141,255,.32);--ft-ink:#030E29}
+html[data-team="pbks"]{--tm-a:#D91F2D;--tm-hi:#FF6670;--tm-lo:#A20F1C;--tm-on:#FFFFFF;--tm-c2:#D9DCE3;--tm-bg:#120708;--tm-bg2:#1A0B0D;--tm-s1:#230F12;--tm-s2:#31161A;--tm-s3:#3F1D22;--tm-line:#52282F;--tm-a-rgb:217,31,45;--tm-lo-rgb:162,15,28;--tm-bg-rgb:18,7,8;--tm-s1-rgb:35,15,18;--ft-c1:#D91F2D;--ft-c2:#D9DCE3;--ft-bg:#120708;--ft-p1:#230F12;--ft-p2:#31161A;--ft-p3:#3F1D22;--ft-bd:rgba(217,31,45,.32);--ft-ink:#FFFFFF}
+html[data-team="gt"]{--tm-a:#D4B26A;--tm-hi:#E9CF95;--tm-lo:#A98A46;--tm-on:#0B1426;--tm-c2:#4A86D9;--tm-bg:#060B15;--tm-bg2:#0A111F;--tm-s1:#0F192B;--tm-s2:#17243C;--tm-s3:#1F2F4D;--tm-line:#2C4064;--tm-a-rgb:212,178,106;--tm-lo-rgb:169,138,70;--tm-bg-rgb:6,11,21;--tm-s1-rgb:15,25,43;--ft-c1:#D4B26A;--ft-c2:#4A86D9;--ft-bg:#060B15;--ft-p1:#0F192B;--ft-p2:#17243C;--ft-p3:#1F2F4D;--ft-bd:rgba(212,178,106,.32);--ft-ink:#0B1426}
+html[data-team="lsg"]{--tm-a:#22C1E8;--tm-hi:#6FDBF5;--tm-lo:#1294B6;--tm-on:#02161D;--tm-c2:#FF7A30;--tm-bg:#041016;--tm-bg2:#071820;--tm-s1:#0B202A;--tm-s2:#112D3A;--tm-s3:#173A4A;--tm-line:#224D61;--tm-a-rgb:34,193,232;--tm-lo-rgb:18,148,182;--tm-bg-rgb:4,16,22;--tm-s1-rgb:11,32,42;--ft-c1:#22C1E8;--ft-c2:#FF7A30;--ft-bg:#041016;--ft-p1:#0B202A;--ft-p2:#112D3A;--ft-p3:#173A4A;--ft-bd:rgba(34,193,232,.32);--ft-ink:#02161D}
+
+/* data-ft layout overrides removed: all 10 franchise themes now inherit 100% of cv-elite-arena directly via --tm-* tokens. */
+/* Theme Menu — clean scrollable grid for 12 themes */
+#themeMenu {
+  max-height: min(74vh, 520px) !important;
+  overflow-y: auto !important;
+  width: min(300px, calc(100vw - 16px)) !important;
+  padding: 8px !important;
+}
+#themeMenu .sw.csk  { background: linear-gradient(135deg, #F9CD05, #1E6BE6) !important; }
+#themeMenu .sw.mi   { background: linear-gradient(135deg, #0B6FD0, #D4AF37) !important; }
+#themeMenu .sw.rcb  { background: linear-gradient(135deg, #D1171B, #E8BD52) !important; }
+#themeMenu .sw.kkr  { background: linear-gradient(135deg, #7C4DFF, #F2C94C) !important; }
+#themeMenu .sw.srh  { background: linear-gradient(135deg, #F26522, #FFB000) !important; }
+#themeMenu .sw.rr   { background: linear-gradient(135deg, #EA1A85, #2563EB) !important; }
+#themeMenu .sw.dc   { background: linear-gradient(135deg, #2F7BFF, #EF1B23) !important; }
+#themeMenu .sw.pbks { background: linear-gradient(135deg, #E2222F, #D6D9E0) !important; }
+#themeMenu .sw.gt   { background: linear-gradient(135deg, #2E5EA8, #C8A45A) !important; }
+#themeMenu .sw.lsg  { background: linear-gradient(135deg, #14A3C7, #FF7A30) !important; }
+#themeMenu .tm-sep {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tm-ink3, #A7ADA6);
+  padding: 8px 8px 4px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+/* ---------- 2. CREATE ROOM & JOIN ROOM REDESIGN (REFERENCE #1) ---------- */
+#scrAucRoom .cv-cr-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  margin-top: 8px;
+}
+.cv-cr-card {
+  position: relative;
+  border-radius: 14px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+}
+.cv-cr-card.create { border-color: rgba(var(--tm-a-rgb,232,180,74), 0.52) !important; }
+.cv-cr-card.join { border-color: rgba(var(--tm-pos-rgb,56,184,138), 0.44) !important; }
+html[data-skin] .cv-cr-card.create { border-color: rgba(var(--tm-a-rgb,232,180,74), 0.52) !important; }
+html[data-skin] .cv-cr-card.join   { border-color: rgba(var(--tm-pos-rgb, 56, 184, 138), 0.44) !important; }
+.cv-cr-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.03);
+}
+.cv-cr-hd-l { display: flex; align-items: center; gap: 10px; }
+.cv-cr-step {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 24px;
+  border-radius: 6px;
+  font-family: var(--font-num, "Barlow Condensed", sans-serif);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  background: var(--tm-a, #E8B44A);
+  color: var(--tm-on, #0D1110);
+}
+.cv-cr-card.join .cv-cr-step { background: var(--tm-pos, #38B88A); color: var(--tm-on, #0D1110); }
+html[data-skin] .cv-cr-card.create .cv-cr-step { background: var(--tm-a,#E8B44A); color: var(--tm-on,#0D1110); }
+html[data-skin] .cv-cr-card.join .cv-cr-step { background: var(--tm-pos, #38B88A); color: var(--tm-on,#0D1110); }
+.cv-cr-hd h3 { margin: 0 !important; font-family: var(--font-section, "Archivo Black", sans-serif) !important; font-size: 17px !important; }
+.cv-cr-hd small { font-size: 12px; color: var(--tm-ink3, #A7ADA6); }
+.cv-cr-body {
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.15fr);
+  gap: 20px;
+  flex: 1;
+}
+.cv-cr-col h4 {
+  margin: 0 0 12px;
+  font-family: var(--font-entity, "League Spartan", sans-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--tm-ink, #F4F1E8);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cv-cr-col + .cv-cr-col {
+  border-left: 1px solid rgba(255,255,255,0.08);
+  padding-left: 20px;
+}
+.cv-cr-field { display: grid; gap: 6px; margin-bottom: 12px; }
+.cv-cr-field label { font-size: 12px; font-weight: 600; color: var(--tm-ink3, #A7ADA6); }
+.cv-cr-field input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+.cv-vis-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cv-vis-card {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 11px 12px;
+  border-radius: 10px !important;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(255,255,255,0.03) !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  transition: border-color 150ms, background 150ms;
+}
+.cv-vis-card b { font-size: 13.5px; color: var(--tm-ink, #F4F1E8); display: flex; align-items: center; gap: 6px; }
+.cv-vis-card small { font-size: 11px; color: var(--tm-ink3, #A7ADA6); line-height: 1.25; }
+.cv-vis-card[aria-pressed="true"] {
+  background: rgba(var(--tm-a-rgb,232,180,74), 0.14) !important;
+  border-color: var(--tm-a, #E8B44A) !important;
+}
+html[data-skin] .cv-vis-card[aria-pressed="true"] {
+  background: rgba(var(--tm-a-rgb,232,180,74), 0.14) !important;
+  border-color: var(--tm-a,#E8B44A) !important;
+}
+.cv-vis-card[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--tm-a, #E8B44A);
+  color: var(--tm-on, #0D1110);
+}
+html[data-skin] .cv-vis-card[aria-pressed="true"]::after { background: var(--tm-a,#E8B44A); color: var(--tm-on,#0D1110); }
+.cv-cr-foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1.1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 18px 14px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  background: rgba(0,0,0,0.16);
+}
+.cv-cr-or { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--tm-ink3, #A7ADA6); text-transform: uppercase; text-align: center; }
+.cv-jr-body { padding: 16px 18px; display: grid; gap: 12px; align-content: start; flex: 1; }
+.cv-jr-tip {
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.03);
+  font-size: 12.5px;
+  color: var(--tm-ink3, #A7ADA6);
+  line-height: 1.4;
+}
+@media (max-width: 960px) {
+  #scrAucRoom .cv-cr-wrap { grid-template-columns: 1fr; }
+  .cv-cr-body { grid-template-columns: 1fr; }
+  .cv-cr-col + .cv-cr-col { border-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-left: 0; padding-top: 14px; }
+  .cv-cr-foot { grid-template-columns: 1fr; }
+  .cv-cr-or { display: none; }
+}
+
+/* ---------- 3. FRANCHISE SELECTION OVERHAUL (#waitV) ---------- */
+/* Permanently remove "waiting for host to start" popup overlay */
+#lobbyTab { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+
+#cvWaitBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface, var(--tm-s1,#171D1A));
+  border: 1px solid var(--line2, rgba(255,255,255,0.14));
+  margin-bottom: 16px;
+}
+.cvwb-groups { display: grid; gap: 8px; }
+.cvwb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 12.5px; }
+.cvwb-lab { font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tm-ink3, #A7ADA6); min-width: 112px; }
+.cvwb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tm-ink, #F4F1E8);
+}
+.cvwb-chip img { width: 18px; height: 18px; object-fit: contain; }
+.cvwb-chip.unpicked { padding-left: 9px; border-style: dashed; color: #F5B942; border-color: rgba(245,185,66,0.45); }
+.cvwb-acts { display: flex; align-items: center; gap: 8px; }
+
+/* Franchise-colored cards with owner name directly inside */
+#waitV #tgrid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+@media (max-width: 980px) { #waitV #tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } #cvWaitBar { grid-template-columns: 1fr; } }
+#waitV #tgrid .tcard.tlg {
+  position: relative !important;
+  display: grid !important;
+  grid-template-rows: 1fr auto auto !important;
+  justify-items: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 16px 10px 12px !important;
+  min-height: 176px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--t1, var(--tm-a, #E8B44A)) 38%, #0E1117) 0%, color-mix(in srgb, var(--t2, #111) 24%, #090C11) 100%) !important;
+  border: 1.5px solid color-mix(in srgb, var(--t1, var(--tm-a, #E8B44A)) 55%, rgba(255,255,255,0.12)) !important;
+  color: #FFFFFF !important;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease !important;
+}
+#waitV #tgrid .tcard.tlg:hover:not(:disabled) {
+  transform: translateY(-3px) !important;
+  border-color: var(--t1, var(--tm-a, #E8B44A)) !important;
+  box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--t1, var(--tm-a, #E8B44A)) 55%, transparent) !important;
+}
+#waitV #tgrid .tcard.tlg.mine {
+  border-width: 2px !important;
+  border-color: var(--t1, #F9CD05) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t1) 40%, transparent) !important;
+}
+#waitV #tgrid .tcard.tlg .tlogo { width: 72px !important; height: 72px !important; }
+#waitV #tgrid .tcard.tlg .tcode { font-family: var(--font-entity, "League Spartan", sans-serif); font-size: 13.5px; font-weight: 800; color: #FFFFFF; text-align: center; line-height: 1.15; }
+#waitV #tgrid .tcard.tlg .towner {
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(8, 10, 15, 0.78);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: var(--tm-ink, #F4F1E8);
+}
+#waitV #tgrid .tcard.tlg.mine .towner { background: var(--t1); color: #0B0D12; border-color: transparent; }
+
+/* ---------- 4. RETENTIONS — PLAYER PHOTOS, RATING ORDER & OVERSEAS 2ND COLOR ---------- */
+#retV #plist {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)) !important;
+  gap: 10px !important;
+}
+#retV #plist .prow.cv-retcard {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 56px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  gap: 2px 10px !important;
+  align-items: center !important;
+  text-align: left !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--t1, var(--tm-a, #E8B44A)) 16%, var(--tm-s2, #222A25)), var(--tm-s1, #171D1A)) !important;
+  border: 1px solid color-mix(in srgb, var(--t1, var(--tm-a, #E8B44A)) 34%, rgba(255,255,255,0.1)) !important;
+}
+#retV #plist .prow.cv-retcard.is-os {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--t2, var(--tm-hi, #F2C96B)) 26%, var(--tm-s2, #222A25)), var(--tm-s1, #171D1A)) !important;
+  border: 1px solid color-mix(in srgb, var(--t2, var(--tm-hi, #F2C96B)) 58%, rgba(255,255,255,0.12)) !important;
+}
+#retV #plist .prow.cv-retcard[aria-pressed="true"] {
+  border-color: var(--t1, var(--tm-a,#E8B44A)) !important;
+  box-shadow: 0 0 0 1px var(--t1, var(--tm-a,#E8B44A)) !important;
+}
+#retV #plist .prow.cv-retcard.is-os[aria-pressed="true"] {
+  border-color: var(--t2, var(--tm-hi, #F2C96B)) !important;
+  box-shadow: 0 0 0 1px var(--t2, var(--tm-hi, #F2C96B)) !important;
+}
+.cv-ret-ph {
+  grid-row: 1 / 3;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--tm-bg, #0D1110);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.cv-ret-ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 12%;
+  display: block;
+}
+.cv-ret-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 3px; }
+.cv-ret-price { font-family: var(--font-num, "Barlow Condensed", sans-serif); font-size: 15px; font-weight: 800; color: var(--tm-ink, #F4F1E8); }
+.cv-ret-rt { font-family: var(--font-num, "Barlow Condensed", sans-serif); font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(0,0,0,0.45); color: var(--t1, var(--tm-a,#E8B44A)); }
+.cv-retcard.is-os .cv-ret-rt { color: var(--t2, var(--tm-hi, #F2C96B)); }
+.cv-ret-os-tag { display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; padding: 1px 5px; border-radius: 3px; background: var(--t2, var(--tm-hi, #F2C96B)); color: #080D14; margin-left: 4px; vertical-align: middle; }
+
+/* ---------- 5. TRADE WINDOW REDESIGN (REFERENCE #2 — FACE ONLY) ---------- */
+#tradeV #trMain .trgrid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr) !important;
+  gap: 14px !important;
+  align-items: start !important;
+}
+@media (max-width: 960px) { #tradeV #trMain .trgrid { grid-template-columns: 1fr !important; } }
+#tradeV .cv-tr-row {
+  display: grid !important;
+  grid-template-columns: 20px 44px minmax(0, 1fr) auto auto !important;
+  gap: 9px !important;
+  align-items: center !important;
+  width: 100%;
+  padding: 7px 10px !important;
+  border-radius: 9px !important;
+  text-align: left !important;
+  background: rgba(255,255,255,0.03) !important;
+  border: 1px solid rgba(255,255,255,0.09) !important;
+  margin-bottom: 6px;
+}
+#tradeV .cv-tr-row[aria-pressed="true"] {
+  border-color: var(--tm-a, #E8B44A) !important;
+  background: rgba(var(--tm-a-rgb,232,180,74), 0.14) !important;
+}
+.cv-tr-chk { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid rgba(255,255,255,0.28); display: grid; place-items: center; font-size: 11px; color: #0B0D12; }
+.cv-tr-row[aria-pressed="true"] .cv-tr-chk { background: var(--tm-a, #E8B44A); border-color: transparent; color: var(--tm-on, #0D1110); }
+.cv-tr-face {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--tm-bg, #0D1110);
+  border: 1.5px solid rgba(255,255,255,0.16);
+  flex: none;
+}
+.cv-tr-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 12%;
+  transform: scale(1.22);
+  transform-origin: center 18%;
+  display: block;
+}
+.cv-tr-info { min-width: 0; }
+.cv-tr-info b { display: block; font-size: 13.5px; color: var(--tm-ink, #F4F1E8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-tr-info small { font-size: 11.5px; color: var(--tm-ink3, #A7ADA6); display: inline-flex; align-items: center; gap: 4px; }
+.cv-tr-pr { font-family: var(--font-num, "Barlow Condensed", sans-serif); font-size: 15.5px; font-weight: 800; color: var(--tm-hi, #F2C96B); white-space: nowrap; }
+html[data-skin] .cv-tr-pr { color: var(--tm-a,#E8B44A); }
+.cv-tr-rt { font-family: var(--font-num, "Barlow Condensed", sans-serif); font-size: 13.5px; font-weight: 700; color: var(--tm-ink, #F4F1E8); opacity: 0.9; min-width: 22px; text-align: right; }
+#tradeV .tpill {
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  background: rgba(255,255,255,0.04) !important;
+}
+#tradeV .tpill[aria-pressed="true"] { border-color: var(--tm-a,#E8B44A) !important; background: rgba(var(--tm-a-rgb,232,180,74),0.16) !important; }
+
+/* ---------- 6. AUCTION VIEW: PREV TEAM LOGO + PARTICLE DISSOLVE, MY SQUAD TAB, POOLS ---------- */
+#cvPrevLogoBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 118px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.22);
+  border: 1px solid rgba(255,255,255,0.08);
+  position: relative;
+  overflow: hidden;
+}
+#cvPrevLogoBox canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+#cvPrevLogoBox .cvpl-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tm-ink3, #A7ADA6);
+  z-index: 2;
+}
+#cvPrevLogoBox img.cvpl-img {
+  height: 68px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  z-index: 2;
+  filter: drop-shadow(0 6px 14px rgba(0,0,0,0.5));
+}
+/* Hide old inline #mySq panel in arena & show crisp My Squad dock button */
+#arenaV #mySq,
+#arenaV #myTitle,
+#arenaV #mySqPanelLegacy { display: none !important; }
+#arenaV .panel:has(> #mySq) { display: none !important; }
+
+#dtMySq {
+  order: 4 !important;
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 12px 14px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--line2, rgba(255,255,255,0.16)) !important;
+  background: var(--surface2, var(--tm-s2,#222A25)) !important;
+  color: var(--tm-ink, #F4F1E8) !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+#dtMySq img { width: 26px; height: 26px; object-fit: contain; }
+
+/* Pool-wise tabs inside Upcoming Players modal (#upM) */
+#upPoolTabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 18px 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  flex: none;
+}
+#upPoolTabs button {
+  flex: none;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  background: rgba(255,255,255,0.04) !important;
+  color: var(--tm-ink3, #A7ADA6) !important;
+  white-space: nowrap;
+}
+#upPoolTabs button[aria-selected="true"] {
+  background: var(--ea-gold, var(--tm-a,#E8B44A)) !important;
+  border-color: transparent !important;
+  color: var(--tm-on,#0D1110) !important;
+}
+
+/* ---------- 7. ALL TEAMS / SQUADS: 5+5 LOGO-ONLY GRID & WATERMARKS ---------- */
+#libV .sqhead,
+#teamSeg {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  max-width: 640px !important;
+  margin: 0 auto 18px !important;
+}
+#libV .sqhead button[data-libteam],
+#teamSeg button[data-sq],
+#tmSeg button[data-tm] {
+  display: grid !important;
+  place-items: center !important;
+  padding: 10px !important;
+  height: 62px !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  font-size: 0 !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+}
+#libV .sqhead button[data-libteam] > :not(.badge):not(img),
+#teamSeg button[data-sq] > :not(.badge):not(img),
+#tmSeg button[data-tm] > :not(.badge):not(img) {
+  display: none !important;
+}
+#libV .sqhead button[data-libteam] .badge,
+#libV .sqhead button[data-libteam] img,
+#teamSeg button[data-sq] .badge,
+#teamSeg button[data-sq] img,
+#tmSeg button[data-tm] .badge,
+#tmSeg button[data-tm] img {
+  width: 38px !important;
+  height: 38px !important;
+  object-fit: contain !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+#libV .sqhead button[aria-selected="true"],
+#teamSeg button[aria-selected="true"],
+#tmSeg button[aria-selected="true"] {
+  border-color: var(--ea-gold, var(--tm-a,#E8B44A)) !important;
+  background: color-mix(in srgb, var(--ea-gold, var(--tm-a,#E8B44A)) 18%, transparent) !important;
+}
+/* Team Squad Background Watermark (keep #libV fixed fullscreen!) */
+#squadsV.cv-wm-on {
+  position: relative;
+}
+#libV.cv-wm-on::before,
+#squadsV.cv-wm-on::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: var(--cv-wm-url);
+  background-repeat: no-repeat;
+  background-position: center 54%;
+  background-size: min(54vw, 480px);
+  opacity: 0.055;
+  pointer-events: none;
+  z-index: 0;
+}
+#libV > *, #squadsV > * { position: relative; z-index: 1; }
+/* Subtle Player Card Background Team Logo Watermark */
+.pc2 .art .cv-pc-wm {
+  position: absolute !important;
+  inset: 14% 12% !important;
+  width: 76% !important;
+  height: 72% !important;
+  object-fit: contain !important;
+  opacity: 0.14 !important;
+  filter: saturate(0.85);
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+/* ---------- 8. ULTIMATE FINAL LEADERBOARD — GRAND FINALE ---------- */
+#cvGF {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483500;
+  background: var(--tm-bg, #0D1110);
+  color: var(--tm-ink, #F4F1E8);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-ui, "Outfit", sans-serif);
+}
+#cvGF::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 35% at 20% 0%, rgba(var(--tm-a-rgb,232,180,74), 0.16), transparent 65%),
+    radial-gradient(60% 35% at 80% 0%, rgba(var(--tm-c2-rgb,184,146,66), 0.16), transparent 65%),
+    radial-gradient(50% 40% at 50% 100%, rgba(var(--tm-hi-rgb,242,201,107), 0.1), transparent 70%);
+}
+#cvGF .gf-cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+#cvGF .gf-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: rgba(var(--tm-bg-rgb,13,17,16), 0.92);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+#cvGF .gf-brand { display: flex; align-items: center; gap: 10px; }
+#cvGF .gf-brand b { font-family: var(--font-brand, "Boldonse", sans-serif); font-size: 14px; letter-spacing: 0.04em; color: var(--tm-ink, #F4F1E8); }
+#cvGF .gf-brand span { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--tm-a, #E8B44A); text-transform: uppercase; }
+#cvGF .gf-tabs {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 18px;
+  background: rgba(var(--tm-s1-rgb,23,29,26), 0.9);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  flex: none;
+}
+#cvGF .gf-tabs button {
+  flex: none;
+  padding: 8px 13px !important;
+  border-radius: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  background: transparent !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  color: var(--tm-ink3, #A7ADA6) !important;
+  white-space: nowrap;
+}
+#cvGF .gf-tabs button.on {
+  background: var(--tm-a, #E8B44A) !important;
+  border-color: transparent !important;
+  color: var(--tm-on, #0D1110) !important;
+}
+#cvGF .gf-main {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 20px 44px;
+}
+#cvGF .gf-wrap { max-width: 1200px; margin: 0 auto; }
+
+/* Opening Cinematic */
+.gf-open {
+  min-height: 68vh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: 14px;
+  align-content: center;
+  animation: gfFadeUp 0.8s ease both;
+}
+.gf-trophy { width: 96px; height: 96px; margin: 0 auto; filter: drop-shadow(0 0 28px rgba(var(--tm-a-rgb,232,180,74), 0.45)); animation: gfPop 0.9s cubic-bezier(.2,.9,.3,1.2) both; }
+.gf-open h1 { font-family: var(--font-brand, "Boldonse", sans-serif); font-size: clamp(28px, 5vw, 56px); margin: 0; color: var(--tm-a, #E8B44A); letter-spacing: 0.04em; }
+.gf-open p { font-size: clamp(14px, 1.8vw, 19px); color: #C8D0DC; letter-spacing: 0.14em; text-transform: uppercase; max-width: 680px; margin: 0 auto; line-height: 1.55; }
+
+/* Distinct 10th -> 1st reveal animations */
+.gf-rk-list { display: grid; gap: 10px; }
+.gf-rk {
+  display: grid;
+  grid-template-columns: 52px 58px minmax(0, 1fr) auto auto auto;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: var(--tm-s1, #171D1A);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-left: 4px solid var(--tc, var(--tm-a, #E8B44A));
+}
+.gf-rk img { width: 48px; height: 48px; object-fit: contain; }
+.gf-rk-pos { font-family: var(--font-num, "Barlow Condensed", sans-serif); font-size: 28px; font-weight: 800; color: var(--tm-ink3, #A7ADA6); text-align: center; }
+.gf-rk.r1 { border-left-color: var(--tm-a, #E8B44A); background: linear-gradient(90deg, rgba(var(--tm-a-rgb,232,180,74), 0.16), var(--tm-s1, #171D1A) 60%); }
+.gf-rk.r2 { border-left-color: #C8D0DC; background: linear-gradient(90deg, rgba(200,208,220,0.14), var(--tm-s1, #171D1A) 60%); }
+.gf-rk.r3 { border-left-color: #CD8B55; background: linear-gradient(90deg, rgba(205,139,85,0.14), var(--tm-s1, #171D1A) 60%); }
+.gf-rk.r1 .gf-rk-pos { color: var(--tm-a, #E8B44A); }
+.gf-rk.r2 .gf-rk-pos { color: #C8D0DC; }
+.gf-rk.r3 .gf-rk-pos { color: #CD8B55; }
+.gf-anim-10 { animation: gfFadeUp 0.5s ease both; }
+.gf-anim-9  { animation: gfSlideL 0.55s ease both; }
+.gf-anim-8  { animation: gfLight 0.6s ease both; }
+.gf-anim-7  { animation: gfSlideR 0.55s ease both; }
+.gf-anim-6  { animation: gfScaleIn 0.55s ease both; }
+.gf-anim-5  { animation: gfDrop 0.6s ease both; }
+.gf-anim-4  { animation: gfPop 0.65s ease both; }
+.gf-anim-3  { animation: gfBronze 0.75s ease both; }
+.gf-anim-2  { animation: gfSilver 0.85s ease both; }
+.gf-anim-1  { animation: gfGold 1s cubic-bezier(.2,.9,.25,1.15) both; }
+
+/* Championship Podium */
+.gf-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr 1fr;
+  gap: 16px;
+  align-items: end;
+  margin-top: 14px;
+}
+@media (max-width: 820px) { .gf-podium { grid-template-columns: 1fr; } }
+.gf-pod {
+  text-align: center;
+  padding: 22px 16px;
+  border-radius: 12px;
+  background: var(--tm-s1, #171D1A);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.gf-pod.p1 { border-top: 4px solid var(--tm-a, #E8B44A); background: linear-gradient(180deg, rgba(var(--tm-a-rgb,232,180,74), 0.18), var(--tm-s1, #171D1A) 70%); padding: 30px 18px; }
+.gf-pod.p2 { border-top: 4px solid #C8D0DC; background: linear-gradient(180deg, rgba(200,208,220,0.14), var(--tm-s1, #171D1A) 70%); }
+.gf-pod.p3 { border-top: 4px solid #CD8B55; background: linear-gradient(180deg, rgba(205,139,85,0.14), var(--tm-s1, #171D1A) 70%); }
+.gf-pod img { width: 96px; height: 96px; object-fit: contain; margin: 8px auto; }
+.gf-pod.p1 img { width: 124px; height: 124px; }
+.gf-pod-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 8px; }
+.gf-pod.p1 .gf-pod-tag { color: var(--tm-a, #E8B44A); }
+.gf-pod.p2 .gf-pod-tag { color: #C8D0DC; }
+.gf-pod.p3 .gf-pod-tag { color: #CD8B55; }
+
+/* Dugout Grid & Player XI */
+.gf-dug-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+#cvGF button.gf-dug-card,
+.gf-dug-card {
+  display: grid !important;
+  gap: 6px !important;
+  justify-items: center !important;
+  text-align: center !important;
+  padding: 18px 14px !important;
+  border-radius: 10px !important;
+  background: var(--tm-s1, #171D1A) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255,255,255,0.1) !important;
+  border-top: 3px solid var(--tc, var(--tm-a, #E8B44A)) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+#cvGF button.gf-dug-card:hover { border-color: var(--tc, var(--tm-a, #E8B44A)) !important; transform: translateY(-2px) !important; }
+#cvGF button.primary {
+  background: var(--tm-a, #E8B44A) !important;
+  background-image: none !important;
+  border: 1px solid rgba(var(--tm-hi-rgb,242,201,107), 0.7) !important;
+  border-radius: 8px !important;
+  color: var(--tm-on, #0D1110) !important;
+  box-shadow: none !important;
+}
+#cvGF button.ghost {
+  background: rgba(255,255,255,0.06) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255,255,255,0.16) !important;
+  border-radius: 8px !important;
+  color: var(--tm-ink, #F4F1E8) !important;
+  box-shadow: none !important;
+}
+/* Pure logo-only 5+5 team selector: show ONLY the <img> logo inside each button! */
+#libV .sqhead button[data-libteam],
+#teamSeg button[data-sq] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px !important;
+  height: 62px !important;
+  border-radius: 10px !important;
+  background: rgba(255,255,255,0.04) !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+}
+#libV .sqhead button[data-libteam] > *,
+#teamSeg button[data-sq] > * {
+  font-size: 0 !important;
+  color: transparent !important;
+}
+#libV .sqhead button[data-libteam] > span:not(.badge):not(.tlogo),
+#teamSeg button[data-sq] > span:not(.badge):not(.tlogo) {
+  display: none !important;
+}
+#libV .sqhead button[data-libteam] .badge,
+#teamSeg button[data-sq] .badge {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  font-size: 0 !important;
+  color: transparent !important;
+}
+#libV .sqhead button[data-libteam] img,
+#teamSeg button[data-sq] img {
+  position: static !important;
+  display: block !important;
+  width: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  object-fit: contain !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.gf-dug-card img { width: 64px; height: 64px; object-fit: contain; }
+.gf-xi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+.gf-xi-card {
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--tm-s2, #222A25);
+  border: 1px solid rgba(255,255,255,0.1);
+  display: grid;
+  gap: 5px;
+  cursor: pointer;
+  animation: gfFadeUp 0.45s ease both;
+}
+.gf-xi-card img { width: 100%; height: 112px; object-fit: contain; object-position: center bottom; background: var(--tm-bg, #0D1110); border-radius: 6px; }
+.gf-xi-card b { font-size: 14px; color: var(--tm-ink, #F4F1E8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gf-rbar { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.gf-rbar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--tm-a, #E8B44A), var(--tm-hi, #F2C96B)); }
+
+/* Awards Grid & Stats Table */
+.gf-aw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.gf-aw-card {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--tm-s1, #171D1A);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-top: 3px solid var(--tm-a, #E8B44A);
+}
+.gf-aw-card img { width: 58px; height: 58px; object-fit: contain; }
+.gf-stats-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.gf-stats-tbl th, .gf-stats-tbl td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; }
+.gf-stats-tbl th { color: var(--tm-hi, #F2C96B); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+@keyframes gfFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes gfSlideL { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes gfSlideR { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes gfScaleIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes gfDrop { from { opacity: 0; transform: translateY(-28px); } to { opacity: 1; transform: none; } }
+@keyframes gfLight { from { opacity: 0; filter: brightness(2); } to { opacity: 1; filter: none; } }
+@keyframes gfPop { 0% { opacity: 0; transform: scale(0.84); } 70% { transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes gfBronze { from { opacity: 0; transform: translateY(24px) scale(0.94); box-shadow: 0 0 0 rgba(205,139,85,0); } to { opacity: 1; transform: none; box-shadow: 0 0 28px -10px rgba(205,139,85,0.5); } }
+@keyframes gfSilver { from { opacity: 0; transform: translateY(28px) scale(0.92); } to { opacity: 1; transform: none; box-shadow: 0 0 34px -10px rgba(200,208,220,0.55); } }
+@keyframes gfGold   { 0% { opacity: 0; transform: scale(0.82); } 65% { transform: scale(1.04); } 100% { opacity: 1; transform: none; box-shadow: 0 0 46px -8px rgba(var(--tm-a-rgb,232,180,74), 0.65); } }
+@media (prefers-reduced-motion: reduce) { #cvGF * { animation: none !important; transition: none !important; } }
+
+</style>
+<script id="cv-mega-upgrade">
+(function () {
+  'use strict';
+
+  var FRANCHISES = {
+    csk:  { name: 'Chennai Super Kings',     code: 'CSK',  c1: '#F9CD05', c2: '#2B7FFF', bg: '#0E0C06', desc: 'Super yellow & royal blue' },
+    mi:   { name: 'Mumbai Indians',          code: 'MI',   c1: '#0B6FD0', c2: '#E5B94C', bg: '#050B14', desc: 'Blue & championship gold' },
+    rcb:  { name: 'Royal Challengers Bengaluru', code: 'RCB', c1: '#E01B22', c2: '#E8BD52', bg: '#120607', desc: 'Bold red & vintage gold' },
+    kkr:  { name: 'Kolkata Knight Riders',   code: 'KKR',  c1: '#8A56FF', c2: '#F2C94C', bg: '#0B0714', desc: 'Royal purple & gold' },
+    srh:  { name: 'Sunrisers Hyderabad',     code: 'SRH',  c1: '#F26522', c2: '#FFB000', bg: '#120804', desc: 'Fiery orange & amber' },
+    rr:   { name: 'Rajasthan Royals',        code: 'RR',   c1: '#EA1A85', c2: '#3B82F6', bg: '#120610', desc: 'Royal pink & electric blue' },
+    dc:   { name: 'Delhi Capitals',          code: 'DC',   c1: '#2F7BFF', c2: '#EF1B23', bg: '#060B15', desc: 'Capitals blue & crimson' },
+    pbks: { name: 'Punjab Kings',            code: 'PBKS', c1: '#E2222F', c2: '#D6D9E0', bg: '#120607', desc: 'Kings crimson & silver' },
+    gt:   { name: 'Gujarat Titans',          code: 'GT',   c1: '#C8A45A', c2: '#3B73C7', bg: '#070C14', desc: 'Imperial gold & navy' },
+    lsg:  { name: 'Lucknow Super Giants',    code: 'LSG',  c1: '#14A3C7', c2: '#FF7A30', bg: '#050F14', desc: 'Cyan surge & sunset orange' }
+  };
+  var TEAM_CODES = ['CSK','MI','RCB','KKR','SRH','RR','DC','PBKS','GT','LSG'];
+  var MAIN_LOGO = 'images/logo/logo-topbar.webp';
+
+  function getImgStore() {
+    if (window.CVIMG) return window.CVIMG;
+    if (window.__cv && window.__cv.CVIMG) return window.__cv.CVIMG;
+    return null;
+  }
+  function getLogo(code) {
+    if (!code || code === 'NEW') return MAIN_LOGO;
+    var up = String(code).toUpperCase();
+    var st = getImgStore();
+    if (st && st.logos && st.logos[up]) return st.logos[up];
+    return 'logos/' + up + '.svg';
+  }
+  function getPlayerPhoto(name) {
+    if (!name) return '';
+    var st = getImgStore();
+    if (st && st.players && st.players[name]) return st.players[name];
+    return '';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function fmtMoney(lakhs) {
+    var n = Number(lakhs) || 0;
+    if (n >= 100) return '₹' + (n / 100).toFixed(n % 100 === 0 ? 0 : 2).replace(/\.?0+$/, '') + ' Cr';
+    return '₹' + n + ' L';
+  }
+
+  /* ======================================================================
+     1. 10 FRANCHISE THEMES + THEME MENU + AUTO-SWITCH ON TEAM PICK
+     ====================================================================== */
+  function applyTheme(k) {
+    var R = document.documentElement;
+    var isFr = !!FRANCHISES[k];
+    // A team theme is the default layout with team colour tokens, so sizing never changes.
+    R.dataset.skin = isFr ? 'neon' : 'carbon';
+    if (isFr) { R.dataset.ft = '1'; R.dataset.team = k; } else { delete R.dataset.ft; delete R.dataset.team; }
+    if (isFr) {
+      var f = FRANCHISES[k];
+      R.style.setProperty('--t1', f.c1);
+      R.style.setProperty('--t2', f.c2);
+    }
+    try { localStorage.setItem('cvtheme', isFr ? k : R.dataset.skin); } catch (e) {}
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.content = isFr ? FRANCHISES[k].bg : '#0B0E11';
+    var menu = document.getElementById('themeMenu');
+    if (menu) {
+      menu.querySelectorAll('button[data-t]').forEach(function (b) {
+        b.setAttribute('aria-checked', String(b.dataset.t === (R.dataset.team || R.dataset.skin)));
+      });
+    }
+  }
+  window.cvApplyTheme = applyTheme;
+
+  function bootThemeMenu() {
+    var menu = document.getElementById('themeMenu');
+    if (!menu || menu.dataset.cvFr === '1') return;
+    menu.dataset.cvFr = '1';
+    var sep = document.createElement('div');
+    sep.className = 'tm-sep';
+    sep.textContent = 'Franchise Themes';
+    menu.appendChild(sep);
+    TEAM_CODES.forEach(function (code) {
+      var k = code.toLowerCase(), f = FRANCHISES[k];
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.dataset.t = k;
+      b.setAttribute('aria-checked', String(document.documentElement.dataset.team === k));
+      b.innerHTML = '<i class="sw ' + k + '"></i><span><b>' + esc(f.name) + '</b><br><small style="opacity:.7;font-weight:500">' + esc(f.desc) + '</small></span>';
+      menu.appendChild(b);
+    });
+    menu.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-t]');
+      if (!b) return;
+      applyTheme(b.dataset.t);
+    }, true);
+    // Re-apply saved franchise theme immediately on load
+    try {
+      var saved = localStorage.getItem('cvtheme');
+      if (saved && FRANCHISES[saved]) applyTheme(saved);
+    } catch (e) {}
+  }
+
+  /* ======================================================================
+     2. CREATE ROOM & JOIN ROOM REDESIGN (REFERENCE #1)
+     ====================================================================== */
+  function upgradeCreateRoom() {
+    var scr = document.getElementById('scrAucRoom');
+    if (!scr || scr.dataset.cvCr === '1') return;
+    var setup = scr.querySelector('.setup');
+    if (!setup) return;
+    var cards = setup.querySelectorAll(':scope > .card');
+    if (cards.length < 2) return;
+    scr.dataset.cvCr = '1';
+
+    var createCard = cards[0], joinCard = cards[1];
+    // Preserve exact live DOM nodes (all existing IDs & event listeners intact!)
+    var poolOpt = document.getElementById('poolOpt');
+    var steps = [].slice.call(createCard.querySelectorAll('.opt'));
+    var teamSum = document.getElementById('teamSum');
+    var hostBtn = document.getElementById('hostBtn');
+    var soloBtn = document.getElementById('soloBtn');
+    var resumeRow = createCard.querySelector('.joinrow');
+    var joinRow = joinCard.querySelector('.joinrow');
+    var roomsList = document.getElementById('rooms');
+
+    setup.className = 'cv-cr-wrap';
+    createCard.className = 'card cv-cr-card create';
+    joinCard.className = 'card cv-cr-card join';
+
+    // Build Create Room header + 2-column body + footer
+    createCard.innerHTML =
+      '<div class="cv-cr-hd"><div class="cv-cr-hd-l"><span class="cv-cr-step">01</span><h3>Create Room</h3></div><small>Setup your auction room</small></div>' +
+      '<div class="cv-cr-body">' +
+        '<div class="cv-cr-col" id="cvCrLeft">' +
+          '<h4>⚙ Room Settings</h4>' +
+          '<div class="cv-cr-field"><label for="cvRoomName">Room Name</label><input id="cvRoomName" maxlength="32" placeholder="Enter room name…" autocomplete="off"></div>' +
+          '<div class="cv-cr-field"><label>Room Visibility</label>' +
+            '<div class="cv-vis-row">' +
+              '<button type="button" class="cv-vis-card" id="cvVisPriv" aria-pressed="true"><b>🔒 Private</b><small>Invite with code</small></button>' +
+              '<button type="button" class="cv-vis-card" id="cvVisPub" aria-pressed="false"><b>🌐 Public</b><small>Open to all players</small></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="cv-cr-field" id="cvPassWrap"><label for="cvRoomPass">Room Password <small style="opacity:.65">(Private rooms)</small></label><input id="cvRoomPass" type="password" maxlength="20" placeholder="Set room password (optional)" autocomplete="new-password"></div>' +
+        '</div>' +
+        '<div class="cv-cr-col" id="cvCrRight"><h4>🔨 Auction Settings</h4></div>' +
+      '</div>' +
+      '<div class="cv-cr-foot" id="cvCrFoot"><span class="cv-cr-or">OR</span></div>';
+
+    var right = createCard.querySelector('#cvCrRight');
+    steps.forEach(function (el) { right.appendChild(el); });
+    if (poolOpt && poolOpt.parentNode !== right) right.appendChild(poolOpt);
+    if (teamSum) right.appendChild(teamSum);
+
+    var foot = createCard.querySelector('#cvCrFoot');
+    if (soloBtn) { soloBtn.textContent = '▶  Play Solo Against AI'; foot.insertBefore(soloBtn, foot.firstChild); }
+    if (hostBtn) { hostBtn.textContent = '+  Create Room'; foot.appendChild(hostBtn); }
+    if (resumeRow) {
+      resumeRow.style.cssText = 'padding:0 18px 14px;';
+      createCard.appendChild(resumeRow);
+    }
+
+    // Build Join Room card
+    joinCard.innerHTML =
+      '<div class="cv-cr-hd"><div class="cv-cr-hd-l"><span class="cv-cr-step">02</span><h3>Join Room</h3></div><small>Enter code to join</small></div>' +
+      '<div class="cv-jr-body" id="cvJrBody">' +
+        '<div class="cv-cr-field"><label for="code">Room Code</label></div>' +
+        '<div class="cv-cr-or">OR</div>' +
+        '<div class="cv-jr-tip">Ask your host for the 4-character room code (and password if it is a private room).</div>' +
+      '</div>';
+    var jr = joinCard.querySelector('#cvJrBody');
+    if (joinRow) jr.insertBefore(joinRow, jr.children[1]);
+    if (roomsList) jr.appendChild(roomsList);
+
+    // Visibility toggle logic + persist Room Name & Private Password
+    var bPriv = document.getElementById('cvVisPriv');
+    var bPub = document.getElementById('cvVisPub');
+    var pWrap = document.getElementById('cvPassWrap');
+    var rName = document.getElementById('cvRoomName');
+    var rPass = document.getElementById('cvRoomPass');
+    try {
+      rName.value = localStorage.getItem('cv_room_name') || '';
+      var vis = localStorage.getItem('cv_room_vis') || 'private';
+      setVis(vis === 'public' ? 'public' : 'private');
+    } catch (e) {}
+    function setVis(v) {
+      var priv = v === 'private';
+      bPriv.setAttribute('aria-pressed', String(priv));
+      bPub.setAttribute('aria-pressed', String(!priv));
+      pWrap.style.display = priv ? '' : 'none';
+      try { localStorage.setItem('cv_room_vis', v); } catch (e) {}
+      if (window.__cv && window.__cv.G && window.__cv.G.opts) {
+        window.__cv.G.opts.isPrivate = priv;
+      }
+    }
+    bPriv.addEventListener('click', function () { setVis('private'); });
+    bPub.addEventListener('click', function () { setVis('public'); });
+    rName.addEventListener('input', function () { try { localStorage.setItem('cv_room_name', rName.value.trim()); } catch (e) {} });
+    if (hostBtn) {
+      hostBtn.addEventListener('click', function () {
+        if (window.__cv && window.__cv.G) {
+          var g = window.__cv.G;
+          g.roomName = (rName.value || '').trim() || 'Cricket Verse Room';
+          g.roomPass = bPriv.getAttribute('aria-pressed') === 'true' ? (rPass.value || '') : '';
+        }
+      }, true);
+    }
+  }
+
+  /* ======================================================================
+     3. FRANCHISE SELECTION (#waitV): COLORS, OWNER NAME, STATUS BAR, NO POPUP
+     ====================================================================== */
+  // Auto-switch theme the moment user picks a franchise in #waitV
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('#waitV #tgrid .tcard.tlg[data-claim]');
+    if (!btn || btn.disabled) return;
+    var C = window.__cv;
+    var idx = parseInt(btn.dataset.claim, 10);
+    if (C && C.TEAMS && C.TEAMS[idx]) {
+      var code = C.TEAMS[idx][0].toLowerCase();
+      if (FRANCHISES[code]) applyTheme(code);
+    }
+  });
+
+  /* ======================================================================
+     4. RETENTIONS (#retV): PLAYER PHOTOS, RATING HIGH->LOW, OVERSEAS 2ND COLOR
+     ====================================================================== */
+  function enhanceRetentions() {
+    var plist = document.getElementById('plist');
+    var retV = document.getElementById('retV');
+    if (!plist || !retV || retV.classList.contains('hide')) return;
+    var C = window.__cv;
+    if (!C || !C.PL) return;
+    var rows = [].slice.call(plist.querySelectorAll('.prow[data-ret]'));
+    if (!rows.length) return;
+    if (!plist.querySelector('.prow[data-ret]:not(.cv-retcard)')) return;
+
+    var my = (C.G && C.G.S && typeof C.myTeam === 'function') ? C.myTeam(C.G.S) : -1;
+    var code = (my >= 0 && C.TEAMS && C.TEAMS[my]) ? C.TEAMS[my][0].toLowerCase() : 'rcb';
+    var f = FRANCHISES[code] || FRANCHISES.rcb;
+    retV.style.setProperty('--t1', f.c1);
+    retV.style.setProperty('--t2', f.c2);
+
+    var decorated = rows.map(function (btn) {
+      var pi = parseInt(btn.dataset.ret, 10);
+      var p = C.PL[pi] || {};
+      return { btn: btn, pi: pi, p: p, r: Number(p.r) || 0 };
+    }).sort(function (a, b) { return b.r - a.r; });
+
+    decorated.forEach(function (item) {
+      var btn = item.btn, p = item.p;
+      var ph = getPlayerPhoto(p.n);
+      btn.classList.add('cv-retcard');
+      btn.classList.toggle('is-os', !!p.os);
+      var osBadge = p.os ? '<span class="cv-ret-os-tag">OS</span>' : '';
+      var flag = C.cvFl ? C.cvFl(p.c) : esc(p.c || '');
+      btn.innerHTML =
+        '<div class="cv-ret-ph">' + (ph ? '<img src="' + ph + '" alt="' + esc(p.n) + '" decoding="sync">' : '') + '</div>' +
+        '<div><b style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.n) + osBadge + '</b>' +
+        '<small style="color:#A3ACBA;font-size:11.5px">' + esc((C.ROLE && C.ROLE[p.role]) || p.role || '') + ' · ' + flag + '</small></div>' +
+        '<div class="cv-ret-meta"><span class="cv-ret-price">' + fmtMoney(p.price || p.b || 0) + '</span><span class="cv-ret-rt">' + esc(p.r || '—') + '</span></div>';
+      plist.appendChild(btn);
+    });
+    plist.dataset.cvSorted = String(decorated.length) + ':' + decorated[0].pi;
+  }
+
+  /* ======================================================================
+     5. TRADE WINDOW (#tradeV): REFERENCE #2 FACE-ONLY ROWS
+     ====================================================================== */
+  function enhanceTradeRows() {
+    var trV = document.getElementById('tradeV');
+    if (!trV || trV.classList.contains('hide')) return;
+    var C = window.__cv;
+    if (!C || !C.PL) return;
+    ['trMine', 'trTheirs'].forEach(function (id) {
+      var box = document.getElementById(id);
+      if (!box) return;
+      box.querySelectorAll('.prow:not(.cv-tr-row)').forEach(function (btn) {
+        var pi = parseInt(btn.dataset.tg != null ? btn.dataset.tg : btn.dataset.tw, 10);
+        var p = C.PL[pi];
+        if (!p) return;
+        var ph = getPlayerPhoto(p.n);
+        var sel = btn.getAttribute('aria-pressed') === 'true';
+        var flag = C.cvFl ? C.cvFl(p.c) : esc(p.c || '');
+        btn.classList.add('cv-tr-row');
+        btn.innerHTML =
+          '<span class="cv-tr-chk">' + (sel ? '✓' : '') + '</span>' +
+          '<span class="cv-tr-face">' + (ph ? '<img src="' + ph + '" alt="' + esc(p.n) + '" decoding="sync">' : '') + '</span>' +
+          '<span class="cv-tr-info"><b>' + esc(p.n) + '</b><small>' + esc((C.ROLE && C.ROLE[p.role]) || p.role) + ' ' + flag + '</small></span>' +
+          '<span class="cv-tr-pr">' + fmtMoney(p.price || p.b || 0) + '</span>' +
+          '<span class="cv-tr-rt">' + esc(p.r || '') + '</span>';
+      });
+    });
+  }
+
+  /* ======================================================================
+     6. AUCTION VIEW: PREV TEAM LOGO + PARTICLE DISSOLVE, MY SQUAD TAB, POOLS
+     ====================================================================== */
+  var lastLotKey = '', lastSoldKey = '';
+  function dissolveLogo(box, oldSrc, newSrc, label) {
+    if (!box) return;
+    var cv = box.querySelector('canvas');
+    if (!cv) { cv = document.createElement('canvas'); box.appendChild(cv); }
+    var rect = box.getBoundingClientRect();
+    var w = Math.max(200, Math.round(rect.width || 240)), h = Math.max(118, Math.round(rect.height || 118));
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d');
+    var img = box.querySelector('img.cvpl-img');
+    var lbl = box.querySelector('.cvpl-lbl');
+    var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      if (img) img.src = newSrc;
+      if (lbl) lbl.textContent = label;
+      return;
+    }
+    var parts = [];
+    for (var i = 0; i < 95; i++) {
+      var a = Math.random() * Math.PI * 2, spd = 1 + Math.random() * 3.8;
+      parts.push({
+        x: w / 2 + (Math.random() - 0.5) * 70,
+        y: h / 2 + (Math.random() - 0.5) * 52,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 0.6,
+        r: 1.5 + Math.random() * 3,
+        life: 1,
+        col: i % 3 === 0 ? '#E8B44A' : (i % 3 === 1 ? '#08C9E8' : '#F4F6FA')
+      });
+    }
+    if (img) { img.style.opacity = '0'; img.style.transform = 'scale(0.84)'; }
+    var t0 = performance.now();
+    function tick(now) {
+      var p = Math.min(1, (now - t0) / 880);
+      ctx.clearRect(0, 0, w, h);
+      parts.forEach(function (pt) {
+        pt.x += pt.vx; pt.y += pt.vy; pt.life = 1 - p;
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.col;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      if (p >= 0.42 && img && img.dataset.cur !== newSrc) {
+        img.dataset.cur = newSrc;
+        img.src = newSrc;
+        if (lbl) lbl.textContent = label;
+        img.style.opacity = '1';
+        img.style.transform = 'scale(1)';
+      }
+      if (p < 1) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, w, h);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function syncPrevTeamLogo() {
+    var pback = document.getElementById('pback');
+    if (!pback) return;
+    var box = document.getElementById('cvPrevLogoBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'cvPrevLogoBox';
+      box.innerHTML = '<canvas></canvas><span class="cvpl-lbl">Previous Team</span><img class="cvpl-img" alt="" draggable="false">';
+      pback.appendChild(box);
+    }
+    var C = window.__cv;
+    var S = C && C.G && C.G.S;
+    if (!S || !S.order || S.i >= S.order.length) return;
+    var pi = S.order[S.i], P = C.PL[pi];
+    if (!P) return;
+    var prevCode = P.team && P.team !== 'NEW' ? P.team : '';
+    var prevSrc = getLogo(prevCode);
+    var prevLabel = prevCode ? ('Previous Team · ' + prevCode) : 'Cricket Verse 2027';
+    var img = box.querySelector('img.cvpl-img');
+    var lbl = box.querySelector('.cvpl-lbl');
+
+    var soldRec = (S.sold || []).find(function (r) { return r[0] === pi; });
+    var lotKey = S.i + ':' + pi;
+    if (lotKey !== lastLotKey) {
+      lastLotKey = lotKey;
+      img.dataset.cur = prevSrc;
+      img.src = prevSrc;
+      img.style.opacity = '1';
+      img.style.transform = 'scale(1)';
+      lbl.textContent = prevLabel;
+    }
+    if (soldRec) {
+      var sKey = pi + ':' + soldRec[1];
+      if (sKey !== lastSoldKey) {
+        lastSoldKey = sKey;
+        var bt = C.TEAMS[soldRec[1]];
+        var newCode = bt ? bt[0] : '';
+        dissolveLogo(box, prevSrc, getLogo(newCode), 'Sold to · ' + newCode);
+      }
+    }
+  }
+
+  // My Squad dock button (aligned across View other squads + Purse board)
+  function ensureMySquadTab() {
+    var dt = document.querySelector('#arenaV .dtabs');
+    if (!dt || document.getElementById('dtMySq')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'dtMySq';
+    btn.innerHTML = '<img id="dtMySqLg" src="' + MAIN_LOGO + '" alt=""><span>My Squad</span>';
+    dt.appendChild(btn);
+    btn.addEventListener('click', openMySquadModal);
+  }
+  function resolveMyTeam(C, S) {
+    if (!C || !S || !Array.isArray(S.teams)) return -1;
+    if (typeof C.myTeam === 'function') {
+      var idx = C.myTeam(S);
+      if (idx >= 0) return idx;
+    }
+    var me = C.G && C.G.me;
+    if (!me) return -1;
+    return S.teams.findIndex(function (x) {
+      return x && (x.pk === me || (Array.isArray(x.ns) && x.ns.some(function (q) { return q && q.pk === me; })));
+    });
+  }
+  function syncMySquadLogo() {
+    var lg = document.getElementById('dtMySqLg');
+    var C = window.__cv;
+    if (!lg || !C || !C.G || !C.G.S) return;
+    var my = resolveMyTeam(C, C.G.S);
+    var src = (my >= 0 && C.TEAMS && C.TEAMS[my]) ? getLogo(C.TEAMS[my][0]) : MAIN_LOGO;
+    if (lg.getAttribute('src') !== src) lg.src = src;
+  }
+  function openMySquadModal() {
+    var old = document.getElementById('cvMySqM');
+    if (old) old.remove();
+    var C = window.__cv, S = C && C.G && C.G.S;
+    var my = resolveMyTeam(C, S);
+    var code = (my >= 0 && C.TEAMS && C.TEAMS[my]) ? C.TEAMS[my][0] : '';
+    var wmUrl = code ? getLogo(code) : MAIN_LOGO;
+    var bd = document.createElement('div');
+    bd.id = 'cvMySqM';
+    bd.className = 'cv-modal-bd';
+    bd.setAttribute('role', 'dialog');
+    bd.setAttribute('aria-modal', 'true');
+    var content = '';
+    var meta = '';
+    if (!S || my < 0) {
+      content = '<p class="mute" style="position:relative;z-index:1">Select a franchise to view your squad.</p>';
+    } else {
+      var st = (typeof C.stats === 'function') ? C.stats(S) : null;
+      var mySt = st && st[my];
+      if (mySt) {
+        meta = '<div class="cv-mysq-stats"><span>Purse left: <b>' + fmtMoney(mySt.purse) + '</b></span><span>Squad: <b>' + mySt.n + ' / 25</b></span><span>Overseas: <b>' + mySt.os + ' / 8</b></span></div>';
+      }
+      var list = (S.sold || []).filter(function (x) { return x[1] === my; }).map(function (x) { return { p: x[0], a: x[2], tag: x[3] ? 'RTM' : 'SOLD' }; });
+      var ret = (S.ret && S.ret[my]) || [];
+      ret.forEach(function (pi) { if (C.PL[pi]) list.unshift({ p: pi, a: C.PL[pi].price || C.PL[pi].b || 0, tag: 'RET' }); });
+      if (list.length) {
+        var roles = [['BAT', 'Batters'], ['WK', 'Wicketkeepers'], ['AR', 'All-rounders'], ['BOWL', 'Bowlers']];
+        content = roles.map(function (rg) {
+          var sub = list.filter(function (it) { return C.PL[it.p] && C.PL[it.p].role === rg[0]; })
+            .sort(function (a, b) { return (C.PL[b.p].r || 0) - (C.PL[a.p].r || 0); });
+          if (!sub.length) return '';
+          var cards = sub.map(function (it) {
+            if (typeof window.__cvGoldCard === 'function') return window.__cvGoldCard(it.p, my);
+            var p = C.PL[it.p] || {}, ph = getPlayerPhoto(p.n);
+            return '<div class="gf-xi-card">' + (ph ? '<img src="' + ph + '" alt="' + esc(p.n) + '">' : '') + '<b>' + esc(p.n) + '</b><small style="color:#A3ACBA">' + esc((C.ROLE && C.ROLE[p.role]) || p.role) + ' · ' + esc(it.tag) + '</small><span style="color:#E8B44A;font-weight:800">' + fmtMoney(it.a) + '</span></div>';
+          }).join('');
+          return '<div class="orole"><h5>' + rg[1] + ' <small>' + sub.length + '</small></h5><div class="pgrid cvggrid">' + cards + '</div></div>';
+        }).join('');
+      } else {
+        content = '<p class="mute" style="position:relative;z-index:1">No players in your squad yet.</p>';
+      }
+    }
+    bd.innerHTML =
+      '<div class="cv-modal-box cv-mysq-modal-wm" style="width:min(96vw,920px);max-height:86vh;overflow-y:auto;--cv-mysq-wm:url(\'' + wmUrl + '\')">' +
+        '<button type="button" class="cv-rec-x" aria-label="Close">×</button>' +
+        '<div class="cv-mysq-hd">' +
+          '<img src="' + wmUrl + '" alt="" style="width:40px;height:40px;object-fit:contain">' +
+          '<div><h3 style="margin:0">' + (code ? esc(C.TEAMS[my][1]) + ' — My Squad' : 'My Squad') + '</h3>' + meta + '</div>' +
+        '</div><div class="cv-mysq-body">' + content + '</div>' +
+      '</div>';
+    document.body.appendChild(bd);
+    bd.addEventListener('click', function (e) { if (e.target === bd || e.target.closest('.cv-rec-x')) bd.remove(); });
+  }
+
+  // Pool-wise tabs inside Upcoming Players modal (#upM)
+  var upPoolSel = 'all';
+  function enhanceUpcomingPools() {
+    var M = document.getElementById('upM');
+    if (!M || !M.classList.contains('open')) return;
+    var box = M.querySelector('.upbox'), body = document.getElementById('upBody');
+    if (!box || !body) return;
+    var C = window.__cv, S = C && C.G && C.G.S;
+    if (!S || !S.order) return;
+    var tabs = document.getElementById('upPoolTabs');
+    if (!tabs) {
+      tabs = document.createElement('div');
+      tabs.id = 'upPoolTabs';
+      tabs.setAttribute('role', 'tablist');
+      box.insertBefore(tabs, body);
+      tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-pool]');
+        if (!b) return;
+        upPoolSel = b.dataset.pool;
+        applyUpPoolFilter();
+      });
+    }
+    // Extract pools present in upcoming order
+    var up = S.order.slice(S.i + 1);
+    var pools = [];
+    up.forEach(function (q) {
+      var pn = C.poolNo ? C.poolNo(C.PL[q]) : 1;
+      if (pools.indexOf(pn) === -1) pools.push(pn);
+    });
+    pools.sort(function (a, b) { return a - b; });
+    var sig = pools.join(',') + ':' + upPoolSel;
+    if (tabs._sig !== sig) {
+      tabs._sig = sig;
+      tabs.innerHTML = '<button type="button" role="tab" data-pool="all" aria-selected="' + (upPoolSel === 'all') + '">All Pools (' + up.length + ')</button>' +
+        pools.map(function (pn) {
+          var cnt = up.filter(function (q) { return (C.poolNo ? C.poolNo(C.PL[q]) : 1) === pn; }).length;
+          return '<button type="button" role="tab" data-pool="' + pn + '" aria-selected="' + (String(upPoolSel) === String(pn)) + '">Pool ' + pn + ' (' + cnt + ')</button>';
+        }).join('');
+    }
+    applyUpPoolFilter();
+  }
+  function applyUpPoolFilter() {
+    var body = document.getElementById('upBody');
+    var tabs = document.getElementById('upPoolTabs');
+    if (!body || !tabs) return;
+    tabs.querySelectorAll('button[data-pool]').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.pool === String(upPoolSel)));
+    });
+    var curPool = '';
+    var children = [].slice.call(body.querySelectorAll('.upgrid > *'));
+    children.forEach(function (el) {
+      if (el.tagName === 'H5') {
+        var m = /Pool\s+(\d+)/i.exec(el.textContent);
+        curPool = m ? m[1] : '';
+        el.style.display = (upPoolSel === 'all' || curPool === String(upPoolSel)) ? '' : 'none';
+      } else {
+        el.style.display = (upPoolSel === 'all' || curPool === String(upPoolSel)) ? '' : 'none';
+      }
+    });
+  }
+
+  /* ======================================================================
+     7. ALL TEAMS / SQUADS WATERMARK + PLAYER CARD BACKGROUND LOGO WATERMARK
+     ====================================================================== */
+  function syncWatermarks() {
+    var C = window.__cv;
+    if (!C || !C.TEAMS) return;
+    var libV = document.getElementById('libV');
+    if (libV && !libV.classList.contains('hide')) {
+      // Ensure 5+5 logo-only buttons contain ONLY a centered crisp logo <img>
+      libV.querySelectorAll('.sqhead button[data-libteam]').forEach(function (b) {
+        if (b.dataset.cvLogoOnly === '1') return;
+        var ti2 = parseInt(b.dataset.libteam, 10);
+        var T2 = C.TEAMS[ti2];
+        if (!T2) return;
+        b.dataset.cvLogoOnly = '1';
+        b.setAttribute('title', T2[1]);
+        b.setAttribute('aria-label', T2[1]);
+        b.innerHTML = '<img src="' + getLogo(T2[0]) + '" alt="' + esc(T2[1]) + '" style="width:40px;height:40px;object-fit:contain;display:block;margin:0 auto" draggable="false">';
+      });
+      var sel = libV.querySelector('.sqhead button[aria-selected="true"]');
+      if (sel) {
+        var ti = parseInt(sel.dataset.libteam, 10);
+        var T = C.TEAMS[ti];
+        if (T) {
+          libV.classList.add('cv-wm-on');
+          libV.style.setProperty('--cv-wm-url', 'url("' + getLogo(T[0]) + '")');
+        }
+      } else {
+        libV.classList.remove('cv-wm-on');
+      }
+      // Subtle team logo watermark behind every player card
+      libV.querySelectorAll('.pc2[data-pi]').forEach(function (card) {
+        if (card.classList.contains('cvgcard')) return;
+        var art = card.querySelector('.art');
+        if (!art || art.querySelector('.cv-pc-wm')) return;
+        var pi = parseInt(card.dataset.pi, 10);
+        var p = C.PL && C.PL[pi];
+        if (!p) return;
+        var code = '';
+        // If inside team squads tab, show that squad's team logo (bought/current); else present team logo
+        if (sel) {
+          var sti = parseInt(sel.dataset.libteam, 10);
+          code = C.TEAMS[sti] ? C.TEAMS[sti][0] : (p.team || '');
+        } else {
+          code = p.team && p.team !== 'NEW' ? p.team : '';
+        }
+        var wm = document.createElement('img');
+        wm.className = 'cv-pc-wm';
+        wm.alt = '';
+        wm.setAttribute('aria-hidden', 'true');
+        wm.src = getLogo(code);
+        art.insertBefore(wm, art.firstChild);
+      });
+    }
+  }
+
+  /* ======================================================================
      BOOT & LIGHTWEIGHT SYNC LOOP
      ====================================================================== */
   function syncAll() {
