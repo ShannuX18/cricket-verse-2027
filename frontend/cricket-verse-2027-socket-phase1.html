@@ -8361,7 +8361,9 @@ function renderPick(S,st,my){if(luPick(S,st,my))return;const has=my>=0;{const n=
       return `<div class="pkrow"><button class="prow" data-xi="${i}" aria-pressed="${on}" ${blocked||rd?'disabled':''}><span class="ck"></span><span><b>${ricon(p.role)} ${esc(p.n)}</b><small>${ROLE[p.role]}, ${cvFl(p.c)}${p.os?CVPL:''}, rank #${RANKOF[i]}</small></span><span class="rt">${p.r}</span><span class="cost">${ptsOf(i)} pts</span></button>${on?`<button class="impbtn" data-imp="${i}" aria-pressed="${i===imp}" ${rd?'disabled':''}>${i===imp?'Impact ✓':'Impact'}</button>`:''}</div>`;}).join('');});
   once('pkothers',JSON.stringify([S.xi,S.xiReady,S.teams,my]),()=>{$('#pkOthers').innerHTML=TEAMS.map((x,i)=>i===my||!S.xi[i].length&&!active(S,i)?'':`<div class="orow">${badge(i)}<span><b>${S.teams[i].o?esc(S.teams[i].o):x[0]}</b> <span class="mute">${teamScore(S,i).total} pts</span></span>${S.teams[i].pk?(S.xiReady[i]?'<span class="tag ok">Ready</span>':'<span class="tag">Picking</span>'):'<span class="tag info">AI</span>'}</div>`).join('');});}
 function renderResults(S,st){HC.capture(S);once('res',JSON.stringify([S.xi,S.xiImp,S.sold.length,S.teams.map(x=>x.o),S.lu||null]),()=>{
-  const sc=TEAMS.map((_,t)=>teamScore(S,t)),sz=TEAMS.map((_,t)=>squadOf(S,t).length),ok=t=>sz[t]>=MINSQ,order=TEAMS.map((_,t)=>t).filter(t=>sc[t].n>0).sort((a,b)=>(ok(b)-ok(a))||(sc[b].total-sc[a].total));
+  const sc=TEAMS.map((_,t)=>teamScore(S,t)),sz=TEAMS.map((_,t)=>squadOf(S,t).length),ok=t=>sz[t]>=MINSQ;
+  const all=TEAMS.map((_,t)=>t).filter(t=>sc[t].n>0),hum=all.filter(t=>S.teams[t]&&S.teams[t].pk);
+  const order=((!G.solo&&hum.length)?hum:all).sort((a,b)=>(ok(b)-ok(a))||(sc[b].total-sc[a].total));
   renderSaveBox(S,sc,order);});}
 /* perf: assign text only when it changed. Re-assigning identical text replaces the text node and wakes every body-wide MutationObserver */
 const cvSetTxt=(e,v)=>{v=String(v);if(e.textContent!==v)e.textContent=v;};
@@ -11965,7 +11967,9 @@ html.cv-name-open,html.cv-name-open body{overflow:hidden!important;height:100%}
 #cvf .sh-card.zap::after{animation:shZap .55s ease-out}
 /* logo burst */
 #cvf .sh-logo{width:230px;height:230px;filter:drop-shadow(0 0 26px var(--c)) drop-shadow(0 0 8px #fff)}
-#cvf .sh-team{font-size:34px;font-weight:900;font-style:italic;text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 22px var(--c)}
+#cvf .sh-team{font-size:38px;font-weight:900;font-style:italic;text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 22px var(--c)}
+#cvf .sh-team-sub{font-size:15px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#fff;opacity:.92;text-shadow:0 2px 8px #000}
+#cvf .sh-meta{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd36a;background:#071126cc;border:1px solid color-mix(in srgb,var(--c) 70%,#fff);box-shadow:0 0 18px color-mix(in srgb,var(--c) 35%,transparent)}
 /* awards */
 #cvf .sh-hero{width:170px;height:170px;border-radius:50%;margin:10px auto;border:3px solid #ffd36a;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 80%,#123564),#081a36);box-shadow:0 0 34px #ffb52e88;overflow:hidden}
 #cvf .sh-hero img{width:100%;height:100%;object-fit:cover;object-position:top}
@@ -12031,17 +12035,22 @@ function collect(){
  var S=A.G.S,PL=A.PL,paid={};(S.sold||[]).forEach(function(s){paid[s[0]]=s[2];});
  var photos=(A.CVIMG&&A.CVIMG.players)||{},logos=(A.CVIMG&&A.CVIMG.logos)||{};
  var pl=function(i,slot){var p=PL[i];return{n:p.n,role:p.role,r:slot?A.luRat(i,slot):p.r,pts:A.ptsOf(i),price:paid[i],tag:paid[i]!=null?A.money(paid[i]):'Retained',photo:photos[p.n]||''};};
- list=A.TEAMS.map(function(T,t){
-  var sq=A.squadOf(S,t),sc=A.teamScore(S,t),lu=A.lineupFor(S,t);
+ var isCreated=!A.G.solo;
+ var allTeams=A.TEAMS.map(function(T,t){
+  var sq=A.squadOf(S,t),sc=A.teamScore(S,t),lu=A.lineupFor(S,t),isReal=!!(S.teams[t]&&S.teams[t].pk);
   var byR=sq.slice().sort(function(a,b){return PL[b].r-PL[a].r;});
   var xi=lu?lu.o:byR.slice(0,11),imp=lu&&lu.i>=0?lu.i:byR.filter(function(i){return xi.indexOf(i)<0;})[0];
   var avg=xi.length?xi.reduce(function(a,i,k){return a+(lu?A.luRat(i,k+1):PL[i].r);},0)/xi.length:0;
   var unit=function(roles){var u=sq.filter(function(i){return roles.indexOf(PL[i].role)>=0;}).map(function(i){return pl(i);}).sort(function(a,b){return b.pts-a.pts;});return{total:u.reduce(function(a,p){return a+p.pts;},0),top:u.slice(0,6)};};
   var first=xi.map(function(i,k){var p=pl(i,lu?k+1:0);p.no=k+1;return p;});if(imp!=null){var m=pl(imp);m.no='IMPACT';first.push(m);}
-  return{t:t,code:T[0],name:T[1],logo:logos[T[0]]||('logos/'+T[0]+'.svg'),c:COL[T[0]]||'#1878e0',
-   owner:(S.teams[t]&&S.teams[t].pk&&S.teams[t].o)||'AI bidder',size:sq.length,pts:sc.total,rating:sc.rating!=null?sc.rating:Math.round(avg*10)/10,
+  return{t:t,isReal:isReal,code:T[0],name:T[1],logo:logos[T[0]]||('logos/'+T[0]+'.svg'),c:COL[T[0]]||'#1878e0',
+   owner:(isReal&&S.teams[t].o)||'AI bidder',size:sq.length,pts:sc.total,rating:sc.rating!=null?sc.rating:Math.round(avg*10)/10,
+   xiCount:xi.length,hasImp:imp!=null,impName:imp!=null?PL[imp].n:'',
    first:first,all:sq.map(function(i){return pl(i);}),bat:unit(['BAT','WK']),bowl:unit(['BOWL'])};
  }).filter(function(x){return x.size>0;});
+ var humans=allTeams.filter(function(x){return x.isReal;});
+ /* Created rooms: real players only (exclude AI bidders). Solo mode keeps all teams. */
+ list=(isCreated&&humans.length)?humans:allTeams;
  var full=function(x){return x.size>=A.MINSQ?1:0;};
  var ranked=list.slice().sort(function(a,b){return(full(b)-full(a))||(b.pts-a.pts)||(b.rating-a.rating);});
  ranked.forEach(function(x,i){x.rank=i+1;});
@@ -12170,14 +12179,15 @@ var TH={
 var themeOf=function(x){return TH[x.code]||TH.CSK;};
 /* tint the stadium with the franchise colour while its squad is on screen */
 function tint(c){var t=ov&&ov.querySelector('.sh-tint');if(t){t.style.background=c||'transparent';t.style.opacity=c?'.82':'0';}}
-/* ---------- 2. every franchise: its 12, then the logo burst ---------- */
+/* ---------- 2. every franchise: logo burst with player name first, then its 12 ---------- */
 var SIL='<svg viewBox="0 0 40 44" aria-hidden="true"><circle cx="20" cy="13" r="9"/><path d="M2 44c0-14 8-21 18-21s18 7 18 21z"/></svg>';
 function card(p){return'<div class="sh-card"><div class="ph">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'">':SIL)+'</div>'+(p.no?'<i class="no">'+p.no+'</i>':'')+'<b>'+esc(p.n.split(' ').slice(1).join(' ')||p.n)+'</b><small>'+p.r+' RTG · '+p.pts+' PTS</small><small>'+esc(p.tag)+'</small></div>';}
 /* a photo that fails to load falls back to the silhouette */
 function guard(d){[].forEach.call(d.querySelectorAll('.ph img'),function(im){im.onerror=function(){im.parentNode.innerHTML=SIL;};});}
 function board(x){
  var th=themeOf(x),players=x.first,col=wide?6:4;
- var d=scene('<div class="sh-panel sh-team-panel"><div class="sh-head"><img alt="" src="'+esc(x.logo)+'"><div class="nm"><b>'+esc(x.owner)+'</b><small>'+esc(x.name)+' · PLAYING XI + IMPACT</small></div><div class="sh-num">'+x.pts+'<small>POINTS</small></div><div class="sh-num">'+x.rating+'<small>RATING</small></div></div><div class="sh-grid" style="--col:'+col+';--ph:'+(wide?150:112)+'px">'+players.map(card).join('')+'</div></div>',th.a);
+ var meta=players.length+' PLAYERS'+(x.hasImp?' · '+x.xiCount+' XI + IMPACT':'');
+ var d=scene('<div class="sh-panel sh-team-panel"><div class="sh-head"><img alt="" src="'+esc(x.logo)+'"><div class="nm"><b>'+esc(x.owner)+'</b><small>'+esc(x.name)+' · '+meta+'</small></div><div class="sh-num">'+x.pts+'<small>POINTS</small></div><div class="sh-num">'+x.rating+'<small>RATING</small></div></div><div class="sh-grid" style="--col:'+col+';--ph:'+(wide?150:112)+'px">'+players.map(card).join('')+'</div></div>',th.a);
  d.style.setProperty('--d1',th.d1);d.style.setProperty('--d2',th.d2);d.style.setProperty('--b2',th.b);tint(th.d1);
  guard(d);var panel=d.firstChild;th.show(mid(panel));anim(panel,th.panel,750,0,'cubic-bezier(.7,0,.2,1)');
  whoosh(.6,.4);tone(th.tone,.5,0,.14,'sawtooth',th.tone*2);
@@ -12187,12 +12197,15 @@ function board(x){
 }
 function logoBurst(x){
  var th=themeOf(x);tint(th.d1);
- var d=scene('<img class="sh-logo" alt="" src="'+esc(x.logo)+'"><div class="sh-team">'+esc(x.name)+'</div><div class="sh-sub">'+esc(x.owner)+'</div>',th.a);
+ var sqMeta=x.first.length+' PLAYERS'+(x.hasImp?' · '+x.xiCount+' XI + IMPACT: '+x.impName:'');
+ var d=scene('<img class="sh-logo" alt="" src="'+esc(x.logo)+'"><div class="sh-team">'+esc(x.owner)+'</div><div class="sh-team-sub">'+esc(x.name)+'</div><div class="sh-meta">'+esc(sqMeta)+'</div>',th.a);
  var lg=d.querySelector('img');anim(lg,th.card,800);
  anim(d.querySelector('.sh-team'),[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],500,450);
+ anim(d.querySelector('.sh-team-sub'),[{transform:'translateY(24px)',opacity:0},{transform:'none',opacity:1}],450,620);
+ anim(d.querySelector('.sh-meta'),[{transform:'scale(.75)',opacity:0},{transform:'none',opacity:1}],450,780);
  th.show(mid(lg));
  later(420,function(){var m=mid(lg);burst(m.x,m.y,th.a,70,520);burst(m.x,m.y,th.b,50,380);whoosh(.7,.55);tone(90,.6,0,.3,'sine',35);});
- return 1900;
+ return 2500;
 }
 /* ---------- 3. awards ---------- */
 function hero(photo){return'<div class="sh-hero">'+(photo?'<img alt="" src="'+esc(photo)+'">':SIL.replace('<svg ','<svg style="width:70%;height:100%;fill:#030a18" '))+'</div>';}
@@ -12242,7 +12255,7 @@ function podium(){
 /* ---------- player ---------- */
 function build(){
  steps=[title];
- list.forEach(function(x){steps.push(function(){return board(x);});steps.push(function(){return logoBurst(x);});});
+ list.forEach(function(x){steps.push(function(){return logoBurst(x);});steps.push(function(){return board(x);});});
  steps.push(highestBid,function(){return bestUnit('bowl','BEST BOWLING UNIT');},function(){return bestUnit('bat','BEST BATTING UNIT');});
  var lb=steps.length;steps.push(standings,podium);steps.board=lb;
 }
